@@ -1,0 +1,103 @@
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  View,
+  type PressableProps,
+  type ViewStyle,
+} from 'react-native';
+
+import { color, radius, space, touchTarget } from '@/theme/tokens';
+
+import { Text } from './Text';
+
+export type ButtonVariant = 'primary' | 'secondary' | 'danger';
+
+export interface ButtonProps extends Omit<PressableProps, 'style' | 'children'> {
+  label: string;
+  variant?: ButtonVariant;
+  loading?: boolean;
+  /** Stretches to the container width. Default for primary actions on phones. */
+  block?: boolean;
+  style?: ViewStyle;
+}
+
+const variantStyles: Record<ButtonVariant, { background: string; foreground: string; border: string }> = {
+  primary: { background: color.primary, foreground: color.onPrimary, border: color.primary },
+  secondary: { background: 'transparent', foreground: color.secondary, border: color.secondary },
+  danger: { background: color.tertiaryContainer, foreground: color.onTertiary, border: color.tertiaryContainer },
+};
+
+/**
+ * Primary interactive control.
+ *
+ * Height is floored at 44px because staff operate this wearing surgical gloves, often
+ * one-handed and in a hurry. A mis-tap here is a safety event rather than an
+ * inconvenience, so the target size is treated as a hard constraint.
+ *
+ * While `loading`, the button reports `busy` to assistive technology and stops
+ * accepting presses — a double-submitted intervention closure is not recoverable by
+ * the user.
+ */
+export function Button({
+  label,
+  variant = 'primary',
+  loading = false,
+  block = false,
+  disabled,
+  style,
+  ...rest
+}: ButtonProps) {
+  const { background, foreground, border } = variantStyles[variant];
+  const inactive = disabled || loading;
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !!inactive, busy: loading }}
+      disabled={inactive}
+      style={({ pressed }) => [
+        styles.button,
+        { backgroundColor: background, borderColor: border },
+        block && styles.block,
+        pressed && !inactive && styles.pressed,
+        inactive && styles.inactive,
+        style,
+      ]}
+      {...rest}
+    >
+      <View style={styles.content}>
+        {loading ? <ActivityIndicator color={foreground} size="small" /> : null}
+        <Text variant="titleMd" numberOfLines={1} style={{ color: foreground }}>
+          {label}
+        </Text>
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  button: {
+    alignItems: 'center',
+    borderRadius: radius.base,
+    borderWidth: 1,
+    justifyContent: 'center',
+    minHeight: touchTarget,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.sm,
+  },
+  block: {
+    alignSelf: 'stretch',
+  },
+  content: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: space.sm,
+  },
+  pressed: {
+    opacity: 0.85,
+  },
+  inactive: {
+    opacity: 0.5,
+  },
+});

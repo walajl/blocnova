@@ -1,41 +1,37 @@
-# Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
-
-# dependencies
 node_modules/
-
-# Expo
 .expo/
 dist/
 web-build/
-expo-env.d.ts
 
-# Native
-.kotlin/
-*.orig.*
+# Native build output
 *.jks
 *.p8
 *.p12
 *.key
 *.mobileprovision
-
-# Metro
-.metro-health-check*
-
-# debug
-npm-debug.*
-yarn-debug.*
-yarn-error.*
-
-# macOS
-.DS_Store
-*.pem
-
-# local env files
-.env*.local
-
-# typescript
-*.tsbuildinfo
-
-# generated native folders
-/ios
+*.orig.*
 /android
+/ios
+
+# Secrets and per-deployment configuration.
+# The hospital server address and DB credentials never belong in git.
+.env
+.env.*
+!.env.example
+
+# Local Supabase stack state
+supabase/.temp/
+supabase/.branches/
+
+# Database dumps produced by the backup job
+deploy/backups/
+
+# Python training environment
+ml/.venv/
+ml/__pycache__/
+*.pyc
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+*.log
