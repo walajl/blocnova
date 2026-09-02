@@ -1,0 +1,89 @@
+import { APP_ROLES, type AppRole } from '@/types/domain';
+
+import { landingRouteForRole, navItemsForRole } from '../routes';
+
+/**
+ * Navigation is presentation, not security — row level security is what
+ * actually withholds data. These tests still matter: they keep the two layers
+ * agreeing, so a role never sees a tab leading somewhere the database will
+ * return nothing from, which reads to staff as a broken app.
+ */
+describe('navItemsForRole', () => {
+  const CLINICAL_ROUTES = ['/', '/agenda', '/interventions', '/supervision'];
+
+  it('gives every role at least one destination', () => {
+    for (const role of APP_ROLES) {
+      expect(navItemsForRole(role).length).toBeGreaterThan(0);
+    }
+  });
+
+  it('offers an agent de stérilisation no clinical routes', () => {
+    const hrefs = navItemsForRole('agent_sterilisation').map((item) => item.href);
+
+    for (const clinical of CLINICAL_ROUTES) {
+      expect(hrefs).not.toContain(clinical);
+    }
+    expect(hrefs).toContain('/sterilisation');
+  });
+
+  it('gives the care team access to interventions', () => {
+    const careTeam: AppRole[] = [
+      'chef_service',
+      'surveillant',
+      'chirurgien',
+      'instrumentiste',
+      'panseur',
+    ];
+
+    for (const role of careTeam) {
+      const hrefs = navItemsForRole(role).map((item) => item.href);
+      expect(hrefs).toContain('/interventions');
+    }
+  });
+
+  it('reserves the supervision grid for management', () => {
+    for (const role of APP_ROLES) {
+      const hasSupervision = navItemsForRole(role).some((item) => item.href === '/supervision');
+      expect(hasSupervision).toBe(role === 'chef_service' || role === 'surveillant');
+    }
+  });
+
+  it('always offers settings, so the server address stays reachable', () => {
+    for (const role of APP_ROLES) {
+      const hrefs = navItemsForRole(role).map((item) => item.href);
+      expect(hrefs).toContain('/settings');
+    }
+  });
+
+  it('returns nothing when there is no role', () => {
+    expect(navItemsForRole(null)).toEqual([]);
+  });
+
+  it('never lists the same destination twice', () => {
+    for (const role of APP_ROLES) {
+      const hrefs = navItemsForRole(role).map((item) => item.href);
+      expect(new Set(hrefs).size).toBe(hrefs.length);
+    }
+  });
+});
+
+describe('landingRouteForRole', () => {
+  it('lands each role on its own first destination', () => {
+    for (const role of APP_ROLES) {
+      expect(landingRouteForRole(role)).toBe(navItemsForRole(role)[0]?.href);
+    }
+  });
+
+  it('sends a surgeon to the agenda rather than a dashboard', () => {
+    // Opening the app mid-shift, a surgeon wants today's list immediately.
+    expect(landingRouteForRole('chirurgien')).toBe('/agenda');
+  });
+
+  it('never lands a sterilisation agent on a clinical screen', () => {
+    expect(landingRouteForRole('agent_sterilisation')).toBe('/sterilisation');
+  });
+
+  it('falls back to settings with no role, so a broken session is recoverable', () => {
+    expect(landingRouteForRole(null)).toBe('/settings');
+  });
+});
