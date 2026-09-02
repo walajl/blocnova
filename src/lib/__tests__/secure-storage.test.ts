@@ -10,10 +10,13 @@ const mockValueLimit = 2048;
 
 const mockStore = new Map<string, string>();
 
+/** UTF-8 byte length, matching how the platform measures the value. */
+const mockByteLength = (value: string) => new TextEncoder().encode(value).length;
+
 jest.mock('expo-secure-store', () => ({
   getItemAsync: jest.fn(async (key: string) => mockStore.get(key) ?? null),
   setItemAsync: jest.fn(async (key: string, value: string) => {
-    if (Buffer.byteLength(value, 'utf8') > mockValueLimit) {
+    if (mockByteLength(value) > mockValueLimit) {
       throw new Error(
         `Invalid value provided to SecureStore. Values larger than ${mockValueLimit} bytes are not supported.`,
       );
@@ -46,7 +49,7 @@ beforeEach(() => {
 describe('secureStorage', () => {
   it('round-trips a session larger than the SecureStore value limit', async () => {
     const session = makeSession(6000);
-    expect(Buffer.byteLength(session, 'utf8')).toBeGreaterThan(mockValueLimit);
+    expect(mockByteLength(session)).toBeGreaterThan(mockValueLimit);
 
     await secureStorage.setItem('sb-auth-token', session);
 
@@ -57,7 +60,7 @@ describe('secureStorage', () => {
     await secureStorage.setItem('sb-auth-token', makeSession(9000));
 
     for (const value of mockStore.values()) {
-      expect(Buffer.byteLength(value, 'utf8')).toBeLessThanOrEqual(mockValueLimit);
+      expect(mockByteLength(value)).toBeLessThanOrEqual(mockValueLimit);
     }
   });
 
