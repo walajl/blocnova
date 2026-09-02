@@ -429,3 +429,65 @@ begin
   end loop;
 end;
 $seed$;
+-- ============================================================================
+-- Historical consumable usage.
+--
+-- The count safety net compares a case against what its procedure normally
+-- takes, so without a past it has nothing to compare to and would stay silent
+-- forever. Usage scales with the procedure's expected duration — a four-hour
+-- valve replacement genuinely consumes more than a forty-minute appendectomy —
+-- with case-to-case variation on top, so the spread is realistic rather than a
+-- constant the detector could never flag against.
+--
+-- Flagged through is_synthetic on the parent intervention, like the rest.
+-- ============================================================================
+do $seed$
+declare
+  v_compresse uuid;
+  v_champ     uuid;
+  v_fil       uuid;
+  r           record;
+  v_facteur   numeric;
+  v_compresses integer;
+  v_champs     integer;
+  v_fils       integer;
+  n            integer := 0;
+begin
+  select id into v_compresse from public.consommables where code = 'CMP-10';
+  select id into v_champ     from public.consommables where code = 'CHP-STD';
+  select id into v_fil       from public.consommables where code = 'FIL-RES';
+
+  for r in
+    select i.id, i.acte_id, a.duree_estimee_min, row_number() over (order by i.id) as rn
+      from public.interventions i
+      join public.actes a on a.id = i.acte_id
+     where i.statut = 'terminee' and i.is_synthetic
+       and not exists (select 1 from public.intervention_consommables ic where ic.intervention_id = i.id)
+  loop
+    v_facteur := coalesce(r.duree_estimee_min, 60)::numeric / 60.0;
+
+    v_compresses := greatest(4, round(10 * v_facteur * (0.8 + random() * 0.4))::integer);
+    v_champs     := greatest(2, round(4  * v_facteur * (0.85 + random() * 0.3))::integer);
+    v_fils       := greatest(1, round(3  * v_facteur * (0.8 + random() * 0.4))::integer);
+
+    -- Roughly one case in forty runs unusually heavy: a bleed, a complication.
+    -- Without a few of these the baseline would have no upper tail and the
+    -- Tukey fence would sit implausibly tight.
+    if r.rn % 40 = 0 then
+      v_compresses := v_compresses * 3;
+    end if;
+
+    insert into public.intervention_consommables
+      (intervention_id, consommable_id, quantite_initiale, quantite_restante)
+    values
+      (r.id, v_compresse, v_compresses + 10, 10),
+      (r.id, v_champ,     v_champs + 4,      4),
+      (r.id, v_fil,       v_fils + 2,        2)
+    on conflict (intervention_id, consommable_id) do nothing;
+
+    n := n + 1;
+  end loop;
+
+  raise notice 'consumable history generated for % interventions', n;
+end;
+$seed$;
