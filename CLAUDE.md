@@ -63,10 +63,21 @@ npm run db:verify              # apply migrations + seed, then run the pgTAP sui
 npm run db:types               # regenerate src/types/database.ts from the live schema
 ```
 
-## Known environment issue
+## Environment note: WSL / Docker
 
-`npm run db:start` requires Docker Desktop. On this machine the WSL2 `vEthernet (WSL)`
-adapter is absent, so Docker reports `no connected NIC` and the engine never accepts
-connections. Restarting `com.docker.service`, `hns`, `vmcompute`, and `wsl --shutdown`
-do not recreate it; a reboot does. `netch` and VirtualBox are both known to break the
-Hyper-V virtual switch this way.
+`npm run db:start` requires Docker Desktop, which requires a working WSL2.
+
+This machine had the `Microsoft-Windows-Subsystem-Linux` Windows feature **disabled**
+while `VirtualMachinePlatform` was enabled. That combination is deceptive: `wsl.exe`
+runs and lists distros normally, but no VM can ever start, so Docker fails with
+`HCS_E_CONNECTION_TIMEOUT` on CreateVm and its API proxy reports `no connected NIC`.
+
+The feature has been enabled. If the symptom returns, check it first:
+
+```powershell
+Get-WindowsOptionalFeature -Online -FeatureName Microsoft-Windows-Subsystem-Linux
+Enable-WindowsOptionalFeature -Online -FeatureName Microsoft-Windows-Subsystem-Linux -All
+```
+
+Restarting `com.docker.service`, `hns`, `vmcompute` and `wsl --shutdown` do not help,
+and neither does stopping BlueStacks or Nox, despite both being plausible suspects.
