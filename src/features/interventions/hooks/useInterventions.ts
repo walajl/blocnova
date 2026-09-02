@@ -119,3 +119,113 @@ export function useSetInterventionStatut(interventionId: string) {
     },
   });
 }
+
+export const countKeys = {
+  consommations: (id: string) => [...interventionKeys.all, 'consommations', id] as const,
+  evaluation: (id: string) => [...interventionKeys.all, 'evaluation', id] as const,
+};
+
+export function useConsommations(id: string | undefined) {
+  const { client } = useAuth();
+  return useQuery({
+    queryKey: countKeys.consommations(id ?? ''),
+    queryFn: () => api.listConsommations(client!, id!),
+    enabled: !!client && !!id,
+  });
+}
+
+/**
+ * Log one unit of consumption.
+ *
+ * Optimistic, because the panseur taps this repeatedly while the operation is
+ * running and a spinner between taps would make counting slower than paper.
+ * The idempotency key is minted here and reused by any retry, so an optimistic
+ * entry that turns out to have already landed resolves to the same row rather
+ * than a duplicate.
+ */
+export function useEnregistrerConsommation(interventionId: string) {
+  const { client } = useAuth();
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: { consommableId: string; quantite: number; clientEventId: string }) =>
+      api.enregistrerConsommation(client!, { interventionId, ...input }),
+
+    onMutate: async (input) => {
+      const key = countKeys.consommations(interventionId);
+      await qc.cancelQueries({ queryKey: key });
+      const previous = qc.getQueryData<api.ConsommationEvent[]>(key);
+
+      qc.setQueryData<api.ConsommationEvent[]>(key, (old = []) => [
+        {
+          id: input.clientEventId,
+          consommable_id: input.consommableId,
+          quantite: input.quantite,
+          enregistre_at: new Date().toISOString(),
+        },
+        ...old,
+      ]);
+      return { previous };
+    },
+
+    // Roll back rather than leaving a count on screen that never reached the
+    // server. Believing a compress was logged when it was not is the failure
+    // this whole module exists to prevent.
+    onError: (_e, _input, context) => {
+      if (context?.previous) {
+        qc.setQueryData(countKeys.consommations(interventionId), context.previous);
+      }
+    },
+
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: countKeys.consommations(interventionId) });
+    },
+  });
+}
+
+export function useComptageFinal(interventionId: string) {
+  const { client } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (lignes: { consommable_id: string; quantite_restante: number }[]) =>
+      api.enregistrerComptageFinal(client!, { interventionId, lignes }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: interventionKeys.consommables(interventionId) });
+      void qc.invalidateQueries({ queryKey: countKeys.evaluation(interventionId) });
+    },
+  });
+}
+
+/** The safety net's assessment. Advisory: it never gates the close button. */
+export function useEvaluerComptage(id: string | undefined) {
+  const { client } = useAuth();
+  return useQuery({
+    queryKey: countKeys.evaluation(id ?? ''),
+    queryFn: () => api.evaluerComptage(client!, id!),
+    enabled: !!client && !!id,
+  });
+}
+
+export function useCloseIntervention(interventionId: string) {
+  const { client } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.closeIntervention(client!, interventionId),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: interventionKeys.detail(interventionId) });
+      void qc.invalidateQueries({ queryKey: interventionKeys.all });
+    },
+  });
+}
+
+export function useJournaliserSuggestion(interventionId: string) {
+  const { client } = useAuth();
+  return useMutation({
+    mutationFn: (input: {
+      module: 'count_safety' | 'scheduling';
+      input: unknown;
+      output: unknown;
+      accepted: boolean | null;
+    }) => api.journaliserSuggestion(client!, { interventionId, ...input }),
+  });
+}

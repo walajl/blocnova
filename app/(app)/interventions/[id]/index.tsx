@@ -236,6 +236,15 @@ export default function InterventionDetailScreen() {
           disabled={intervention.statut !== 'patient_pret'}
           onPress={() => void setStatut.mutateAsync('en_cours')}
         />
+        {/* Once the operation is running, the counter is where the panseur
+            lives; surfacing it here avoids hunting for it mid-case. */}
+        {intervention.statut === 'en_cours' ? (
+          <Button
+            label={t('perOpOpen')}
+            block
+            onPress={() => router.push(`/interventions/${id}/per-op` as never)}
+          />
+        ) : null}
       </View>
     </>
   );

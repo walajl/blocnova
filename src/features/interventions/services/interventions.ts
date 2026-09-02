@@ -159,3 +159,119 @@ export async function setInterventionStatut(
     .eq('id', input.interventionId);
   if (error) throw new Error(error.message);
 }
+
+/** One logged consumption event during the operation. */
+export interface ConsommationEvent {
+  id: string;
+  consommable_id: string;
+  quantite: number;
+  enregistre_at: string;
+}
+
+export async function listConsommations(
+  client: BlocNovaClient,
+  interventionId: string,
+): Promise<ConsommationEvent[]> {
+  return unwrap(
+    await client
+      .from('intervention_consommations')
+      .select('id, consommable_id, quantite, enregistre_at')
+      .eq('intervention_id', interventionId)
+      .order('enregistre_at', { ascending: false }),
+  );
+}
+
+/**
+ * Log one unit of consumption.
+ *
+ * The caller supplies the idempotency key so a retry after an uncertain
+ * network failure resolves to the same row rather than a second one.
+ */
+export async function enregistrerConsommation(
+  client: BlocNovaClient,
+  input: {
+    interventionId: string;
+    consommableId: string;
+    quantite: number;
+    clientEventId: string;
+  },
+): Promise<number> {
+  return unwrap(
+    await client.rpc('enregistrer_consommation', {
+      p_intervention_id: input.interventionId,
+      p_consommable_id: input.consommableId,
+      p_quantite: input.quantite,
+      p_client_event_id: input.clientEventId,
+    }),
+  );
+}
+
+export async function enregistrerComptageFinal(
+  client: BlocNovaClient,
+  input: {
+    interventionId: string;
+    lignes: { consommable_id: string; quantite_restante: number }[];
+  },
+): Promise<void> {
+  const { error } = await client.rpc('enregistrer_comptage_final', {
+    p_intervention_id: input.interventionId,
+    p_lignes: input.lignes,
+  });
+  if (error) throw new Error(error.message);
+}
+
+/** One consumable assessed against what this procedure normally takes. */
+export interface CountAssessment {
+  consommable_id: string;
+  libelle: string;
+  utilise: number;
+  mediane: number | null;
+  borne_haute: number | null;
+  observations: number | null;
+  anormal: boolean | null;
+}
+
+export async function evaluerComptage(
+  client: BlocNovaClient,
+  interventionId: string,
+): Promise<CountAssessment[]> {
+  return unwrap(await client.rpc('evaluer_comptage', { p_intervention_id: interventionId }));
+}
+
+/**
+ * Close the intervention.
+ *
+ * Raises unless every count is recorded, the declared usage matches the logged
+ * usage for every consumable, and a closing checklist exists. The message it
+ * raises names the discrepancy, so surface it rather than a generic failure.
+ */
+export async function closeIntervention(
+  client: BlocNovaClient,
+  interventionId: string,
+): Promise<void> {
+  const { error } = await client.rpc('close_intervention', {
+    p_intervention_id: interventionId,
+  });
+  if (error) throw new Error(error.message);
+}
+
+/** Records what the safety net said and whether the team acted on it. */
+export async function journaliserSuggestion(
+  client: BlocNovaClient,
+  input: {
+    interventionId: string;
+    module: 'count_safety' | 'scheduling';
+    input: unknown;
+    output: unknown;
+    accepted: boolean | null;
+  },
+): Promise<void> {
+  const { error } = await client.rpc('journaliser_suggestion', {
+    p_intervention_id: input.interventionId,
+    p_module: input.module,
+    p_input: input.input,
+    p_output: input.output,
+    p_accepted: input.accepted,
+  });
+  if (error) throw new Error(error.message);
+}

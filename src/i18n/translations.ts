@@ -151,6 +151,29 @@ export const fr = {
   checklistComment: 'Commentaire',
   checklistSave: 'Enregistrer la checklist',
 
+  // During the intervention
+  perOpTitle: "Pendant l'intervention",
+  perOpTap: 'Appuyez pour ajouter une unité',
+  perOpTotal: 'Total',
+  perOpRecent: 'Derniers enregistrements',
+  perOpUndo: 'Corriger (-1)',
+  perOpOpen: "Suivi per-opératoire",
+
+  // Closure
+  closureTitle: "Fin d'intervention",
+  closureOpen: 'Clôture',
+  closureRemaining: 'Quantité restante',
+  closureUsed: 'Utilisé',
+  closureTypical: 'Habituel',
+  closureLogged: 'Journalisé',
+  closureSaveCounts: 'Enregistrer le comptage',
+  closureClose: "Clôturer l'intervention",
+  closureAbnormal: 'Écart inhabituel — recomptage conseillé',
+  closureNoBaseline: 'Historique insuffisant pour comparer',
+  // Stated on screen, not only in the report: the system advises, the team decides.
+  closureAdvisory: 'Contrôle indicatif. Le comptage physique fait foi.',
+  closureObservations: '{{count}} cas comparables',
+
   // Settings
   settingsAccount: 'Compte',
   settingsSaved: 'Enregistré',
@@ -286,6 +309,26 @@ export const ar: Record<TranslationKey, string> = {
   checklistRAS: 'لا شيء للإبلاغ عنه',
   checklistComment: 'ملاحظة',
   checklistSave: 'حفظ قائمة التحقق',
+
+  perOpTitle: 'أثناء العملية',
+  perOpTap: 'اضغط لإضافة وحدة',
+  perOpTotal: 'المجموع',
+  perOpRecent: 'آخر التسجيلات',
+  perOpUndo: 'تصحيح (-1)',
+  perOpOpen: 'المتابعة أثناء العملية',
+
+  closureTitle: 'نهاية العملية',
+  closureOpen: 'الإقفال',
+  closureRemaining: 'الكمية المتبقية',
+  closureUsed: 'المستعمل',
+  closureTypical: 'المعتاد',
+  closureLogged: 'المسجّل',
+  closureSaveCounts: 'حفظ الجرد',
+  closureClose: 'إقفال العملية',
+  closureAbnormal: 'فارق غير معتاد — يُنصح بإعادة العد',
+  closureNoBaseline: 'لا يوجد تاريخ كافٍ للمقارنة',
+  closureAdvisory: 'مراقبة إرشادية. العد اليدوي هو المرجع.',
+  closureObservations: '{{count}} حالة مماثلة',
 
   settingsAccount: 'الحساب',
   settingsSaved: 'تم الحفظ',
