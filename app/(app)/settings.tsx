@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { Button, Card, Text } from '@/components/ui';
+import { Button, Card, Grid, Screen, Text } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { localeLabels, useTranslation, type Locale } from '@/i18n';
 import { color, space } from '@/theme/tokens';
@@ -12,11 +12,12 @@ export default function SettingsScreen() {
   const router = useRouter();
 
   return (
-    <ScrollView contentContainerStyle={styles.content}>
+    <Screen>
       <Text variant="headlineMd" tone="onSurface">
         {t('navSettings')}
       </Text>
 
+      <Grid minColumnWidth={320}>
       {profile ? (
         <Card style={styles.card}>
           <Text variant="labelSm" tone="onSurfaceVariant">
@@ -61,14 +62,17 @@ export default function SettingsScreen() {
           onPress={() => router.push('/server-setup')}
         />
       </Card>
+      </Grid>
 
+      {/* Sign-out stays outside the grid and full width: it is destructive, so
+          it should not sit in a column where it could be mistaken for one more
+          settings tile. */}
       <Button label={t('authSignOut')} variant="danger" block onPress={() => void signOut()} />
-    </ScrollView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { gap: space.md, padding: space.md },
-  card: { gap: space.sm },
+  card: { gap: space.sm, height: '100%' },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
 });

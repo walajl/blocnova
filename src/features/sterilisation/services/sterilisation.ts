@@ -1,0 +1,163 @@
+import type { BlocNovaClient } from '@/lib/supabase';
+
+import type {
+  Autoclave,
+  Boite,
+  CompositionLine,
+  CycleAutoclave,
+  Instrument,
+  VerificationLine,
+} from '../types';
+
+/**
+ * Data access for the sterilisation module.
+ *
+ * Plain functions taking the client, rather than hooks, so the query logic can
+ * be read and tested without a React tree. The hooks in ../hooks wrap these.
+ *
+ * Every write goes through an RPC rather than a table insert: the workflow
+ * rules — complete verification before release, both indicators before sterile —
+ * live in Postgres, and reaching around them from the client would defeat the
+ * point of putting them there.
+ */
+
+function unwrap<T>(result: { data: T | null; error: { message: string } | null }): T {
+  if (result.error) throw new Error(result.error.message);
+  if (result.data === null) throw new Error('Réponse vide du serveur.');
+  return result.data;
+}
+
+export async function listBoites(client: BlocNovaClient): Promise<Boite[]> {
+  return unwrap(
+    await client
+      .from('boites')
+      .select('id, code, libelle, type, qr_hash, numero_lot, statut, date_sterilisation, date_expiration, cycle_count')
+      .order('code'),
+  );
+}
+
+export async function getBoite(client: BlocNovaClient, id: string): Promise<Boite> {
+  return unwrap(
+    await client
+      .from('boites')
+      .select('id, code, libelle, type, qr_hash, numero_lot, statut, date_sterilisation, date_expiration, cycle_count')
+      .eq('id', id)
+      .single(),
+  );
+}
+
+/** A tray's expected contents — the checklist the verification matrix is built from. */
+export async function getComposition(
+  client: BlocNovaClient,
+  boiteId: string,
+): Promise<CompositionLine[]> {
+  const rows = unwrap(
+    await client
+      .from('boite_instruments')
+      .select('instrument_id, quantite_attendue, instrument:instruments(id, code, libelle, categorie)')
+      .eq('boite_id', boiteId),
+  ) as unknown as CompositionLine[];
+
+  return [...rows].sort((a, b) => a.instrument.libelle.localeCompare(b.instrument.libelle, 'fr'));
+}
+
+export async function listInstruments(client: BlocNovaClient): Promise<Instrument[]> {
+  return unwrap(
+    await client.from('instruments').select('id, code, libelle, categorie').order('libelle'),
+  );
+}
+
+export async function listAutoclaves(client: BlocNovaClient): Promise<Autoclave[]> {
+  return unwrap(
+    await client.from('autoclaves').select('id, code, modele, actif').eq('actif', true).order('code'),
+  );
+}
+
+export async function listCycles(client: BlocNovaClient): Promise<CycleAutoclave[]> {
+  return unwrap(
+    await client
+      .from('cycles_autoclave')
+      .select('id, autoclave_id, debut, fin, statut, temperature_c, pression_bar, validation_physico_chimique, test_biologique')
+      .order('debut', { ascending: false })
+      .limit(50),
+  );
+}
+
+export async function creerBoite(
+  client: BlocNovaClient,
+  input: {
+    code: string;
+    libelle: string;
+    type: string | null;
+    instruments: { instrument_id: string; quantite_attendue: number }[];
+  },
+): Promise<Boite> {
+  return unwrap(
+    await client.rpc('creer_boite', {
+      p_code: input.code,
+      p_libelle: input.libelle,
+      p_type: input.type,
+      p_instruments: input.instruments,
+    }),
+  );
+}
+
+/**
+ * Submit a verification pass.
+ *
+ * The whole matrix is sent at once and the server decides whether it is
+ * complete. The UI disabling its button is a courtesy; this call is what
+ * actually refuses an incomplete check.
+ */
+export async function verifierBoite(
+  client: BlocNovaClient,
+  input: {
+    boiteId: string;
+    phase: 'avant_sterilisation' | 'avant_intervention' | 'apres_intervention';
+    lignes: VerificationLine[];
+    commentaire?: string;
+  },
+): Promise<void> {
+  const { error } = await client.rpc('verifier_boite', {
+    p_boite_id: input.boiteId,
+    p_phase: input.phase,
+    p_lignes: input.lignes,
+    p_commentaire: input.commentaire ?? null,
+  });
+  if (error) throw new Error(error.message);
+}
+
+export async function demarrerCycle(
+  client: BlocNovaClient,
+  input: { autoclaveId: string; boiteIds: string[] },
+): Promise<CycleAutoclave> {
+  return unwrap(
+    await client.rpc('demarrer_cycle', {
+      p_autoclave_id: input.autoclaveId,
+      p_boite_ids: input.boiteIds,
+    }),
+  );
+}
+
+export async function cloturerCycle(
+  client: BlocNovaClient,
+  input: {
+    cycleId: string;
+    physicoChimique: boolean;
+    biologique: boolean;
+    temperature?: number | null;
+    pression?: number | null;
+    commentaire?: string | null;
+  },
+): Promise<CycleAutoclave> {
+  return unwrap(
+    await client.rpc('cloturer_cycle', {
+      p_cycle_id: input.cycleId,
+      p_physico: input.physicoChimique,
+      p_biologique: input.biologique,
+      p_temperature: input.temperature ?? null,
+      p_pression: input.pression ?? null,
+      p_commentaire: input.commentaire ?? null,
+    }),
+  );
+}

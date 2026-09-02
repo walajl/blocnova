@@ -146,8 +146,27 @@ export const radius = {
  */
 export const touchTarget = 44;
 
-/** Single breakpoint: phones for staff in motion, PCs for supervision. */
-export const breakpoint = { desktop: 768 } as const;
+/**
+ * Layout breakpoints.
+ *
+ * Extra width is spent on more content per row, never on longer rows. Stretching
+ * a single column across a 1920px ward monitor would hurt readability; three
+ * columns of tray cards use the same space and show three times as much.
+ */
+export const breakpoint = {
+  /** Sidebar replaces bottom tabs from here up. */
+  medium: 768,
+  expanded: 1200,
+  wide: 1600,
+} as const;
+
+/** Card columns at each width. Phones stay single-column and one-handed. */
+export function columnsForWidth(width: number): 1 | 2 | 3 | 4 {
+  if (width >= breakpoint.wide) return 4;
+  if (width >= breakpoint.expanded) return 3;
+  if (width >= breakpoint.medium) return 2;
+  return 1;
+}
 
 export const theme = { color, type, space, radius, fontFamily, touchTarget, breakpoint } as const;
 
