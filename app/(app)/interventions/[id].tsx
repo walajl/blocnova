@@ -1,0 +1,332 @@
+import { MaterialIcons } from '@expo/vector-icons';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { Button, Card, PatientIdBar, Screen, SkeletonList, SplitView, Text } from '@/components/ui';
+import { InterventionStatusChip } from '@/features/interventions/components/InterventionStatusChip';
+import { QrScanner } from '@/features/interventions/components/QrScanner';
+import {
+  useConsommablesCatalogue,
+  useDeclarerConsommables,
+  useEnregistrerChecklist,
+  useIntervention,
+  useInterventionBoites,
+  useInterventionConsommables,
+  useScannerBoite,
+  useSetInterventionStatut,
+} from '@/features/interventions/hooks/useInterventions';
+import {
+  EMPTY_CHECKLIST,
+  formatPatientAge,
+  reconcileChecklist,
+  type ChecklistFlags,
+} from '@/features/interventions/types';
+import { useTranslation, type TranslationKey } from '@/i18n';
+import { color, radius, space, touchTarget } from '@/theme/tokens';
+
+/** The six toggles from the manual, in the order the manual lists them. */
+const CHECKLIST_ITEMS: { key: keyof ChecklistFlags; labelKey: TranslationKey; danger?: boolean }[] = [
+  { key: 'salle_prete', labelKey: 'checklistSalle' },
+  { key: 'instrumentiste_prete', labelKey: 'checklistInstrumentiste' },
+  { key: 'probleme', labelKey: 'checklistProbleme', danger: true },
+  { key: 'alerte_chirurgien', labelKey: 'checklistAlerte', danger: true },
+  { key: 'acte_annule', labelKey: 'checklistAnnule', danger: true },
+  { key: 'rien_a_signaler', labelKey: 'checklistRAS' },
+];
+
+export default function InterventionDetailScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { t } = useTranslation();
+  const router = useRouter();
+
+  const { data: intervention, isPending } = useIntervention(id);
+  const { data: boites } = useInterventionBoites(id);
+  const { data: declared } = useInterventionConsommables(id);
+  const { data: catalogue } = useConsommablesCatalogue();
+
+  const scanner = useScannerBoite(id);
+  const checklist = useEnregistrerChecklist(id);
+  const declarer = useDeclarerConsommables(id);
+  const setStatut = useSetInterventionStatut(id);
+
+  const [flags, setFlags] = useState<ChecklistFlags>(EMPTY_CHECKLIST);
+  const [quantities, setQuantities] = useState<Record<string, number>>({});
+  const [feedback, setFeedback] = useState<{ ok: boolean; message: string } | null>(null);
+
+  async function handleScan(payload: string) {
+    setFeedback(null);
+    try {
+      const boite = await scanner.mutateAsync(payload);
+      setFeedback({ ok: true, message: `${boite.code} — ${t('preopSterileConfirmed')}` });
+    } catch (e) {
+      // A refusal here is a clinical finding, not a UI error: the tray is not
+      // sterile, has expired, or the label is unknown. Show what the server said
+      // so the operator knows which tray to fetch instead.
+      setFeedback({ ok: false, message: e instanceof Error ? e.message : t('stateError') });
+    }
+  }
+
+  async function saveChecklist() {
+    setFeedback(null);
+    try {
+      await checklist.mutateAsync({ phase: 'avant_intervention', flags });
+      setFeedback({ ok: true, message: t('sterilVerifyDone') });
+    } catch (e) {
+      setFeedback({ ok: false, message: e instanceof Error ? e.message : t('stateError') });
+    }
+  }
+
+  async function saveConsommables() {
+    setFeedback(null);
+    const lignes = Object.entries(quantities)
+      .filter(([, q]) => q > 0)
+      .map(([consommable_id, quantite_initiale]) => ({ consommable_id, quantite_initiale }));
+    if (lignes.length === 0) return;
+    try {
+      await declarer.mutateAsync(lignes);
+      setQuantities({});
+      setFeedback({ ok: true, message: t('sterilVerifyDone') });
+    } catch (e) {
+      setFeedback({ ok: false, message: e instanceof Error ? e.message : t('stateError') });
+    }
+  }
+
+  if (isPending) {
+    return (
+      <Screen>
+        <SkeletonList rows={5} />
+      </Screen>
+    );
+  }
+
+  if (!intervention) {
+    return (
+      <Screen>
+        <Text variant="bodyMd" tone="error">{t('stateError')}</Text>
+        <Button label={t('actionBack')} variant="secondary" onPress={() => router.back()} />
+      </Screen>
+    );
+  }
+
+  const age = formatPatientAge(intervention.patient.date_naissance);
+
+  const identityAndTrays = (
+    <>
+      {/* Identity stays pinned above the workflow rather than a step behind it:
+          wrong-patient is among the most serious never-events in surgery. */}
+      <PatientIdBar
+        nom={intervention.patient.nom}
+        prenom={intervention.patient.prenom}
+        mrn={intervention.patient.mrn}
+        allergies={intervention.patient.allergies}
+      />
+
+      <Card style={styles.gap}>
+        <Text variant="labelSm" tone="onSurfaceVariant">{t('preopIdentity').toUpperCase()}</Text>
+        <Text variant="titleMd" tone="onSurface">{intervention.acte.libelle}</Text>
+        <Text variant="monoData" tone="onSurfaceVariant">
+          {intervention.acte.code}
+          {age ? '  ·  ' + age : ''}
+          {intervention.salle ? '  ·  ' + t('interRoom') + ' ' + intervention.salle.code : ''}
+        </Text>
+        <View style={styles.row}>
+          <InterventionStatusChip statut={intervention.statut} />
+        </View>
+        <Text variant="bodyMd" tone="onSurfaceVariant">{t('preopIdentityIntro')}</Text>
+      </Card>
+
+      <Card style={styles.gap}>
+        <Text variant="labelSm" tone="onSurfaceVariant">{t('preopScan').toUpperCase()}</Text>
+        <QrScanner onScan={(p) => void handleScan(p)} busy={scanner.isPending} />
+      </Card>
+
+      <Card style={styles.gap}>
+        <Text variant="labelSm" tone="onSurfaceVariant">{t('preopTrays').toUpperCase()}</Text>
+        {(boites ?? []).length === 0 ? (
+          <Text variant="bodyMd" tone="onSurfaceVariant">{t('preopNoTrays')}</Text>
+        ) : (
+          (boites ?? []).map((b) => (
+            <View key={b.boite_id} style={styles.itemRow}>
+              <MaterialIcons name="check-circle" size={20} color={color.primary} />
+              <View style={styles.flex}>
+                <Text variant="bodyLg" tone="onSurface" numberOfLines={1}>{b.boite.libelle}</Text>
+                <Text variant="monoData" tone="onSurfaceVariant">{b.boite.code}</Text>
+              </View>
+            </View>
+          ))
+        )}
+      </Card>
+    </>
+  );
+
+  const panseurWork = (
+    <>
+      <Card style={styles.gap}>
+        <Text variant="labelSm" tone="onSurfaceVariant">{t('preopConsumables').toUpperCase()}</Text>
+        <Text variant="bodyMd" tone="onSurfaceVariant">{t('preopConsumablesIntro')}</Text>
+
+        {(declared ?? []).map((d) => (
+          <View key={d.id} style={styles.itemRow}>
+            <MaterialIcons name="inventory-2" size={18} color={color.primary} />
+            <Text variant="bodyMd" tone="onSurface" style={styles.flex} numberOfLines={1}>
+              {d.consommable.libelle}
+            </Text>
+            <Text variant="monoData" tone="onSurface">{d.quantite_initiale}</Text>
+          </View>
+        ))}
+
+        {(catalogue ?? []).map((c) => {
+          const qty = quantities[c.id] ?? 0;
+          return (
+            <View key={c.id} style={styles.itemRow}>
+              <Text variant="bodyMd" tone="onSurface" style={styles.flex} numberOfLines={1}>
+                {c.libelle}
+              </Text>
+              <Step icon="remove" onPress={() => setQuantities((p) => ({ ...p, [c.id]: Math.max(0, (p[c.id] ?? 0) - 1) }))} />
+              <Text variant="monoData" tone={qty > 0 ? 'onSurface' : 'onSurfaceVariant'} style={styles.count}>
+                {qty}
+              </Text>
+              <Step icon="add" onPress={() => setQuantities((p) => ({ ...p, [c.id]: (p[c.id] ?? 0) + 1 }))} />
+            </View>
+          );
+        })}
+
+        <Button
+          label={t('preopDeclare')}
+          block
+          loading={declarer.isPending}
+          disabled={Object.values(quantities).every((q) => q === 0)}
+          onPress={() => void saveConsommables()}
+        />
+      </Card>
+
+      <Card style={styles.gap}>
+        <Text variant="labelSm" tone="onSurfaceVariant">{t('preopChecklist').toUpperCase()}</Text>
+        {CHECKLIST_ITEMS.map(({ key, labelKey, danger }) => (
+          <Toggle
+            key={key}
+            label={t(labelKey)}
+            value={flags[key]}
+            danger={danger}
+            onToggle={() => setFlags((f) => reconcileChecklist(f, key))}
+          />
+        ))}
+        <Button
+          label={t('checklistSave')}
+          block
+          loading={checklist.isPending}
+          onPress={() => void saveChecklist()}
+        />
+      </Card>
+
+      <View style={styles.gap}>
+        <Button
+          label={t('preopPatientReady')}
+          variant="secondary"
+          block
+          loading={setStatut.isPending}
+          disabled={intervention.statut !== 'planifiee'}
+          onPress={() => void setStatut.mutateAsync('patient_pret')}
+        />
+        <Button
+          label={t('preopStartOp')}
+          block
+          loading={setStatut.isPending}
+          disabled={intervention.statut !== 'patient_pret'}
+          onPress={() => void setStatut.mutateAsync('en_cours')}
+        />
+      </View>
+    </>
+  );
+
+  return (
+    <Screen>
+      <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.back}>
+        <MaterialIcons name="arrow-back" size={20} color={color.onSurfaceVariant} />
+        <Text variant="labelSm" tone="onSurfaceVariant">{t('actionBack').toUpperCase()}</Text>
+      </Pressable>
+
+      {feedback ? (
+        <Card style={feedback.ok ? styles.okCard : styles.errCard}>
+          <View style={styles.row}>
+            <MaterialIcons
+              name={feedback.ok ? 'check-circle' : 'error-outline'}
+              size={18}
+              color={feedback.ok ? color.onPrimaryFixed : color.onErrorContainer}
+            />
+            <Text
+              variant="bodyMd"
+              style={[styles.flex, { color: feedback.ok ? color.onPrimaryFixed : color.onErrorContainer }]}
+            >
+              {feedback.message}
+            </Text>
+          </View>
+        </Card>
+      ) : null}
+
+      <SplitView primary={identityAndTrays} secondary={panseurWork} />
+    </Screen>
+  );
+}
+
+function Step({ icon, onPress }: { icon: 'add' | 'remove'; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={styles.stepButton}>
+      <MaterialIcons name={icon} size={20} color={color.onSurface} />
+    </Pressable>
+  );
+}
+
+function Toggle({
+  label,
+  value,
+  danger = false,
+  onToggle,
+}: {
+  label: string;
+  value: boolean;
+  danger?: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityState={{ checked: value }}
+      accessibilityLabel={label}
+      onPress={onToggle}
+      style={styles.toggle}
+    >
+      <MaterialIcons
+        name={value ? 'check-circle' : 'radio-button-unchecked'}
+        size={24}
+        // A set problem or alert reads crimson: these three toggles escalate,
+        // and they should not look like the routine confirmations beside them.
+        color={value ? (danger ? color.error : color.primary) : color.outline}
+      />
+      <Text variant="bodyLg" tone={value && danger ? 'error' : 'onSurface'} style={styles.flex}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  gap: { gap: space.sm },
+  flex: { flex: 1 },
+  back: { alignItems: 'center', flexDirection: 'row', gap: space.xs },
+  row: { alignItems: 'center', flexDirection: 'row', gap: space.sm },
+  itemRow: { alignItems: 'center', flexDirection: 'row', gap: space.sm, minHeight: touchTarget },
+  toggle: { alignItems: 'center', flexDirection: 'row', gap: space.sm, minHeight: touchTarget },
+  count: { minWidth: 28, textAlign: 'center' },
+  stepButton: {
+    alignItems: 'center',
+    backgroundColor: color.surfaceContainerHigh,
+    borderRadius: radius.base,
+    height: touchTarget,
+    justifyContent: 'center',
+    width: touchTarget,
+  },
+  okCard: { backgroundColor: color.primaryFixed, borderColor: color.primary },
+  errCard: { backgroundColor: color.errorContainer, borderColor: color.error },
+});

@@ -1,0 +1,163 @@
+import { MaterialIcons } from '@expo/vector-icons';
+import { CameraView, useCameraPermissions } from 'expo-camera';
+import { useRef, useState } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
+
+import { Button, Card, Input, Text } from '@/components/ui';
+import { useTranslation } from '@/i18n';
+import { color, radius, space } from '@/theme/tokens';
+
+export interface QrScannerProps {
+  onScan: (payload: string) => void;
+  busy?: boolean;
+}
+
+/**
+ * Tray QR scanner.
+ *
+ * Barcode scanning is unavailable on web, so the browser gets a manual entry
+ * field instead. That is not a security hole: the field takes the QR payload
+ * itself — 32 server-generated random bytes — not a tray code. Possessing it
+ * still means a real label was read, which is the property the hash exists to
+ * provide. It is simply slower than pointing a camera at it.
+ *
+ * In practice this splits along the right lines anyway: the instrumentiste
+ * scans at the instrument table with a phone, while the browser path exists
+ * for supervision and for demonstrating the flow on a PC.
+ */
+export function QrScanner({ onScan, busy = false }: QrScannerProps) {
+  const { t } = useTranslation();
+
+  if (Platform.OS === 'web') {
+    return <ManualEntry onScan={onScan} busy={busy} label={t('preopScanManual')} hint={t('preopScanManualHint')} />;
+  }
+  return <CameraScanner onScan={onScan} busy={busy} />;
+}
+
+function CameraScanner({ onScan, busy }: { onScan: (payload: string) => void; busy: boolean }) {
+  const { t } = useTranslation();
+  const [permission, requestPermission] = useCameraPermissions();
+
+  // onBarcodeScanned fires continuously while a code is in frame. Without a
+  // lock a single tray would be submitted dozens of times a second.
+  const locked = useRef(false);
+
+  if (!permission) {
+    return null;
+  }
+
+  if (!permission.granted) {
+    return (
+      <Card style={styles.permission}>
+        <MaterialIcons name="photo-camera" size={32} color={color.onSurfaceVariant} />
+        <Text variant="bodyMd" tone="onSurfaceVariant" style={styles.centered}>
+          {t('preopCameraPermission')}
+        </Text>
+        <Button label={t('actionConfirm')} onPress={() => void requestPermission()} />
+      </Card>
+    );
+  }
+
+  return (
+    <View style={styles.cameraFrame}>
+      <CameraView
+        style={StyleSheet.absoluteFill}
+        facing="back"
+        barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
+        onBarcodeScanned={({ data }) => {
+          if (locked.current || busy) return;
+          locked.current = true;
+          onScan(data);
+          // Long enough that the operator sees the result before the next read.
+          setTimeout(() => {
+            locked.current = false;
+          }, 2500);
+        }}
+      />
+      {/* Corner marks rather than a full overlay: staff need to see the tray
+          label itself, not a dimmed rectangle over it. */}
+      <View style={[styles.corner, styles.cornerTL]} />
+      <View style={[styles.corner, styles.cornerTR]} />
+      <View style={[styles.corner, styles.cornerBL]} />
+      <View style={[styles.corner, styles.cornerBR]} />
+      <View style={styles.cameraHint}>
+        <Text variant="labelSm" style={styles.cameraHintText}>
+          {t('preopScanHint').toUpperCase()}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+function ManualEntry({
+  onScan,
+  busy,
+  label,
+  hint,
+}: {
+  onScan: (payload: string) => void;
+  busy: boolean;
+  label: string;
+  hint: string;
+}) {
+  const { t } = useTranslation();
+  const [value, setValue] = useState('');
+
+  return (
+    <Card style={styles.manual}>
+      <Input
+        label={label}
+        placeholder={hint}
+        icon="qr-code-2"
+        mono
+        value={value}
+        onChangeText={setValue}
+        autoCapitalize="none"
+        autoCorrect={false}
+        editable={!busy}
+      />
+      <Button
+        label={t('preopScanValidate')}
+        block
+        loading={busy}
+        disabled={value.trim().length === 0}
+        onPress={() => onScan(value.trim())}
+      />
+    </Card>
+  );
+}
+
+const CORNER = 28;
+
+const styles = StyleSheet.create({
+  permission: { alignItems: 'center', gap: space.md, padding: space.lg },
+  centered: { textAlign: 'center' },
+  manual: { gap: space.md },
+  cameraFrame: {
+    aspectRatio: 4 / 3,
+    backgroundColor: color.inverseSurface,
+    borderRadius: radius.lg,
+    overflow: 'hidden',
+    width: '100%',
+  },
+  corner: {
+    borderColor: color.primaryFixed,
+    height: CORNER,
+    position: 'absolute',
+    width: CORNER,
+  },
+  cornerTL: { borderLeftWidth: 3, borderTopWidth: 3, left: 24, top: 24 },
+  cornerTR: { borderRightWidth: 3, borderTopWidth: 3, right: 24, top: 24 },
+  cornerBL: { borderBottomWidth: 3, borderLeftWidth: 3, bottom: 24, left: 24 },
+  cornerBR: { borderBottomWidth: 3, borderRightWidth: 3, bottom: 24, right: 24 },
+  cameraHint: {
+    alignSelf: 'center',
+    backgroundColor: color.surfaceContainerLowest,
+    borderRadius: radius.base,
+    bottom: space.md,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+    position: 'absolute',
+  },
+  cameraHintText: { color: color.onSurface },
+});

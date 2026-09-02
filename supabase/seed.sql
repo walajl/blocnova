@@ -365,3 +365,67 @@ $seed$;
 update public.interventions
    set heure_debut = null, heure_fin = null
  where statut = 'annulee' and is_synthetic;
+-- ============================================================================
+-- Today's operating list.
+--
+-- The 2000 rows above are historical, so without this the day's programme is
+-- empty and no pre-operative flow can be demonstrated. Fixed identifiers keep
+-- it idempotent: re-running the seed refreshes the times rather than stacking
+-- duplicate cases on the list.
+--
+-- Flagged is_synthetic like the rest: fabricated data stays labelled as such.
+-- ============================================================================
+do $seed$
+declare
+  v_chir uuid[]; v_instru uuid[]; v_pans uuid[]; v_salles uuid[];
+  v_patients uuid[]; v_actes uuid[];
+  v_ids uuid[] := array[
+    'cccccccc-0000-0000-0000-000000000001'::uuid,
+    'cccccccc-0000-0000-0000-000000000002'::uuid,
+    'cccccccc-0000-0000-0000-000000000003'::uuid,
+    'cccccccc-0000-0000-0000-000000000004'::uuid,
+    'cccccccc-0000-0000-0000-000000000005'::uuid,
+    'cccccccc-0000-0000-0000-000000000006'::uuid
+  ];
+  v_statuts public.intervention_status[] := array[
+    'planifiee', 'planifiee', 'patient_pret', 'en_cours', 'planifiee', 'terminee'
+  ];
+  i integer;
+  v_start timestamptz;
+begin
+  select array_agg(id order by matricule) into v_chir   from public.profiles where role = 'chirurgien';
+  select array_agg(id order by matricule) into v_instru from public.profiles where role = 'instrumentiste';
+  select array_agg(id order by matricule) into v_pans   from public.profiles where role = 'panseur';
+  select array_agg(id order by code)      into v_salles from public.salles;
+  select array_agg(id order by mrn)       into v_patients from public.patients;
+  select array_agg(id order by code)      into v_actes  from public.actes;
+
+  for i in 1 .. array_length(v_ids, 1) loop
+    v_start := date_trunc('day', now()) + interval '8 hours' + ((i - 1) * interval '90 minutes');
+
+    insert into public.interventions (
+      id, patient_id, acte_id, salle_id, chirurgien_id, instrumentiste_id, panseur_id,
+      date_prevue, statut, urgence, score_asa, duree_prevue_min, position_patient, is_synthetic
+    ) values (
+      v_ids[i],
+      v_patients[i * 37 % array_length(v_patients, 1) + 1],
+      v_actes[i % array_length(v_actes, 1) + 1],
+      v_salles[i % array_length(v_salles, 1) + 1],
+      v_chir[i % array_length(v_chir, 1) + 1],
+      v_instru[i % array_length(v_instru, 1) + 1],
+      v_pans[i % array_length(v_pans, 1) + 1],
+      v_start,
+      v_statuts[i],
+      (i = 4),
+      (array[2, 3, 1, 4, 2, 3])[i]::smallint,
+      (select duree_estimee_min from public.actes where id = v_actes[i % array_length(v_actes, 1) + 1]),
+      (array['Décubitus dorsal','Décubitus dorsal','Décubitus latéral','Décubitus dorsal',
+             'Position gynécologique','Décubitus ventral'])[i],
+      true
+    )
+    on conflict (id) do update
+      set date_prevue = excluded.date_prevue,
+          statut = excluded.statut;
+  end loop;
+end;
+$seed$;

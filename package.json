@@ -14,6 +14,7 @@
     "@types/jest": "29.5.14",
     "babel-preset-expo": "~57.0.0",
     "expo": "~57.0.19",
+    "expo-camera": "~57.0.4",
     "expo-constants": "~57.0.17",
     "expo-font": "~57.0.3",
     "expo-linking": "~57.0.9",
