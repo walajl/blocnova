@@ -1,0 +1,48 @@
+import type { MaterialIcons } from '@expo/vector-icons';
+
+import type { TranslationKey } from '@/i18n';
+import type { AppRole } from '@/types/domain';
+
+export interface NavItem {
+  /** Route path under the (app) group. */
+  href: string;
+  labelKey: TranslationKey;
+  icon: keyof typeof MaterialIcons.glyphMap;
+}
+
+const DASHBOARD: NavItem = { href: '/', labelKey: 'navDashboard', icon: 'dashboard' };
+const AGENDA: NavItem = { href: '/agenda', labelKey: 'navAgenda', icon: 'event-note' };
+const INTERVENTIONS: NavItem = { href: '/interventions', labelKey: 'navInterventions', icon: 'medical-services' };
+const STERILISATION: NavItem = { href: '/sterilisation', labelKey: 'navSterilisation', icon: 'sanitizer' };
+const SUPERVISION: NavItem = { href: '/supervision', labelKey: 'navSupervision', icon: 'grid-view' };
+const SETTINGS: NavItem = { href: '/settings', labelKey: 'navSettings', icon: 'settings' };
+
+/**
+ * What each role sees.
+ *
+ * This is presentation only. It decides what is worth drawing, never what a
+ * user may reach: row level security already returns nothing for data outside
+ * a role's remit, so an agent de stérilisation who typed /interventions
+ * directly would get an empty screen rather than a leak. Keeping the two
+ * concerns separate is deliberate — a navigation bug must not become a
+ * confidentiality bug.
+ */
+const NAV_BY_ROLE: Record<AppRole, NavItem[]> = {
+  chef_service: [DASHBOARD, SUPERVISION, INTERVENTIONS, STERILISATION, SETTINGS],
+  surveillant: [DASHBOARD, SUPERVISION, INTERVENTIONS, STERILISATION, SETTINGS],
+  chirurgien: [AGENDA, INTERVENTIONS, SETTINGS],
+  instrumentiste: [INTERVENTIONS, STERILISATION, SETTINGS],
+  panseur: [INTERVENTIONS, SETTINGS],
+  // Deliberately no clinical routes: this role has no business in the
+  // operative record, and the database enforces the same boundary.
+  agent_sterilisation: [STERILISATION, SETTINGS],
+};
+
+export function navItemsForRole(role: AppRole | null): NavItem[] {
+  return role ? NAV_BY_ROLE[role] : [];
+}
+
+/** Where a role lands after signing in. */
+export function landingRouteForRole(role: AppRole | null): string {
+  return navItemsForRole(role)[0]?.href ?? '/settings';
+}

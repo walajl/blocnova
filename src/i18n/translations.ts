@@ -57,7 +57,15 @@ export const fr = {
   stateEmpty: 'Aucune donnée',
   stateError: 'Une erreur est survenue',
 
+  // Modules not yet built. Says so plainly rather than showing an empty list
+  // that staff might read as "there is nothing scheduled today".
+  modulePending: 'Module en préparation',
+  modulePendingDetail: 'Cette section sera disponible dans une phase ultérieure.',
+
   // Settings
+  settingsAccount: 'Compte',
+  settingsSaved: 'Enregistré',
+  settingsServerInvalid: 'Adresse invalide',
   settingsLanguage: 'Langue',
   settingsServerAddress: 'Adresse du serveur',
   settingsServerHint: 'ex : http://192.168.1.50:8000',
@@ -105,6 +113,12 @@ export const ar: Record<TranslationKey, string> = {
   stateEmpty: 'لا توجد بيانات',
   stateError: 'حدث خطأ',
 
+  modulePending: 'وحدة قيد الإعداد',
+  modulePendingDetail: 'سيكون هذا القسم متاحًا في مرحلة لاحقة.',
+
+  settingsAccount: 'الحساب',
+  settingsSaved: 'تم الحفظ',
+  settingsServerInvalid: 'عنوان غير صالح',
   settingsLanguage: 'اللغة',
   settingsServerAddress: 'عنوان الخادم',
   settingsServerHint: 'مثال: http://192.168.1.50:8000',
