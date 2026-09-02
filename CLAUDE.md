@@ -89,12 +89,16 @@ npx supabase db push --db-url "$DBURL"     # apply migrations
 psql "$DBURL" -f supabase/seed.sql          # catalogues, staff, synthetic history
 ```
 
-**Required manual step on hosted Supabase.** The access-token hook must be enabled in
-the dashboard under *Authentication → Hooks → Customize Access Token (JWT) Claims*,
-pointing at `public.custom_access_token_hook`. Without it the JWT carries no
-`user_role`, `auth_role()` returns NULL, and every query returns zero rows — the
-correct direction to fail, but bewildering if unexpected. Self-hosting avoids this:
-there it is two lines in the compose `.env`, version-controlled.
+**The access-token hook is optional.** `auth_role()` prefers the `user_role` JWT claim
+when present, and otherwise resolves the role from `profiles` via `auth.uid()`. Enabling
+the hook (dashboard → Authentication → Hooks) is therefore a performance optimisation
+that saves one indexed lookup per policy evaluation, not a prerequisite.
+
+It was made optional deliberately: on a hosted project that toggle cannot be
+version-controlled, so making every policy in the database depend on it meant a fresh
+deployment silently returned zero rows for every user until someone remembered to click
+it. The fallback also revokes access faster — deactivating a profile takes effect on the
+next query rather than at the next token refresh.
 
 `npx supabase gen types typescript` needs Docker even with `--db-url`, so
 `src/types/database.ts` is not generated yet and the client stays untyped. The
