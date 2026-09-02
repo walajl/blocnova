@@ -58,10 +58,18 @@ has no route to the internet.
 npm run typecheck              # tsc --noEmit
 npx expo start --web           # dev server
 npx expo export --platform web # static build → dist/, what nginx serves
-npm run db:start               # local Postgres stack (needs Docker)
-npm run db:verify              # apply migrations + seed, then run the pgTAP suite
+npm run db:start               # local Supabase stack (needs Docker)
+npm run db:verify              # migrations + seed + pgTAP suite (needs Docker)
 npm run db:types               # regenerate src/types/database.ts from the live schema
+bash scripts/verify/run.sh     # same checks against stock PostgreSQL, no Docker
 ```
+
+`scripts/verify/run.sh` builds a throwaway `blocnova_verify` database, applies a
+Supabase compatibility shim, then every migration, the seed and 21 assertions. It
+requires a Postgres reachable as `postgres@127.0.0.1` without a password prompt.
+It is the fallback while Docker is unavailable, and it is worth keeping regardless:
+passing on stock PostgreSQL proves the migrations rely on documented Postgres
+behaviour rather than undeclared Supabase specifics.
 
 ## Environment note: WSL / Docker
 
