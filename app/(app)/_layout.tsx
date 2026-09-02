@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/ui';
+import { AlertOverlay } from '@/features/alerts/components/AlertOverlay';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { navItemsForRole, type NavItem } from '@/features/navigation/routes';
 import { useTranslation } from '@/i18n';
@@ -30,6 +31,9 @@ export default function AppLayout() {
           <Slot />
         </View>
       </View>
+      {/* Rendered last so it sits above every screen, and outside the router
+          so navigating cannot dismiss an unacknowledged alert. */}
+      <AlertOverlay />
     </SafeAreaView>
   ) : (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
@@ -37,6 +41,7 @@ export default function AppLayout() {
         <Slot />
       </View>
       <BottomTabs items={items} />
+      <AlertOverlay />
     </SafeAreaView>
   );
 }

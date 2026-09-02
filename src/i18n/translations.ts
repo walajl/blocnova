@@ -174,6 +174,11 @@ export const fr = {
   closureAdvisory: 'Contrôle indicatif. Le comptage physique fait foi.',
   closureObservations: '{{count}} cas comparables',
 
+  // Alerts — the surgeon's takeover screen
+  alertTitle: 'ALERTE BLOC',
+  alertAcknowledge: 'Acquitter',
+  alertNone: 'Aucune alerte',
+
   // Settings
   settingsAccount: 'Compte',
   settingsSaved: 'Enregistré',
@@ -329,6 +334,10 @@ export const ar: Record<TranslationKey, string> = {
   closureNoBaseline: 'لا يوجد تاريخ كافٍ للمقارنة',
   closureAdvisory: 'مراقبة إرشادية. العد اليدوي هو المرجع.',
   closureObservations: '{{count}} حالة مماثلة',
+
+  alertTitle: 'إنذار الجناح',
+  alertAcknowledge: 'إقرار بالاستلام',
+  alertNone: 'لا توجد إنذارات',
 
   settingsAccount: 'الحساب',
   settingsSaved: 'تم الحفظ',
