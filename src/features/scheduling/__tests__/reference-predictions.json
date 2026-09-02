@@ -1,0 +1,51 @@
+[
+  {
+    "acteCode": "CAR-PAC",
+    "surgeonId": "0bba1346-ffa3-4aa8-b1ce-865735b0b9cc",
+    "scoreAsa": 1,
+    "urgence": false,
+    "expected": 233.344056
+  },
+  {
+    "acteCode": "CAR-RVA",
+    "surgeonId": "385a7995-1ec8-4ac0-864a-21f8639a94b2",
+    "scoreAsa": 2,
+    "urgence": true,
+    "expected": 301.468038
+  },
+  {
+    "acteCode": "GEN-THY",
+    "surgeonId": "625b3843-af25-496f-b662-6c34bf64e3d4",
+    "scoreAsa": 3,
+    "urgence": false,
+    "expected": 91.378754
+  },
+  {
+    "acteCode": "GYN-CES",
+    "surgeonId": "9043be5e-bd91-434b-b048-25553801df30",
+    "scoreAsa": 4,
+    "urgence": true,
+    "expected": 86.456206
+  },
+  {
+    "acteCode": "GYN-HYS",
+    "surgeonId": "0bba1346-ffa3-4aa8-b1ce-865735b0b9cc",
+    "scoreAsa": 1,
+    "urgence": false,
+    "expected": 91.243522
+  },
+  {
+    "acteCode": "ORT-ART",
+    "surgeonId": "385a7995-1ec8-4ac0-864a-21f8639a94b2",
+    "scoreAsa": 2,
+    "urgence": true,
+    "expected": 56.853001
+  },
+  {
+    "acteCode": "CAR-PAC",
+    "surgeonId": "unknown-surgeon-uuid",
+    "scoreAsa": 2,
+    "urgence": false,
+    "expected": 208.833441
+  }
+]

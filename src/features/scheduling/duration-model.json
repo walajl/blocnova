@@ -1,0 +1,35 @@
+{
+  "model": "ridge_log_duration",
+  "version": "1.0",
+  "trained_at": "2026-09-02T18:21:22.229006+00:00",
+  "intercept": 4.526049,
+  "coefficients": {
+    "acte:CAR-PAC": 0.815488,
+    "acte:CAR-RVA": 1.118358,
+    "acte:GEN-THY": 0.086625,
+    "acte:GYN-CES": -0.439334,
+    "acte:GYN-HYS": -0.123494,
+    "acte:ORT-ART": -0.549837,
+    "acte:ORT-PTG": 0.296101,
+    "acte:ORT-PTH": 0.527452,
+    "acte:URO-RTU": -0.516461,
+    "acte:VIS-APP": -0.664955,
+    "acte:VIS-CHO": -0.299608,
+    "acte:VIS-HER": -0.250336,
+    "surgeon:0bba1346-ffa3-4aa8-b1ce-865735b0b9cc": 0.175534,
+    "surgeon:385a7995-1ec8-4ac0-864a-21f8639a94b2": -0.096434,
+    "surgeon:625b3843-af25-496f-b662-6c34bf64e3d4": -0.162218,
+    "surgeon:9043be5e-bd91-434b-b048-25553801df30": 0.083118,
+    "surgeon:__other__": 0.0,
+    "asa": 0.064557,
+    "urgence": 0.160691
+  },
+  "metrics": {
+    "n_train": 1536,
+    "n_test": 384,
+    "mae_model_min": 9.21,
+    "mae_baseline_min": 19.48,
+    "improvement_min": 10.27,
+    "improvement_pct": 52.7
+  }
+}
