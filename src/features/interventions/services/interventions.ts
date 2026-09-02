@@ -16,7 +16,7 @@ function unwrap<T>(result: { data: T | null; error: { message: string } | null }
 
 const INTERVENTION_SELECT = `
   id, date_prevue, heure_debut, heure_fin, statut, urgence, score_asa,
-  position_patient, instruments_supplementaires,
+  position_patient, instruments_supplementaires, chirurgien_id,
   patient:patients(id, mrn, nom, prenom, date_naissance, allergies),
   acte:actes(id, code, libelle, duree_estimee_min),
   salle:salles(id, code)

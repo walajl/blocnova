@@ -39,6 +39,8 @@ export interface Intervention {
   score_asa: number | null;
   position_patient: string | null;
   instruments_supplementaires: string[];
+  /** Feeds the per-surgeon factor in the duration model. */
+  chirurgien_id: string | null;
   patient: Patient;
   acte: Acte;
   salle: SalleRef | null;

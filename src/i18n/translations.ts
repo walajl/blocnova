@@ -179,6 +179,28 @@ export const fr = {
   alertAcknowledge: 'Acquitter',
   alertNone: 'Aucune alerte',
 
+  // Agenda — the surgeon's day
+  agendaPredicted: 'Durée prédite',
+  agendaCatalogue: 'Estimation catalogue',
+  agendaFactors: 'Facteurs',
+  agendaModelQuality: 'Erreur moyenne {{mae}} min contre {{baseline}} min pour le catalogue',
+  agendaNoPrediction: 'Acte non couvert par le modèle',
+  agendaAdvisory: 'Estimation indicative, fondée sur les cas passés.',
+
+  // Supervision — the surveillant's live grid
+  supRooms: 'Salles',
+  supRoomLibre: 'Libre',
+  supRoomOccupee: 'Occupée',
+  supRoomNettoyage: 'Nettoyage',
+  supRoomMaintenance: 'Maintenance',
+  supQueue: 'File patients',
+  supWaiting: 'En attente',
+  supInProgress: 'En cours',
+  supDone: 'Terminé',
+  supTeam: 'Équipe',
+  supNoCase: 'Aucune intervention',
+  supTotalToday: "Interventions aujourd'hui",
+
   // Settings
   settingsAccount: 'Compte',
   settingsSaved: 'Enregistré',
@@ -338,6 +360,26 @@ export const ar: Record<TranslationKey, string> = {
   alertTitle: 'إنذار الجناح',
   alertAcknowledge: 'إقرار بالاستلام',
   alertNone: 'لا توجد إنذارات',
+
+  agendaPredicted: 'المدة المتوقعة',
+  agendaCatalogue: 'تقدير الدليل',
+  agendaFactors: 'العوامل',
+  agendaModelQuality: 'متوسط الخطأ {{mae}} دقيقة مقابل {{baseline}} دقيقة للدليل',
+  agendaNoPrediction: 'عملية غير مشمولة بالنموذج',
+  agendaAdvisory: 'تقدير إرشادي مبني على الحالات السابقة.',
+
+  supRooms: 'القاعات',
+  supRoomLibre: 'شاغرة',
+  supRoomOccupee: 'مشغولة',
+  supRoomNettoyage: 'تنظيف',
+  supRoomMaintenance: 'صيانة',
+  supQueue: 'قائمة المرضى',
+  supWaiting: 'في الانتظار',
+  supInProgress: 'قيد التنفيذ',
+  supDone: 'منتهية',
+  supTeam: 'الفريق',
+  supNoCase: 'لا توجد عملية',
+  supTotalToday: 'عمليات اليوم',
 
   settingsAccount: 'الحساب',
   settingsSaved: 'تم الحفظ',
