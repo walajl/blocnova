@@ -71,6 +71,37 @@ It is the fallback while Docker is unavailable, and it is worth keeping regardle
 passing on stock PostgreSQL proves the migrations rely on documented Postgres
 behaviour rather than undeclared Supabase specifics.
 
+## Development backend
+
+Development runs against a Supabase Cloud project (`vxfygqwgmisboybkugrh`, eu-west-1).
+The hospital deployment is self-hosted; the migrations are identical and only
+`EXPO_PUBLIC_SUPABASE_URL` differs.
+
+Connect through the **pooler**, not the direct hostname: `db.<ref>.supabase.co` is
+IPv6-only and does not resolve on this machine.
+
+```bash
+# credentials live in .env (gitignored)
+set -a; . ./.env; set +a
+DBURL="postgresql://postgres.${SUPABASE_PROJECT_REF}:${SUPABASE_DB_PASSWORD}@aws-1-eu-west-1.pooler.supabase.com:5432/postgres"
+
+npx supabase db push --db-url "$DBURL"     # apply migrations
+psql "$DBURL" -f supabase/seed.sql          # catalogues, staff, synthetic history
+```
+
+**Required manual step on hosted Supabase.** The access-token hook must be enabled in
+the dashboard under *Authentication → Hooks → Customize Access Token (JWT) Claims*,
+pointing at `public.custom_access_token_hook`. Without it the JWT carries no
+`user_role`, `auth_role()` returns NULL, and every query returns zero rows — the
+correct direction to fail, but bewildering if unexpected. Self-hosting avoids this:
+there it is two lines in the compose `.env`, version-controlled.
+
+`npx supabase gen types typescript` needs Docker even with `--db-url`, so
+`src/types/database.ts` is not generated yet and the client stays untyped. The
+alternative is `--project-id`, which needs a Supabase personal access token.
+
+Seeded staff are `BN-10001`…`BN-10012`, password `BlocNova2026!`, one per role.
+
 ## Environment note: WSL / Docker
 
 `npm run db:start` requires Docker Desktop, which requires a working WSL2.
