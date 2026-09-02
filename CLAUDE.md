@@ -58,6 +58,15 @@ has no route to the internet.
 npm run typecheck              # tsc --noEmit
 npx expo start --web           # dev server
 npx expo export --platform web # static build → dist/, what nginx serves
-npx supabase start             # local Postgres for migration work
-npx supabase test db           # pgTAP suite, including RLS isolation tests
+npm run db:start               # local Postgres stack (needs Docker)
+npm run db:verify              # apply migrations + seed, then run the pgTAP suite
+npm run db:types               # regenerate src/types/database.ts from the live schema
 ```
+
+## Known environment issue
+
+`npm run db:start` requires Docker Desktop. On this machine the WSL2 `vEthernet (WSL)`
+adapter is absent, so Docker reports `no connected NIC` and the engine never accepts
+connections. Restarting `com.docker.service`, `hns`, `vmcompute`, and `wsl --shutdown`
+do not recreate it; a reboot does. `netch` and VirtualBox are both known to break the
+Hyper-V virtual switch this way.
