@@ -25,6 +25,9 @@ supabase/.branches/
 
 # Database dumps produced by the backup job
 deploy/backups/
+# The exported web build and APK are artefacts, not source.
+deploy/www/*
+!deploy/www/.gitkeep
 
 # Python training environment
 ml/.venv/

@@ -1,0 +1,51 @@
+# API gateway routing. Only the endpoints this application uses are exposed;
+# anything else is simply not routed.
+_format_version: "2.1"
+
+consumers:
+  - username: anon
+    keyauth_credentials:
+      - key: $SUPABASE_ANON_KEY
+  - username: service_role
+    keyauth_credentials:
+      - key: $SUPABASE_SERVICE_KEY
+
+acls:
+  - consumer: anon
+    group: anon
+  - consumer: service_role
+    group: admin
+
+services:
+  - name: auth
+    url: http://auth:9999/
+    routes:
+      - name: auth-route
+        strip_path: true
+        paths: [/auth/v1/]
+    plugins:
+      - name: cors
+
+  - name: rest
+    url: http://rest:3000/
+    routes:
+      - name: rest-route
+        strip_path: true
+        paths: [/rest/v1/]
+    plugins:
+      - name: cors
+      # Row level security is the real control; the key only identifies which
+      # role Postgres should assume.
+      - name: key-auth
+        config: { hide_credentials: true }
+
+  - name: realtime
+    url: http://realtime:4000/socket/
+    routes:
+      - name: realtime-route
+        strip_path: true
+        paths: [/realtime/v1/]
+    plugins:
+      - name: cors
+      - name: key-auth
+        config: { hide_credentials: false }
