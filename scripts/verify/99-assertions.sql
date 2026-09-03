@@ -45,9 +45,21 @@ select pg_temp.assert((select count(*) from public.patients)      > 0, 'Seed cre
 select pg_temp.assert((select count(*) from public.interventions) > 0, 'Seed created interventions');
 select pg_temp.assert((select count(*) from public.boites)        > 0, 'Seed created instrument trays');
 select pg_temp.assert((select count(*) from public.profiles)      = 12, 'Seed created 12 staff profiles');
+-- At least 2000, not exactly: the seed also stages the demonstration cases for
+-- today, and pinning an exact total makes this assertion fail every time the
+-- demo changes. What matters for training is that the history is large enough.
 select pg_temp.assert(
-  (select count(*) from public.interventions where is_synthetic) = 2000,
-  'Seed created 2000 synthetic historical interventions'
+  (select count(*) from public.interventions where is_synthetic) >= 2000,
+  'Seed created at least 2000 synthetic historical interventions'
+);
+
+-- The honesty guarantee behind the flag: nothing fabricated may pass as real.
+-- A seeded database contains no real cases at all, so an unflagged row here
+-- means synthetic data has entered the population that models train on and
+-- that the mémoire reports as measured results.
+select pg_temp.assert(
+  (select count(*) from public.interventions where not is_synthetic) = 0,
+  'No fabricated intervention is left unflagged'
 );
 
 \echo ''

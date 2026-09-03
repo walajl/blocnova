@@ -65,8 +65,20 @@ bash scripts/verify/run.sh     # same checks against stock PostgreSQL, no Docker
 ```
 
 `scripts/verify/run.sh` builds a throwaway `blocnova_verify` database, applies a
-Supabase compatibility shim, then every migration, the seed and 21 assertions. It
-requires a Postgres reachable as `postgres@127.0.0.1` without a password prompt.
+Supabase compatibility shim, then every migration, the seed, the schema
+assertions and all five domain suites — `sterilisation`, `preop`, `intraop`,
+`recall` and `bypass`. It requires a Postgres reachable as `postgres@127.0.0.1`
+without a password prompt.
+
+`bypass.sql` is the one to run after touching any RLS policy. It attacks each
+safety invariant from the position of a clinician holding a valid token rather
+than through the UI, because that is the position an attacker actually occupies.
+It found three real holes when it was written: closure by direct `UPDATE`,
+self-promotion to `chef_service` through `profiles_update_self`, and signature
+forgery through `comptes_rendus_write`. Unlike the other suites it reports every
+failure before aborting, so one run shows the whole picture. It carries positive
+controls: a suite that only proves writes are refused would pass just as well if
+the guards refused everything.
 It is the fallback while Docker is unavailable, and it is worth keeping regardless:
 passing on stock PostgreSQL proves the migrations rely on documented Postgres
 behaviour rather than undeclared Supabase specifics.

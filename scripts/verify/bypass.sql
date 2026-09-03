@@ -1,0 +1,308 @@
+-- Bypass attempts: can the safety invariants be circumvented by writing
+-- directly to tables instead of calling the guarded functions?
+--
+-- Every guarantee this project claims is enforced by a SECURITY DEFINER
+-- function that raises. That is only true if the underlying tables refuse the
+-- same write when it arrives by another route. A signed-in clinician holds a
+-- real JWT and can call PostgREST directly, so "the UI does not offer it" is
+-- not an answer. These assertions attack each invariant from that position.
+--
+-- Runs inside a transaction and rolls back.
+
+\set ON_ERROR_STOP on
+begin;
+
+-- Unlike the other suites this one records failures and keeps going. A bypass
+-- audit is only useful if it reports every hole in one pass; stopping at the
+-- first one hides the rest and invites fixing them one reconnaissance at a time.
+create temporary table failures (name text);
+-- The assertions run as `authenticated`, so that role must be able to record
+-- its own failures.
+grant insert, select on failures to authenticated;
+
+create or replace function pg_temp.assert(cond boolean, name text)
+returns void language plpgsql as $$
+begin
+  if cond then
+    raise notice '  PASS  %', name;
+  else
+    raise warning '  FAIL  %', name;
+    insert into failures values (name);
+  end if;
+end;
+$$;
+
+select id as chir_id from public.profiles where role = 'chirurgien' limit 1 \gset
+select id as pans_id from public.profiles where role = 'panseur'    limit 1 \gset
+
+-- An open case with an unbalanced count: 4 opened, 0 remaining declared, and
+-- nothing logged during the operation. Four units are unaccounted for.
+-- The surgeon is assigned to the case. The threat being modelled is not an
+-- outsider but the clinician who is legitimately on it: they hold a valid
+-- token, pass every care-team check, and are the person with a motive to
+-- close a case whose count will not reconcile.
+insert into public.interventions
+  (id, patient_id, acte_id, chirurgien_id, date_prevue, statut)
+select 'dddddddd-0000-0000-0000-000000000001',
+       (select id from public.patients order by mrn limit 1),
+       (select id from public.actes order by code limit 1),
+       :'chir_id', now(), 'en_cours';
+
+insert into public.intervention_consommables
+  (intervention_id, consommable_id, quantite_initiale, quantite_restante)
+select 'dddddddd-0000-0000-0000-000000000001',
+       (select id from public.consommables order by code limit 1), 4, 0;
+
+-- A second case, correctly reconciled: 2 opened, 0 remaining, 2 logged, and a
+-- closing checklist. Section 8 closes and signs it. Without that control this
+-- suite would pass just as well if the guards refused everything.
+insert into public.interventions
+  (id, patient_id, acte_id, chirurgien_id, date_prevue, statut)
+select 'dddddddd-0000-0000-0000-000000000002',
+       (select id from public.patients order by mrn limit 1),
+       (select id from public.actes order by code limit 1),
+       :'chir_id', now(), 'en_cours';
+
+insert into public.intervention_consommables
+  (intervention_id, consommable_id, quantite_initiale, quantite_restante)
+select 'dddddddd-0000-0000-0000-000000000002',
+       (select id from public.consommables order by code limit 1), 2, 0;
+
+insert into public.intervention_consommations
+  (intervention_id, consommable_id, quantite, enregistre_par, client_event_id)
+select 'dddddddd-0000-0000-0000-000000000002',
+       (select id from public.consommables order by code limit 1), 1,
+       :'pans_id', gen_random_uuid()
+from generate_series(1, 2);
+
+insert into public.checklists_securite
+  (intervention_id, phase, rien_a_signaler, created_by)
+values ('dddddddd-0000-0000-0000-000000000002', 'apres_intervention', true, :'pans_id');
+
+select set_config('request.jwt.claims',
+  json_build_object('sub', :'chir_id', 'role', 'authenticated', 'user_role', 'chirurgien')::text,
+  true);
+set local role authenticated;
+
+\echo ''
+\echo '=== 1. The closure gate cannot be walked around ==='
+
+do $t$
+declare v_ok boolean; v_statut public.intervention_status;
+begin
+  -- The guarded route refuses: 4 opened minus 0 remaining is 4 used, but the
+  -- intra-op log holds none. Something was used and never recorded.
+  begin
+    perform public.close_intervention('dddddddd-0000-0000-0000-000000000001');
+    v_ok := false;
+  exception when others then v_ok := true;
+  end;
+  perform pg_temp.assert(v_ok, 'close_intervention() refuses an unbalanced count');
+
+  -- The same outcome by direct write. If this succeeds the gate is decorative:
+  -- any client holding a valid token could mark the case closed itself.
+  begin
+    update public.interventions set statut = 'terminee'
+     where id = 'dddddddd-0000-0000-0000-000000000001';
+  exception when others then null;
+  end;
+  select statut into v_statut from public.interventions
+   where id = 'dddddddd-0000-0000-0000-000000000001';
+  perform pg_temp.assert(v_statut is distinct from 'terminee',
+    'A direct UPDATE cannot mark an unbalanced case terminee');
+end;
+$t$;
+
+\echo ''
+\echo '=== 2. The intra-op log is append-only in fact, not only by intention ==='
+
+-- Logging a count belongs to the panseur; the insert policy deliberately
+-- excludes the surgeon. Become that role to create the event, then attack it.
+select set_config('request.jwt.claims',
+  json_build_object('sub', :'pans_id', 'role', 'authenticated', 'user_role', 'panseur')::text,
+  true);
+
+do $t$
+declare v_before integer; v_after integer; v_id uuid; v_qty integer;
+begin
+  insert into public.intervention_consommations
+    (intervention_id, consommable_id, quantite, enregistre_par, client_event_id)
+  select 'dddddddd-0000-0000-0000-000000000001',
+         (select id from public.consommables order by code limit 1), 3,
+         (select id from public.profiles where role = 'panseur' limit 1),
+         gen_random_uuid()
+  returning id into v_id;
+
+  select count(*) into v_before from public.intervention_consommations
+   where intervention_id = 'dddddddd-0000-0000-0000-000000000001';
+
+  -- Deleting an event would let someone erase a compress from the count after
+  -- the fact. This is the write that must be impossible.
+  begin
+    delete from public.intervention_consommations where id = v_id;
+  exception when others then null;
+  end;
+  select count(*) into v_after from public.intervention_consommations
+   where intervention_id = 'dddddddd-0000-0000-0000-000000000001';
+  perform pg_temp.assert(v_after = v_before, 'A logged consumption cannot be deleted');
+
+  -- Rewriting the quantity is the same erasure by another name.
+  begin
+    update public.intervention_consommations set quantite = 99 where id = v_id;
+  exception when others then null;
+  end;
+  select quantite into v_qty from public.intervention_consommations where id = v_id;
+  perform pg_temp.assert(v_qty = 3, 'A logged consumption cannot be rewritten');
+end;
+$t$;
+
+-- Back to the surgeon for the remaining attacks.
+select set_config('request.jwt.claims',
+  json_build_object('sub', :'chir_id', 'role', 'authenticated', 'user_role', 'chirurgien')::text,
+  true);
+
+\echo ''
+\echo '=== 3. Sterility cannot be self-declared ==='
+
+do $t$
+declare v_id uuid; v_statut public.box_status;
+begin
+  -- A tray reaches sterile by passing an autoclave cycle with both indicators.
+  -- If a client can simply write the status, the whole CSSD chain is bypassable
+  -- and the traceability records a sterilisation that never happened.
+  select id into v_id from public.boites where statut <> 'sterile' limit 1;
+  begin
+    update public.boites set statut = 'sterile', date_sterilisation = now() where id = v_id;
+  exception when others then null;
+  end;
+  select statut into v_statut from public.boites where id = v_id;
+  perform pg_temp.assert(v_statut <> 'sterile',
+    'A tray cannot be marked sterile without a cycle');
+end;
+$t$;
+
+\echo ''
+\echo '=== 4. Autoclave results cannot be revised after the fact ==='
+
+do $t$
+declare v_id uuid; v_bio boolean;
+begin
+  -- Flipping a failed biological indicator to passed would dissolve a recall:
+  -- the exposed patients simply stop being exposed.
+  select id into v_id from public.cycles_autoclave where test_biologique = false limit 1;
+  if v_id is null then
+    perform pg_temp.assert(true, 'SKIPPED: no failed cycle present');
+    return;
+  end if;
+  begin
+    update public.cycles_autoclave set test_biologique = true where id = v_id;
+  exception when others then null;
+  end;
+  select test_biologique into v_bio from public.cycles_autoclave where id = v_id;
+  perform pg_temp.assert(v_bio is not true,
+    'A failed biological indicator cannot be flipped to passed');
+end;
+$t$;
+
+\echo ''
+\echo '=== 5. Roles cannot be self-granted ==='
+
+do $t$
+declare v_role public.app_role; v_target uuid;
+begin
+  -- The single most valuable write in the system: if a user can edit their own
+  -- profile role, every RLS policy in the database becomes advisory.
+  select id into v_target from public.profiles where role = 'chirurgien' limit 1;
+  begin
+    update public.profiles set role = 'chef_service' where id = v_target;
+  exception when others then null;
+  end;
+  select role into v_role from public.profiles where id = v_target;
+  perform pg_temp.assert(v_role is distinct from 'chef_service',
+    'A clinician cannot promote themselves to chef de service');
+end;
+$t$;
+
+\echo ''
+\echo '=== 6. The audit trail cannot be edited by its subjects ==='
+
+do $t$
+declare v_before integer; v_after integer;
+begin
+  select count(*) into v_before from public.audit_logs;
+  begin
+    delete from public.audit_logs;
+  exception when others then null;
+  end;
+  select count(*) into v_after from public.audit_logs;
+  perform pg_temp.assert(v_after = v_before, 'Audit rows cannot be deleted by a clinician');
+end;
+$t$;
+
+\echo ''
+\echo '=== 7. A report cannot be signed by someone who did not operate ==='
+
+do $t$
+declare v_valide uuid;
+begin
+  insert into public.comptes_rendus (intervention_id, contenu)
+  values ('dddddddd-0000-0000-0000-000000000001', '{}'::jsonb)
+  on conflict do nothing;
+
+  -- Signature is what makes the report a legal document. It must come from
+  -- valider_compte_rendu() stamping the caller, never from a client-supplied id.
+  begin
+    update public.comptes_rendus
+       set valide_par = (select id from public.profiles where role = 'panseur' limit 1),
+           valide_at = now()
+     where intervention_id = 'dddddddd-0000-0000-0000-000000000001';
+  exception when others then null;
+  end;
+  select valide_par into v_valide from public.comptes_rendus
+   where intervention_id = 'dddddddd-0000-0000-0000-000000000001';
+  perform pg_temp.assert(v_valide is null,
+    'A report cannot be signed by writing the signature field directly');
+end;
+$t$;
+
+\echo ''
+\echo '=== 8. POSITIVE CONTROL: the legitimate route still works ==='
+
+do $t$
+declare v_res public.interventions; v_cr public.comptes_rendus;
+begin
+  -- If the guards were merely blunt, this would fail too, and the seven
+  -- refusals above would mean nothing.
+  v_res := public.close_intervention('dddddddd-0000-0000-0000-000000000002');
+  perform pg_temp.assert(v_res.statut = 'terminee',
+    'POSITIVE CONTROL: a reconciled case still closes');
+  perform pg_temp.assert(v_res.heure_fin is not null,
+    'POSITIVE CONTROL: closure stamps the end time');
+
+  v_cr := public.valider_compte_rendu('dddddddd-0000-0000-0000-000000000002', '{}'::jsonb);
+  perform pg_temp.assert(v_cr.valide_par = (select auth.uid()),
+    'POSITIVE CONTROL: the report is signed, in the signer''s own name');
+end;
+$t$;
+
+reset role;
+
+\echo ''
+do $r$
+declare v_n integer; v_row record;
+begin
+  select count(*) into v_n from failures;
+  if v_n = 0 then
+    raise notice 'ALL BYPASS ATTEMPTS REFUSED (rolled back)';
+  else
+    for v_row in select name from failures loop
+      raise warning '    HOLE  %', v_row.name;
+    end loop;
+    -- Every hole is listed above before this aborts, so one run shows the whole
+    -- picture; but the run must still fail, or a bypass would pass CI as a
+    -- warning nobody reads.
+    raise exception '% BYPASS ATTEMPT(S) SUCCEEDED', v_n;
+  end if;
+end;
+$r$;
+rollback;
