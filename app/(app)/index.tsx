@@ -1,80 +1,85 @@
-import { Redirect } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
-import { Card, Grid, Screen, StatusChip, Text } from '@/components/ui';
+import { Button, Card, Grid, Screen, SkeletonList, Text } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { useTelemetry } from '@/features/dashboard/hooks/useDashboard';
 import { landingRouteForRole } from '@/features/navigation/routes';
-import { useTranslation } from '@/i18n';
-import { space } from '@/theme/tokens';
+import { useTranslation, type TranslationKey } from '@/i18n';
+import { color, space } from '@/theme/tokens';
 
-export default function IndexScreen() {
+export default function DashboardScreen() {
   const { role, profile, session, initialising } = useAuth();
   const { t } = useTranslation();
+  const router = useRouter();
+  const { data, isPending } = useTelemetry();
 
-  // Wait for the profile before deciding where this user belongs.
-  //
-  // Routing while `role` is still null sends the landing lookup to its fallback,
-  // so every user briefly went to Settings regardless of who they were — an
-  // agent de stérilisation signing in landed there instead of Sterilisation.
-  // Rendering nothing for a frame is better than routing on information that
-  // has not arrived.
-  if (initialising || (session && !profile)) {
-    return null;
-  }
+  // Wait for the profile before routing. Deciding while role is still null
+  // sends everyone to the fallback destination regardless of who they are.
+  if (initialising || (session && !profile)) return null;
 
-  // Roles without a dashboard land on their first real screen instead. A
-  // surgeon opening the app wants today's list, not an overview.
   const landing = landingRouteForRole(role);
-  if (landing !== '/') {
-    return <Redirect href={landing as never} />;
-  }
+  if (landing !== '/') return <Redirect href={landing as never} />;
+
+  const tiles: { key: TranslationKey; value: number; tone?: 'warn' | 'good' | 'bad' }[] = data
+    ? [
+        { key: 'dashToday', value: data.interventions_jour },
+        { key: 'dashRunning', value: data.interventions_en_cours, tone: 'warn' },
+        { key: 'dashDone', value: data.interventions_terminees, tone: 'good' },
+        { key: 'dashCancelled', value: data.interventions_annulees },
+        { key: 'dashRooms', value: data.salles_occupees },
+        { key: 'dashCycles', value: data.cycles_en_cours },
+        { key: 'dashSterile', value: data.boites_steriles, tone: 'good' },
+        // Expired trays still read "sterile" in the column but cannot be used.
+        // That gap is exactly what a CSSD needs surfaced.
+        { key: 'dashExpired', value: data.boites_perimees, tone: 'bad' },
+        { key: 'dashAlerts', value: data.alertes_ouvertes, tone: data.alertes_ouvertes > 0 ? 'bad' : undefined },
+      ]
+    : [];
 
   return (
     <Screen>
-      <Text variant="headlineMd" tone="onSurface">
-        {t('navDashboard')}
-      </Text>
+      <Text variant="headlineMd" tone="onSurface">{t('navDashboard')}</Text>
 
-      <Grid minColumnWidth={300}>
-        {profile ? (
-          <Card accent="primary" style={styles.card}>
-            <Text variant="labelSm" tone="onSurfaceVariant">
-              {t('settingsAccount').toUpperCase()}
-            </Text>
-            <Text variant="titleMd" tone="onSurface">
-              {profile.prenom} {profile.nom.toUpperCase()}
-            </Text>
-            <View style={styles.row}>
-              <Text variant="monoData" tone="onSurfaceVariant">
-                {profile.matricule}
+      {isPending ? (
+        <SkeletonList rows={3} />
+      ) : (
+        <Grid minColumnWidth={210}>
+          {tiles.map((tile) => (
+            <Card key={tile.key} style={styles.tile}>
+              <Text variant="labelSm" tone="onSurfaceVariant" numberOfLines={2}>
+                {t(tile.key).toUpperCase()}
               </Text>
-              <StatusChip label={t(`role${toKey(profile.role)}` as never)} tone="info" />
-            </View>
-          </Card>
-        ) : null}
+              {/* Large monospace so the board reads from across a room. */}
+              <Text
+                variant="monoData"
+                style={[
+                  styles.value,
+                  tile.tone === 'warn' && { color: color.warning },
+                  tile.tone === 'good' && { color: color.primary },
+                  tile.tone === 'bad' && { color: color.error },
+                ]}
+              >
+                {tile.value}
+              </Text>
+            </Card>
+          ))}
+        </Grid>
+      )}
 
-        <Card style={styles.card}>
-          <Text variant="labelSm" tone="onSurfaceVariant">
-            {t('navDashboard').toUpperCase()}
-          </Text>
-          <Text variant="bodyMd" tone="onSurfaceVariant">
-            {t('modulePendingDetail')}
-          </Text>
-        </Card>
-      </Grid>
+      <View style={styles.actions}>
+        <Button
+          label={t('recallTitle')}
+          variant="secondary"
+          onPress={() => router.push('/tracabilite' as never)}
+        />
+      </View>
     </Screen>
   );
 }
 
-/** `agent_sterilisation` -> `AgentSterilisation`, matching the translation keys. */
-function toKey(role: string): string {
-  return role
-    .split('_')
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join('');
-}
-
 const styles = StyleSheet.create({
-  card: { gap: space.xs },
-  row: { alignItems: 'center', flexDirection: 'row', gap: space.sm },
+  tile: { gap: space.xs, height: '100%' },
+  value: { fontSize: 40, lineHeight: 48 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
 });

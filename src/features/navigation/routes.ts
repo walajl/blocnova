@@ -15,6 +15,7 @@ const AGENDA: NavItem = { href: '/agenda', labelKey: 'navAgenda', icon: 'event-n
 const INTERVENTIONS: NavItem = { href: '/interventions', labelKey: 'navInterventions', icon: 'medical-services' };
 const STERILISATION: NavItem = { href: '/sterilisation', labelKey: 'navSterilisation', icon: 'sanitizer' };
 const SUPERVISION: NavItem = { href: '/supervision', labelKey: 'navSupervision', icon: 'grid-view' };
+const TRACABILITE: NavItem = { href: '/tracabilite', labelKey: 'recallTitle', icon: 'fact-check' };
 const SETTINGS: NavItem = { href: '/settings', labelKey: 'navSettings', icon: 'settings' };
 
 /**
@@ -28,8 +29,8 @@ const SETTINGS: NavItem = { href: '/settings', labelKey: 'navSettings', icon: 's
  * confidentiality bug.
  */
 const NAV_BY_ROLE: Record<AppRole, NavItem[]> = {
-  chef_service: [DASHBOARD, SUPERVISION, INTERVENTIONS, STERILISATION, SETTINGS],
-  surveillant: [DASHBOARD, SUPERVISION, INTERVENTIONS, STERILISATION, SETTINGS],
+  chef_service: [DASHBOARD, SUPERVISION, INTERVENTIONS, STERILISATION, TRACABILITE, SETTINGS],
+  surveillant: [DASHBOARD, SUPERVISION, INTERVENTIONS, STERILISATION, TRACABILITE, SETTINGS],
   chirurgien: [AGENDA, INTERVENTIONS, SETTINGS],
   instrumentiste: [INTERVENTIONS, STERILISATION, SETTINGS],
   panseur: [INTERVENTIONS, SETTINGS],

@@ -1,0 +1,80 @@
+import { useQuery } from '@tanstack/react-query';
+
+import { useAuth } from '@/features/auth/AuthProvider';
+
+export interface Telemetry {
+  interventions_jour: number;
+  interventions_en_cours: number;
+  interventions_terminees: number;
+  interventions_annulees: number;
+  salles_occupees: number;
+  salles_total: number;
+  cycles_en_cours: number;
+  boites_steriles: number;
+  boites_perimees: number;
+  alertes_ouvertes: number;
+}
+
+export interface FailedCycle {
+  cycle_id: string;
+  autoclave: string;
+  debut: string;
+  physico: boolean | null;
+  biologique: boolean | null;
+  boites: number;
+  cas_exposes: number;
+}
+
+export interface ExposedPatient {
+  patient_id: string;
+  mrn: string;
+  nom: string;
+  prenom: string;
+  intervention_id: string;
+  date_intervention: string;
+  boite_code: string;
+}
+
+export function useTelemetry() {
+  const { client } = useAuth();
+  return useQuery({
+    queryKey: ['dashboard', 'telemetry'],
+    queryFn: async (): Promise<Telemetry> => {
+      const { data, error } = await client!.rpc('tableau_de_bord');
+      if (error) throw new Error(error.message);
+      // The function returns a single row; postgrest wraps it in an array.
+      return (Array.isArray(data) ? data[0] : data) as Telemetry;
+    },
+    enabled: !!client,
+    refetchInterval: 30_000,
+  });
+}
+
+export function useFailedCycles() {
+  const { client } = useAuth();
+  return useQuery({
+    queryKey: ['dashboard', 'failed-cycles'],
+    queryFn: async (): Promise<FailedCycle[]> => {
+      const { data, error } = await client!.rpc('cycles_non_conformes');
+      if (error) throw new Error(error.message);
+      return data ?? [];
+    },
+    enabled: !!client,
+  });
+}
+
+/** Patients exposed to a given load. Only fetched when a cycle is selected. */
+export function useExposedPatients(cycleId: string | null) {
+  const { client } = useAuth();
+  return useQuery({
+    queryKey: ['dashboard', 'exposed', cycleId],
+    queryFn: async (): Promise<ExposedPatient[]> => {
+      const { data, error } = await client!.rpc('patients_exposes_au_cycle', {
+        p_cycle_id: cycleId,
+      });
+      if (error) throw new Error(error.message);
+      return data ?? [];
+    },
+    enabled: !!client && !!cycleId,
+  });
+}
