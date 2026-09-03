@@ -285,6 +285,33 @@ begin
 end;
 $t$;
 
+\echo ''
+\echo '=== 9. An anonymous caller reaches nothing ==='
+
+do $t$
+declare v_ok boolean;
+begin
+  -- The publishable key ships inside the JavaScript bundle by design, so an
+  -- unauthenticated caller always exists and always holds it. What must be true
+  -- is that the key alone buys nothing.
+  --
+  -- has_role() returned NULL rather than false for a caller with no session,
+  -- and `if not NULL then raise` does not raise, so every role gate in every
+  -- privileged RPC was a no-op. Confirmed against the live project by creating
+  -- a real tray with no account. The two assertions below are the two
+  -- independent reasons that cannot happen again.
+  perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+
+  perform pg_temp.assert(
+    public.has_role('panseur', 'chirurgien', 'surveillant', 'chef_service') = false,
+    'has_role() is false, not null, for a caller with no session');
+
+  perform pg_temp.assert(
+    not has_function_privilege('anon', 'public.creer_boite(text,text,text,jsonb)', 'execute'),
+    'anon cannot execute a privileged RPC');
+end;
+$t$;
+
 reset role;
 
 \echo ''
