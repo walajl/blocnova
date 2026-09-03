@@ -5,6 +5,11 @@ operative report, then a recall. Run `scripts/demo/reset.sql` beforehand.
 
 All accounts use the password `BlocNova2026!`.
 
+**Before presenting**, run `scripts/demo/reset.sql`, then optionally
+`scripts/demo/rehearsal.mjs` — it walks the key beats against the live site so
+a broken step surfaces beforehand rather than in front of a jury. Run the reset
+again afterwards, since the rehearsal raises a real alert at step 5.
+
 | Step | Account | Role |
 |---|---|---|
 | 1–2 | `BN-10006` | Agent de stérilisation |
