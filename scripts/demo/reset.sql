@@ -1,0 +1,81 @@
+-- ============================================================================
+-- BlocNova — stage the demonstration
+--
+-- Puts the database into a known starting position so the walkthrough in
+-- SCENARIO.md runs the same way every time. Run it shortly before presenting;
+-- it is idempotent, so running it twice is safe.
+--
+-- It touches only the objects the demonstration uses. The 1900-case history the
+-- models and baselines depend on is left alone.
+-- ============================================================================
+
+-- 1. A tray waiting to be composed, so the CSSD flow starts from the beginning.
+delete from public.boite_instruments where boite_id in
+  (select id from public.boites where code like 'TRAY-DEMO-%');
+delete from public.cycle_boites where boite_id in
+  (select id from public.boites where code like 'TRAY-DEMO-%');
+delete from public.intervention_boites where boite_id in
+  (select id from public.boites where code like 'TRAY-DEMO-%');
+delete from public.boites where code like 'TRAY-DEMO-%';
+
+-- 2. Today's list back to its opening state.
+update public.interventions
+   set statut = case
+                  when id = 'cccccccc-0000-0000-0000-000000000004' then 'en_cours'
+                  when id = 'cccccccc-0000-0000-0000-000000000003' then 'patient_pret'
+                  else 'planifiee'
+                end::public.intervention_status,
+       heure_fin = null
+ where id::text like 'cccccccc-%';
+
+-- The demonstration case starts clean: no trays scanned, no counts, no
+-- checklist. Consumption events are append-only by policy, so the parent rows
+-- are removed and the log goes with them.
+delete from public.intervention_consommables
+ where intervention_id = 'cccccccc-0000-0000-0000-000000000001';
+delete from public.checklists_securite
+ where intervention_id = 'cccccccc-0000-0000-0000-000000000001';
+delete from public.intervention_boites
+ where intervention_id = 'cccccccc-0000-0000-0000-000000000001';
+delete from public.comptes_rendus
+ where intervention_id::text like 'cccccccc-%';
+
+-- 3. No alert on screen when the surgeon signs in; the demonstration raises one.
+update public.alertes set acquittee_at = now() where acquittee_at is null;
+
+-- 4. Sterile trays available to scan, and one deliberately not sterile so the
+--    refusal can be shown.
+update public.boites
+   set statut = 'sterile',
+       date_sterilisation = now() - interval '2 days',
+       date_expiration = now() + interval '28 days'
+ where code in ('TRAY-1101-ORT', 'TRAY-1102-ORT', 'TRAY-1201-VIS');
+
+update public.boites
+   set statut = 'a_steriliser', date_sterilisation = null, date_expiration = null
+ where code = 'TRAY-1104-ORT';
+
+-- 5. Exactly one non-conforming cycle, so the recall page tells one clear story.
+update public.cycles_autoclave
+   set statut = 'termine', test_biologique = true, commentaire = null
+ where statut = 'echec';
+
+update public.cycles_autoclave c
+   set statut = 'echec', test_biologique = false,
+       commentaire = 'Indicateur biologique non conforme après incubation.'
+  from (
+    select c2.id
+      from public.cycles_autoclave c2
+     where c2.debut > now() - interval '60 days'
+       and (select count(*) from public.patients_exposes_au_cycle(c2.id)) between 3 and 10
+     order by c2.debut desc
+     limit 1
+  ) pick
+ where c.id = pick.id;
+
+select 'trays sterile'   as item, count(*)::text from public.boites where statut = 'sterile'
+union all select 'trays awaiting', count(*)::text from public.boites where statut = 'a_steriliser'
+union all select 'cases today',    count(*)::text from public.interventions
+    where date_prevue >= date_trunc('day', now()) and date_prevue < date_trunc('day', now()) + interval '1 day'
+union all select 'open alerts',    count(*)::text from public.alertes where acquittee_at is null
+union all select 'failed cycle exposes', coalesce((select cas_exposes::text from public.cycles_non_conformes() limit 1), '0');

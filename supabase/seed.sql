@@ -544,8 +544,10 @@ begin
   -- Tie each completed case to trays from the most recent cycle before it.
   -- This is the link a recall walks backwards.
   for r in
-    select i.id, i.date_prevue, i.instrumentiste_id
+    select i.id, i.date_prevue, i.instrumentiste_id,
+           split_part(a.code, '-', 1) as specialite
       from public.interventions i
+      join public.actes a on a.id = i.acte_id
      where i.statut = 'terminee' and i.is_synthetic
        and not exists (select 1 from public.intervention_boites ib where ib.intervention_id = i.id)
      order by i.date_prevue
@@ -555,7 +557,13 @@ begin
     select r.id, cb.boite_id, r.date_prevue, r.instrumentiste_id, true
       from public.cycle_boites cb
       join public.cycles_autoclave c on c.id = cb.cycle_id
+      join public.boites b on b.id = cb.boite_id
      where c.debut < r.date_prevue
+       -- Trays of the case's own specialty. Linking whichever tray came out of
+       -- the last cycle put cardiac trays on a knee replacement: harmless to
+       -- the software, but visibly wrong on an operative report, and the
+       -- traceability chain is more convincing when it is also plausible.
+       and b.type = r.specialite
      order by c.debut desc
      limit 2
     on conflict do nothing;
