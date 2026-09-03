@@ -491,3 +491,78 @@ begin
   raise notice 'consumable history generated for % interventions', n;
 end;
 $seed$;
+-- ============================================================================
+-- Sterilisation history: cycles, their loads, and which cases used them.
+--
+-- Without this the traceability chain has no links and a recall returns
+-- nothing — the capability exists in the schema but cannot be shown. Each
+-- historical case is tied to trays that were processed in a real prior cycle,
+-- so "which patients were exposed to this load?" has a genuine answer.
+-- ============================================================================
+do $seed$
+declare
+  v_autoclaves uuid[];
+  v_operateur  uuid;
+  v_boites     uuid[];
+  r            record;
+  v_cycle_id   uuid;
+  v_debut      timestamptz;
+  d            integer;
+  k            integer;
+  n_cycles     integer := 0;
+  n_links      integer := 0;
+begin
+  select array_agg(id order by code) into v_autoclaves from public.autoclaves;
+  select array_agg(id order by code) into v_boites     from public.boites;
+  select id into v_operateur from public.profiles where role = 'agent_sterilisation' limit 1;
+
+  -- Two cycles a day across the same 18 months the case history covers.
+  for d in 0 .. 539 loop
+    for k in 1 .. 2 loop
+      v_debut := date_trunc('day', now()) - (d * interval '1 day')
+                 + interval '6 hours' + ((k - 1) * interval '8 hours');
+
+      insert into public.cycles_autoclave (
+        autoclave_id, operateur_id, debut, fin, statut,
+        temperature_c, pression_bar, validation_physico_chimique, test_biologique
+      ) values (
+        v_autoclaves[1 + ((d + k) % array_length(v_autoclaves, 1))],
+        v_operateur, v_debut, v_debut + interval '55 minutes', 'termine',
+        134.0 + (random() * 1.5 - 0.75), 2.1, true, true
+      ) returning id into v_cycle_id;
+
+      -- Three trays per load, spread across the inventory.
+      insert into public.cycle_boites (cycle_id, boite_id)
+      select v_cycle_id, v_boites[1 + ((d * 7 + k * 3 + i) % array_length(v_boites, 1))]
+        from generate_series(0, 2) i
+      on conflict do nothing;
+
+      n_cycles := n_cycles + 1;
+    end loop;
+  end loop;
+
+  -- Tie each completed case to trays from the most recent cycle before it.
+  -- This is the link a recall walks backwards.
+  for r in
+    select i.id, i.date_prevue, i.instrumentiste_id
+      from public.interventions i
+     where i.statut = 'terminee' and i.is_synthetic
+       and not exists (select 1 from public.intervention_boites ib where ib.intervention_id = i.id)
+     order by i.date_prevue
+  loop
+    insert into public.intervention_boites
+      (intervention_id, boite_id, scanne_at, scanne_par, sterilite_confirmee)
+    select r.id, cb.boite_id, r.date_prevue, r.instrumentiste_id, true
+      from public.cycle_boites cb
+      join public.cycles_autoclave c on c.id = cb.cycle_id
+     where c.debut < r.date_prevue
+     order by c.debut desc
+     limit 2
+    on conflict do nothing;
+
+    n_links := n_links + 1;
+  end loop;
+
+  raise notice 'cycles: %, interventions linked to trays: %', n_cycles, n_links;
+end;
+$seed$;
