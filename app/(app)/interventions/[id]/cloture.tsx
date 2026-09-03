@@ -203,14 +203,23 @@ export default function ClotureScreen() {
       ) : null}
 
       {closed ? (
-        <Card style={styles.okCard}>
-          <View style={styles.row}>
-            <MaterialIcons name="check-circle" size={18} color={color.onPrimaryFixed} />
-            <Text variant="bodyMd" style={[styles.flex, { color: color.onPrimaryFixed }]}>
-              {t('interStatusTerminee')}
-            </Text>
-          </View>
-        </Card>
+        <>
+          <Card style={styles.okCard}>
+            <View style={styles.row}>
+              <MaterialIcons name="check-circle" size={18} color={color.onPrimaryFixed} />
+              <Text variant="bodyMd" style={[styles.flex, { color: color.onPrimaryFixed }]}>
+                {t('interStatusTerminee')}
+              </Text>
+            </View>
+          </Card>
+          {/* The report can only be assembled once the counts are reconciled,
+              so it is offered here rather than earlier. */}
+          <Button
+            label={t('reportOpen')}
+            block
+            onPress={() => router.push(`/interventions/${id}/compte-rendu` as never)}
+          />
+        </>
       ) : (
         // Deliberately not disabled by the advisory flag. An unusual but
         // internally consistent count must stay closable by the team; only the

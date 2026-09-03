@@ -1,0 +1,173 @@
+import { MaterialIcons } from '@expo/vector-icons';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import * as Print from 'expo-print';
+import * as Sharing from 'expo-sharing';
+import { useState } from 'react';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
+
+import { Button, Card, Screen, SkeletonList, Text } from '@/components/ui';
+import { useAuth } from '@/features/auth/AuthProvider';
+import {
+  useCompteRenduData,
+  useCompteRenduSignature,
+  useValiderCompteRendu,
+} from '@/features/reporting/hooks/useCompteRendu';
+import { renderCompteRendu } from '@/features/reporting/template';
+import { useTranslation } from '@/i18n';
+import { color, space } from '@/theme/tokens';
+
+export default function CompteRenduScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { t } = useTranslation();
+  const router = useRouter();
+  const { profile } = useAuth();
+
+  const { data, isPending, isError } = useCompteRenduData(id);
+  const { data: signature } = useCompteRenduSignature(id);
+  const valider = useValiderCompteRendu(id);
+
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const signedBy = profile ? `${profile.prenom} ${profile.nom.toUpperCase()}` : '—';
+  const signedAt = signature?.valide_at ?? new Date().toISOString();
+
+  async function sign() {
+    setError(null);
+    if (!data) return;
+    try {
+      await valider.mutateAsync(data);
+    } catch (e) {
+      // The server refuses a report for an operation that is not closed, because
+      // its counts are not yet reconciled. Surface that reason.
+      setError(e instanceof Error ? e.message : t('stateError'));
+    }
+  }
+
+  async function exportPdf() {
+    if (!data) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const html = renderCompteRendu(data, signedBy, signedAt);
+      if (Platform.OS === 'web') {
+        // A browser has no filesystem to share from; its print dialog is how a
+        // PDF gets produced.
+        await Print.printAsync({ html });
+      } else {
+        const { uri } = await Print.printToFileAsync({ html });
+        if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(uri);
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : t('stateError'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (isPending) {
+    return (
+      <Screen>
+        <SkeletonList rows={4} />
+      </Screen>
+    );
+  }
+
+  if (isError || !data) {
+    return (
+      <Screen>
+        <Text variant="bodyMd" tone="error">{t('stateError')}</Text>
+        <Button label={t('actionBack')} variant="secondary" onPress={() => router.back()} />
+      </Screen>
+    );
+  }
+
+  const isSigned = !!signature?.valide_at;
+
+  return (
+    <Screen>
+      <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.back}>
+        <MaterialIcons name="arrow-back" size={20} color={color.onSurfaceVariant} />
+        <Text variant="labelSm" tone="onSurfaceVariant">{t('actionBack').toUpperCase()}</Text>
+      </Pressable>
+
+      <Text variant="headlineMd" tone="onSurface">{t('reportTitle')}</Text>
+      <Text variant="bodyMd" tone="onSurfaceVariant">{t('reportDeterministic')}</Text>
+
+      <Card style={styles.gap}>
+        <Text variant="labelSm" tone="onSurfaceVariant">{t('reportPreview').toUpperCase()}</Text>
+        <Row label="Patient" value={`${data.patient.nom.toUpperCase()} ${data.patient.prenom}`} />
+        <Row label="Dossier" value={data.patient.mrn} mono />
+        <Row label="Acte" value={`${data.acte.libelle} (${data.acte.code})`} />
+        <Row
+          label="Durée"
+          value={data.intervention.duree_min ? `${data.intervention.duree_min} min` : '—'}
+          mono
+        />
+        <Row label={t('preopTrays')} value={String(data.plateaux.length)} mono />
+        <Row label={t('preopConsumables')} value={String(data.consommables.length)} mono />
+        <Row label="Incidents" value={String(data.alertes.length)} mono />
+      </Card>
+
+      {error ? (
+        <Card style={styles.errCard}>
+          <Text variant="bodyMd" style={{ color: color.onErrorContainer }}>{error}</Text>
+        </Card>
+      ) : null}
+
+      {isSigned ? (
+        <Card style={styles.okCard}>
+          <View style={styles.row}>
+            <MaterialIcons name="verified" size={18} color={color.onPrimaryFixed} />
+            <Text variant="bodyMd" style={{ color: color.onPrimaryFixed }}>
+              {t('reportSigned')}
+            </Text>
+          </View>
+        </Card>
+      ) : (
+        <Button
+          label={t('reportSign')}
+          block
+          loading={valider.isPending}
+          onPress={() => void sign()}
+        />
+      )}
+
+      <Button
+        label={t('reportExport')}
+        variant="secondary"
+        block
+        loading={busy}
+        onPress={() => void exportPdf()}
+      />
+    </Screen>
+  );
+}
+
+function Row({ label, value, mono = false }: { label: string; value: string; mono?: boolean }) {
+  return (
+    <View style={styles.row}>
+      <Text variant="bodyMd" tone="onSurfaceVariant" style={styles.rowLabel}>
+        {label}
+      </Text>
+      <Text
+        variant={mono ? 'monoData' : 'bodyMd'}
+        tone="onSurface"
+        style={styles.flex}
+        numberOfLines={2}
+      >
+        {value}
+      </Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  gap: { gap: space.xs },
+  flex: { flex: 1 },
+  back: { alignItems: 'center', flexDirection: 'row', gap: space.xs },
+  row: { alignItems: 'center', flexDirection: 'row', gap: space.sm },
+  rowLabel: { minWidth: 110 },
+  okCard: { backgroundColor: color.primaryFixed, borderColor: color.primary },
+  errCard: { backgroundColor: color.errorContainer, borderColor: color.error },
+});

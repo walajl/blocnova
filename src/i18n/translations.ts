@@ -225,6 +225,16 @@ export const fr = {
   recallShowPatients: 'Voir les patients exposés',
   recallWindow: "L'exposition s'arrête au retraitement du plateau.",
 
+  // Operative report
+  reportTitle: 'Compte-rendu opératoire',
+  reportOpen: 'Compte-rendu',
+  reportSign: 'Valider et signer',
+  reportSigned: 'Compte-rendu validé',
+  reportExport: 'Exporter en PDF',
+  reportNotClosed: "L'intervention doit être clôturée avant de générer le compte-rendu.",
+  reportPreview: 'Aperçu',
+  reportDeterministic: 'Document généré à partir des données enregistrées. Aucune saisie libre.',
+
   // Settings
   settingsAccount: 'Compte',
   settingsSaved: 'Enregistré',
@@ -426,6 +436,15 @@ export const ar: Record<TranslationKey, string> = {
   recallFailed: 'غير مطابق',
   recallShowPatients: 'عرض المرضى المعنيين',
   recallWindow: 'ينتهي التعرض عند إعادة تعقيم الصندوق.',
+
+  reportTitle: 'تقرير العملية',
+  reportOpen: 'التقرير',
+  reportSign: 'المصادقة والتوقيع',
+  reportSigned: 'تمت المصادقة على التقرير',
+  reportExport: 'تصدير بصيغة PDF',
+  reportNotClosed: 'يجب إقفال العملية قبل إنشاء التقرير.',
+  reportPreview: 'معاينة',
+  reportDeterministic: 'تقرير مُولّد من البيانات المسجّلة. لا إدخال حر.',
 
   settingsAccount: 'الحساب',
   settingsSaved: 'تم الحفظ',
