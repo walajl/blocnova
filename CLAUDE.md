@@ -106,6 +106,41 @@ alternative is `--project-id`, which needs a Supabase personal access token.
 
 Seeded staff are `BN-10001`…`BN-10012`, password `BlocNova2026!`, one per role.
 
+## Environment note: Avast intercepts TLS
+
+Avast Antivirus performs HTTPS inspection on this machine, presenting its own
+root CA ("Avast Web/Mail Shield Root", thumbprint EB91E7CF…). Windows trusts it,
+so browsers, PowerShell and `curl` all work — but Java ships its own truststore
+and does not, so **every Gradle dependency download fails** with
+`unable to find valid certification path to requested target`.
+
+Do not fix this by editing the system JDK's `cacerts`; that changes TLS
+validation for every Java program on the machine. Use a project-local copy:
+
+```bash
+JDK="/c/Program Files/Microsoft/jdk-21.0.2.13-hotspot"
+# export the CA from the Windows store, then:
+cp "$JDK/lib/security/cacerts" android/truststore.jks
+"$JDK/bin/keytool" -importcert -trustcacerts -noprompt -alias avast-web-shield   -file android/avast-root.cer -keystore android/truststore.jks -storepass changeit
+export GRADLE_OPTS="-Djavax.net.ssl.trustStore=$(pwd)/android/truststore.jks -Djavax.net.ssl.trustStorePassword=changeit"
+```
+
+The same interception is why `git config --global http.sslBackend schannel` was
+needed, and it left a corrupt half-downloaded Gradle distribution under
+`~/.gradle/wrapper/dists` that had to be re-fetched with PowerShell.
+
+## Android build status
+
+`expo prebuild` succeeds and Gradle runs, but `assembleRelease` fails while
+applying `com.facebook.react.rootproject` with "the filename, directory name, or
+volume label syntax is incorrect" — a Windows path bug inside the React Native
+Gradle plugin, not in this project's configuration. Confirmed unrelated to the
+truststore workaround by reproducing it with the setting removed.
+
+Prefer **EAS Build** for the APK: it compiles on Expo's Linux workers, so none
+of this machine's Windows-specific problems apply, and Android builds need no
+paid Apple-style account.
+
 ## Environment note: WSL / Docker
 
 `npm run db:start` requires Docker Desktop, which requires a working WSL2.
