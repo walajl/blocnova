@@ -1,13 +1,13 @@
 import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
-import { Button, Card, Grid, Screen, Text } from '@/components/ui';
+import { Button, Card, Grid, LanguageToggle, Screen, Text } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
-import { localeLabels, useTranslation, type Locale } from '@/i18n';
+import { useTranslation } from '@/i18n';
 import { color, space } from '@/theme/tokens';
 
 export default function SettingsScreen() {
-  const { t, locale, setLocale } = useTranslation();
+  const { t } = useTranslation();
   const { profile, serverUrl, signOut } = useAuth();
   const router = useRouter();
 
@@ -36,15 +36,10 @@ export default function SettingsScreen() {
         <Text variant="labelSm" tone="onSurfaceVariant">
           {t('settingsLanguage').toUpperCase()}
         </Text>
+        {/* The same control as the sign-in screen. Two different-looking
+            language switches in one product is one too many. */}
         <View style={styles.row}>
-          {(Object.keys(localeLabels) as Locale[]).map((code) => (
-            <Button
-              key={code}
-              label={localeLabels[code]}
-              variant={locale === code ? 'primary' : 'secondary'}
-              onPress={() => setLocale(code)}
-            />
-          ))}
+          <LanguageToggle />
         </View>
       </Card>
 

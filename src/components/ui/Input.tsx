@@ -52,6 +52,7 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
       <View
         style={[
           styles.field,
+          isRTL && styles.rowRTL,
           focused && styles.fieldFocused,
           invalid && styles.fieldInvalid,
         ]}
@@ -87,7 +88,7 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
       </View>
 
       {invalid ? (
-        <View style={styles.errorRow}>
+        <View style={[styles.errorRow, isRTL && styles.rowRTL]}>
           <MaterialIcons name="error-outline" size={16} color={color.error} />
           <Text variant="labelSm" tone="error" style={styles.errorText}>
             {error}
@@ -113,6 +114,7 @@ const styles = StyleSheet.create({
     minHeight: touchTarget,
     paddingHorizontal: space.sm,
   },
+  rowRTL: { flexDirection: 'row-reverse' },
   fieldFocused: {
     borderColor: color.primary,
     borderWidth: 2,

@@ -4,14 +4,14 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button, Card, Input, Text } from '@/components/ui';
+import { Button, Card, Input, LanguageToggle, Text } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
-import { useTranslation } from '@/i18n';
-import { color, space } from '@/theme/tokens';
+import { useTranslation, type TranslationKey } from '@/i18n';
+import { color, radius, space } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 export default function SignInScreen() {
-  const { t } = useTranslation();
+  const { t, isRTL } = useTranslation();
   const { signIn, serverUrl } = useAuth();
   const { isDesktop } = useTheme();
   const router = useRouter();
@@ -45,78 +45,144 @@ export default function SignInScreen() {
     }
   }
 
+  const points: TranslationKey[] = ['authBrandPoint1', 'authBrandPoint2', 'authBrandPoint3'];
+
+  /**
+   * The identity half of the screen.
+   *
+   * On a hospital PC the form alone left most of a 1366×768 display empty, which
+   * reads as an unfinished page rather than a focused one. This panel fills that
+   * space with the three things the product actually claims, so the first screen
+   * a jury or a ward manager meets states the case instead of apologising for it.
+   * It is desktop-only: on a phone the same content would push the form below the
+   * fold, and staff signing in between cases need the fields, not the pitch.
+   */
+  const brandPanel = (
+    <View style={[styles.brandPanel, isRTL && styles.brandPanelRTL]}>
+      <View style={[styles.brandMark, isRTL && styles.rowRTL]}>
+        <MaterialIcons name="local-hospital" size={28} color={color.onPrimaryContainer} />
+        <Text variant="headlineLg" style={styles.brandName}>{t('appName')}</Text>
+      </View>
+      <Text variant="titleMd" style={styles.brandTagline}>{t('appTagline')}</Text>
+      <View style={styles.points}>
+        {points.map((key) => (
+          <View key={key} style={[styles.point, isRTL && styles.rowRTL]}>
+            <MaterialIcons name="check-circle" size={18} color={color.primaryFixedDim} />
+            <Text variant="bodyMd" style={styles.pointText}>{t(key)}</Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+
+  const form = (
+    <Card style={[styles.card, isDesktop && styles.cardDesktop]}>
+      {/* The language switch sits above everything, because a nurse who reads
+          only Arabic has to be able to find it without first reading French.
+          It used to live in Settings, which is behind the login. */}
+      <View style={[styles.langRow, isRTL && styles.langRowRTL]}>
+        <LanguageToggle />
+      </View>
+
+      {/* On a phone there is no brand panel, so the mark belongs here. */}
+      {!isDesktop ? (
+        <View style={styles.brand}>
+          <View style={styles.logo}>
+            <MaterialIcons name="local-hospital" size={32} color={color.onPrimaryContainer} />
+          </View>
+          <Text variant="displayLg" tone="primary" style={styles.centered}>
+            {t('appName')}
+          </Text>
+          <Text variant="bodyLg" tone="onSurfaceVariant" style={styles.centered}>
+            {t('appTagline')}
+          </Text>
+        </View>
+      ) : (
+        <Text variant="headlineMd" tone="onSurface">{t('authSignIn')}</Text>
+      )}
+
+      <View style={styles.form}>
+        <Input
+          label={t('authIdentifier')}
+          placeholder={t('authIdentifierHint')}
+          icon="badge"
+          mono
+          value={matricule}
+          onChangeText={setMatricule}
+          autoCapitalize="characters"
+          autoCorrect={false}
+          editable={!busy}
+          returnKeyType="next"
+        />
+        <Input
+          label={t('authAccessCode')}
+          placeholder="••••••"
+          icon="lock"
+          secureTextEntry
+          value={code}
+          onChangeText={setCode}
+          editable={!busy}
+          returnKeyType="go"
+          onSubmitEditing={handleSubmit}
+          error={error}
+        />
+        <Button
+          label={t('authSignIn')}
+          block
+          loading={busy}
+          disabled={!serverConfigured}
+          onPress={handleSubmit}
+        />
+      </View>
+
+      {/* Without a server address nothing can succeed, so say so plainly
+          rather than letting sign-in fail with a credentials error. */}
+      {!serverConfigured ? (
+        <Pressable onPress={() => router.push('/server-setup')} style={styles.notice}>
+          <MaterialIcons name="settings-ethernet" size={16} color={color.onWarningContainer} />
+          <Text variant="labelSm" style={styles.noticeText}>
+            {t('settingsServerAddress').toUpperCase()}
+          </Text>
+        </Pressable>
+      ) : (
+        /* Previously this printed the raw backend URL. It told clinical staff
+           nothing they could act on, published infrastructure detail on the one
+           unauthenticated screen in the product, and made a login page look like
+           a debug build. What staff need to know is whether the address is set;
+           what it actually is belongs in the setup screen this still opens. */
+        <Pressable
+          onPress={() => router.push('/server-setup')}
+          accessibilityRole="button"
+          accessibilityLabel={t('settingsServerAddress')}
+          style={[styles.serverRow, isRTL && styles.rowRTL]}
+        >
+          <View style={styles.dot} />
+          <Text variant="labelSm" tone="onSurfaceVariant">
+            {t('authServerConnected').toUpperCase()}
+          </Text>
+        </Pressable>
+      )}
+    </Card>
+  );
+
   return (
     <SafeAreaView style={styles.safe}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.flex}
       >
-        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-          <Card style={[styles.card, isDesktop && styles.cardDesktop]}>
-            <View style={styles.brand}>
-              <View style={styles.logo}>
-                <MaterialIcons name="local-hospital" size={32} color={color.onPrimaryContainer} />
-              </View>
-              <Text variant="displayLg" tone="primary" style={styles.centered}>
-                {t('appName')}
-              </Text>
-              <Text variant="bodyLg" tone="onSurfaceVariant" style={styles.centered}>
-                {t('appTagline')}
-              </Text>
+        <ScrollView
+          contentContainerStyle={[styles.scroll, isDesktop && styles.scrollDesktop]}
+          keyboardShouldPersistTaps="handled"
+        >
+          {isDesktop ? (
+            <View style={[styles.split, isRTL && styles.rowRTL]}>
+              {brandPanel}
+              <View style={styles.formSide}>{form}</View>
             </View>
-
-            <View style={styles.form}>
-              <Input
-                label={t('authIdentifier')}
-                placeholder={t('authIdentifierHint')}
-                icon="badge"
-                mono
-                value={matricule}
-                onChangeText={setMatricule}
-                autoCapitalize="characters"
-                autoCorrect={false}
-                editable={!busy}
-                returnKeyType="next"
-              />
-              <Input
-                label={t('authAccessCode')}
-                placeholder="••••••"
-                icon="lock"
-                secureTextEntry
-                value={code}
-                onChangeText={setCode}
-                editable={!busy}
-                returnKeyType="go"
-                onSubmitEditing={handleSubmit}
-                error={error}
-              />
-              <Button
-                label={t('authSignIn')}
-                block
-                loading={busy}
-                disabled={!serverConfigured}
-                onPress={handleSubmit}
-              />
-            </View>
-
-            {/* Without a server address nothing can succeed, so say so plainly
-                rather than letting sign-in fail with a credentials error. */}
-            {!serverConfigured ? (
-              <Pressable onPress={() => router.push('/server-setup')} style={styles.notice}>
-                <MaterialIcons name="settings-ethernet" size={16} color={color.onWarningContainer} />
-                <Text variant="labelSm" style={styles.noticeText}>
-                  {t('settingsServerAddress').toUpperCase()}
-                </Text>
-              </Pressable>
-            ) : (
-              <Pressable onPress={() => router.push('/server-setup')} style={styles.serverRow}>
-                <MaterialIcons name="dns" size={14} color={color.onSurfaceVariant} />
-                <Text variant="labelSm" tone="onSurfaceVariant" numberOfLines={1}>
-                  {serverUrl}
-                </Text>
-              </Pressable>
-            )}
-          </Card>
+          ) : (
+            form
+          )}
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -127,8 +193,39 @@ const styles = StyleSheet.create({
   safe: { backgroundColor: color.background, flex: 1 },
   flex: { flex: 1 },
   scroll: { flexGrow: 1, justifyContent: 'center', padding: space.md },
+  scrollDesktop: { padding: 0 },
+
+  split: { flex: 1, flexDirection: 'row', minHeight: '100%' },
+  // One rule, applied wherever an icon pairs with text. Flipping the row is the
+  // whole of RTL here because Text and Input already handle their own alignment.
+  rowRTL: { flexDirection: 'row-reverse' },
+  brandPanel: {
+    backgroundColor: color.primary,
+    flex: 1,
+    gap: space.lg,
+    justifyContent: 'center',
+    paddingHorizontal: space.xxl,
+    paddingVertical: space.xl,
+  },
+  brandMark: { alignItems: 'center', flexDirection: 'row', gap: space.sm },
+  brandName: { color: color.onPrimary },
+  brandPanelRTL: { alignItems: 'flex-end' },
+  brandTagline: { color: color.primaryFixed },
+  points: { gap: space.md, marginTop: space.sm },
+  point: { alignItems: 'flex-start', flexDirection: 'row', gap: space.sm, maxWidth: 460 },
+  pointText: { color: color.onPrimaryContainer, flex: 1 },
+
+  formSide: {
+    alignItems: 'center',
+    flex: 1,
+    justifyContent: 'center',
+    padding: space.xl,
+  },
+
   card: { gap: space.lg, padding: space.lg },
   cardDesktop: { alignSelf: 'center', maxWidth: 420, width: '100%' },
+  langRow: { alignSelf: 'flex-start' },
+  langRowRTL: { alignSelf: 'flex-end' },
   brand: { alignItems: 'center', gap: space.xs },
   logo: {
     alignItems: 'center',
@@ -144,7 +241,7 @@ const styles = StyleSheet.create({
   notice: {
     alignItems: 'center',
     backgroundColor: color.warningContainer,
-    borderRadius: 4,
+    borderRadius: radius.base,
     flexDirection: 'row',
     gap: space.xs,
     justifyContent: 'center',
@@ -159,5 +256,12 @@ const styles = StyleSheet.create({
     gap: space.xs,
     justifyContent: 'center',
     paddingTop: space.sm,
+  },
+  // Status is carried by a filled dot next to a word, never by colour alone.
+  dot: {
+    backgroundColor: color.primary,
+    borderRadius: radius.full,
+    height: 8,
+    width: 8,
   },
 });

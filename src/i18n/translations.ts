@@ -20,6 +20,11 @@ export const fr = {
   authIdentifierHint: 'ex : BN-10492',
   authAccessCode: "Code d'accès",
   authSignIn: 'Vérification & connexion',
+  authServerConnected: 'Serveur connecté',
+  authServerUnreachable: 'Serveur injoignable',
+  authBrandPoint1: 'Traçabilité complète des plateaux, du montage au patient',
+  authBrandPoint2: 'Double contrôle du comptage avant toute clôture',
+  authBrandPoint3: 'Rappel sanitaire immédiat en cas de cycle non conforme',
   authSignOut: 'Déconnexion',
   authInvalidCredentials: "Identifiant ou code d'accès incorrect",
 
@@ -254,6 +259,11 @@ export const ar: Record<TranslationKey, string> = {
   authIdentifierHint: 'مثال: BN-10492',
   authAccessCode: 'رمز الدخول',
   authSignIn: 'التحقق وتسجيل الدخول',
+  authServerConnected: 'الخادم متصل',
+  authServerUnreachable: 'تعذر الوصول إلى الخادم',
+  authBrandPoint1: 'تتبع كامل للعلب، من التركيب إلى المريض',
+  authBrandPoint2: 'تحقق مزدوج من الجرد قبل أي إقفال',
+  authBrandPoint3: 'استدعاء صحي فوري عند دورة غير مطابقة',
   authSignOut: 'تسجيل الخروج',
   authInvalidCredentials: 'المعرف أو رمز الدخول غير صحيح',
 

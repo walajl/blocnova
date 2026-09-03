@@ -1,7 +1,18 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Localization from 'expo-localization';
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
 
 import { translations, type Locale, type TranslationKey } from './translations';
+
+const STORAGE_KEY = 'blocnova.locale';
 
 export { localeLabels, type Locale, type TranslationKey } from './translations';
 
@@ -32,7 +43,32 @@ function interpolate(template: string, params?: Params): string {
 }
 
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocale] = useState<Locale>(detectLocale);
+  const [locale, setLocaleState] = useState<Locale>(detectLocale);
+
+  // Remember the choice. Without this the picker resets to the device language
+  // on every launch, so an Arabic-reading nurse re-picks Arabic every shift and
+  // the setting reads as broken rather than as a preference.
+  useEffect(() => {
+    let cancelled = false;
+    void AsyncStorage.getItem(STORAGE_KEY)
+      .then((stored) => {
+        if (!cancelled && (stored === 'fr' || stored === 'ar')) setLocaleState(stored);
+      })
+      .catch(() => {
+        // Unreadable storage falls back to the device language, which is a
+        // worse guess than the stored one but never a broken screen.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const setLocale = useCallback((next: Locale) => {
+    setLocaleState(next);
+    void AsyncStorage.setItem(STORAGE_KEY, next).catch(() => {
+      // The switch still applies for this session; only persistence is lost.
+    });
+  }, []);
 
   const t = useCallback(
     (key: TranslationKey, params?: Params) => interpolate(translations[locale][key], params),
