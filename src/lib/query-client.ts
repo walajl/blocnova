@@ -30,8 +30,39 @@ export function createQueryClient(): QueryClient {
         // Writes made offline are held and replayed on reconnect rather than
         // failing at the point of care. Idempotency keys on the append-only
         // consumption log are what make that replay safe.
+        //
+        // Note this is separate from retry below: when the device is offline the
+        // mutation is *paused*, not failed, so restricting retries does not
+        // affect the offline queue.
         networkMode: 'offlineFirst',
-        retry: 3,
+
+        // Retry only when the request never reached the server.
+        //
+        // This was `retry: 3`, which treated a refusal as a glitch. Closure
+        // refused for a count mismatch is a decision the database made after
+        // reading the data, and repeating the question does not change the
+        // answer. Two things went wrong because of it.
+        //
+        // The refusal became invisible: four attempts with exponential backoff
+        // meant the panseur pressed "Clôturer l'intervention", saw nothing at
+        // all for roughly fifteen seconds, and had every reason to press again.
+        //
+        // Worse, a retry could succeed against data that had changed since the
+        // press. Observed: closure was refused on a mismatch, the count was then
+        // corrected, and a queued retry closed the case on its own — a closure
+        // nobody authorised at the moment it happened, on a screen still showing
+        // the old numbers.
+        //
+        // If the server answered, that answer is final. Only a request that
+        // never arrived is worth repeating.
+        retry: (failureCount, error) => {
+          const message = error instanceof Error ? error.message : String(error ?? '');
+          const neverArrived =
+            /network request failed|failed to fetch|load failed|networkerror|timeout|aborted/i.test(
+              message,
+            );
+          return neverArrived && failureCount < 3;
+        },
       },
     },
   });

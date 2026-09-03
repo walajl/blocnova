@@ -40,6 +40,18 @@ delete from public.intervention_boites
 delete from public.comptes_rendus
  where intervention_id::text like 'cccccccc-%';
 
+-- The count-mismatch case is the one the demonstration turns on: 20 compresses
+-- declared used against 5 logged, so the statistical check reports a normal
+-- total while the deterministic cross-check refuses closure.
+--
+-- quantite_restante has to be restored explicitly. Resetting the status alone
+-- looked sufficient until a rehearsal actually closed this case: the count
+-- stayed wherever the last run left it, and the mismatch — the whole point of
+-- the step — silently disappeared on every subsequent run.
+update public.intervention_consommables
+   set quantite_restante = 0
+ where intervention_id = 'cccccccc-0000-0000-0000-000000000004';
+
 -- 3. No alert on screen when the surgeon signs in; the demonstration raises one.
 update public.alertes set acquittee_at = now() where acquittee_at is null;
 
