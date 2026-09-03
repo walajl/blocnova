@@ -1,0 +1,55 @@
+# Builds the web app and publishes it to GitHub Pages.
+name: deploy-web
+
+on:
+  push:
+    branches: [master, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+
+      - name: Export the web build
+        env:
+          # A project site lives at /<repo>, so assets resolve from there.
+          EXPO_BASE_URL: /${{ github.event.repository.name }}
+          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        # --clear matters: Metro caches EXPO_PUBLIC_* values, so a stale cache
+        # would ship a build pointing at nothing.
+        run: npx expo export --platform web --clear
+
+      - name: Add the client-routing fallback
+        # GitHub Pages has no rewrite rules. It serves 404.html for unknown
+        # paths, so making that a copy of the shell lets the router take over —
+        # without it, refreshing on /interventions returns a 404 page.
+        run: cp dist/index.html dist/404.html
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: dist }
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
