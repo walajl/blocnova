@@ -22,7 +22,7 @@ const R = [];
 // carries that prefix. Comparing against a bare "/sterilisation" would fail on
 // the deployed site while passing locally.
 const route = (u) => new URL(u).pathname.replace(/^\/blocnova/, '') || '/';
-const check = (n, ok, d = '') => { R.push(`${ok ? 'PASS' : 'FAIL'}  ${n}${d ? ' — ' + d : ''}`); return ok; };
+const check = (n, ok, d = '') => { const l = `${ok ? 'PASS' : 'FAIL'}  ${n}${d ? ' — ' + d : ''}`; R.push(l); console.log(l); return ok; };
 
 async function api(path, body, token) {
   const r = await fetch(SUPA + path, {
@@ -97,6 +97,72 @@ const arrived = await surgeon.waitForFunction(
 check('step 5 · alert reaches the surgeon live', arrived);
 if (arrived) await surgeon.screenshot({ path: `${OUT}/rehearsal-alert.png` });
 
+// ---- Steps 6-7: the count refusal, the closure, and the signature --------
+// These were the last steps to be covered here, and they were the ones worth
+// covering most: the closure gate and the signature guard both sit on this
+// path, and both are enforced by database triggers that no amount of reading
+// the code will exercise.
+const CASE4 = 'cccccccc-0000-0000-0000-000000000004';
+const state = async () => {
+  const h = { apikey: KEY, Authorization: 'Bearer ' + (await login('BN-10001')).access_token };
+  const i = await fetch(`${SUPA}/rest/v1/interventions?id=eq.${CASE4}&select=statut`, { headers: h }).then((r) => r.json());
+  const c = await fetch(`${SUPA}/rest/v1/comptes_rendus?intervention_id=eq.${CASE4}&select=valide_par`, { headers: h }).then((r) => r.json());
+  return { statut: i[0]?.statut, signed: !!c[0]?.valide_par };
+};
+
+const pans = await browser.newPage({ viewport: { width: 1400, height: 1000 } });
+await signIn(pans, 'BN-10005');
+await pans.goto(`${BASE}/interventions/${CASE4}/cloture`, { waitUntil: 'networkidle', timeout: 60000 });
+await pans.waitForTimeout(6000);
+
+
+const usedNow = async () => (await pans.locator('body').innerText()).match(/Utilisé (\d+)/)?.[1];
+
+check('step 6 · the mismatch is visible before anyone closes', (await usedNow()) === '20');
+check('step 6 · the safety net still calls the total normal',
+  (await pans.locator('body').innerText()).includes('Habituel 18'));
+
+await pans.getByRole('button').filter({ hasText: "Clôturer l'intervention" }).click();
+await pans.waitForTimeout(3000);
+t = await pans.locator('body').innerText();
+check('step 6 · closure is refused, with the reason on screen', /Écart de comptage/.test(t),
+  t.match(/Écart de comptage.*/)?.[0]?.slice(0, 70));
+check('step 6 · and the case is still open in the database', (await state()).statut === 'en_cours');
+
+// 20 opened, 5 logged, so 15 come back to the tray.
+const addBtn = (await pans.getByRole('button').all())[2];
+for (let i = 0; i < 15; i++) { await addBtn.click(); await pans.waitForTimeout(90); }
+await pans.waitForTimeout(1000);
+check('step 6 · the counts reconcile once the tray is counted back', (await usedNow()) === '5');
+
+await pans.getByRole('button').filter({ hasText: 'Enregistrer le comptage' }).click();
+await pans.waitForTimeout(5000);
+const closeBtn = pans.getByRole('button').filter({ hasText: "Clôturer l'intervention" });
+if (await closeBtn.count()) { await closeBtn.click(); await pans.waitForTimeout(7000); }
+check('step 6 · a reconciled case closes', (await state()).statut === 'terminee');
+
+const chir = await browser.newPage({ viewport: { width: 1400, height: 1000 } });
+await signIn(chir, 'BN-10003');
+await chir.goto(`${BASE}/interventions/${CASE4}/compte-rendu`, { waitUntil: 'networkidle', timeout: 60000 });
+await chir.waitForTimeout(6000);
+
+// The alert from step 5 is addressed to this surgeon and is still open, so it
+// covers the screen and swallows taps until acknowledged. That is the intended
+// behaviour — a critical alert should not be dismissible by accident — and it
+// is also what the surgeon does in the room before carrying on.
+const ack = chir.getByRole('button').filter({ hasText: 'Acquitter' });
+if (await ack.count()) {
+  await ack.first().click();
+  await chir.waitForTimeout(3500);
+}
+check('step 5 · acknowledging the alert releases the screen',
+  !(await chir.locator('body').innerText()).includes('ALERTE BLOC'));
+check('step 7 · the report assembles from the case record',
+  /Hystérectomie|AYARI/.test(await chir.locator('body').innerText()));
+const signBtn = chir.getByRole('button').filter({ hasText: 'Valider et signer' });
+if (await signBtn.count()) { await signBtn.first().click(); await chir.waitForTimeout(7000); }
+check('step 7 · the surgeon signs it', (await state()).signed);
+
 // ---- Step 8: the recall ---------------------------------------------------
 const chef = await browser.newPage({ viewport: { width: 1500, height: 1000 } });
 await signIn(chef, 'BN-10001');
@@ -106,11 +172,16 @@ await chef.waitForTimeout(4500);
 t = await chef.locator('body').innerText();
 check('step 8 · exactly one non-conforming cycle is shown', (t.match(/NON CONFORME/g) || []).length === 1);
 await chef.getByText('Voir les patients exposés').first().click();
-await chef.waitForTimeout(4000);
+// Wait for the panel's content rather than a fixed delay: expanding it issues a
+// query, and four seconds was close enough to the boundary to fail sometimes.
+await chef
+  .waitForFunction(() => document.body.innerText.includes('TRAY-'), { timeout: 30000 })
+  .catch(() => {});
 t = await chef.locator('body').innerText();
 check('step 8 · exposed patients listed with their tray', t.includes('TRAY-'));
 await chef.screenshot({ path: `${OUT}/rehearsal-recall.png` });
 
-console.log(R.join('\n'));
+console.log(`
+${R.filter((r) => r.startsWith('PASS')).length}/${R.length} checks passed`);
 await browser.close();
 process.exit(R.some((r) => r.startsWith('FAIL')) ? 1 : 0);

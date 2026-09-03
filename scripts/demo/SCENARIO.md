@@ -5,10 +5,11 @@ operative report, then a recall. Run `scripts/demo/reset.sql` beforehand.
 
 All accounts use the password `BlocNova2026!`.
 
-**Before presenting**, run `scripts/demo/reset.sql`, then optionally
-`scripts/demo/rehearsal.mjs` — it walks the key beats against the live site so
-a broken step surfaces beforehand rather than in front of a jury. Run the reset
-again afterwards, since the rehearsal raises a real alert at step 5.
+**Before presenting**, run `scripts/demo/reset.sql`, then
+`scripts/demo/rehearsal.mjs` — it walks all eight beats against the live site,
+twenty checks, so a broken step surfaces beforehand rather than in front of a
+jury. Run the reset again afterwards: the rehearsal raises a real alert, closes
+the hysterectomy and signs its report, exactly as the demonstration does.
 
 | Step | Account | Role |
 |---|---|---|
