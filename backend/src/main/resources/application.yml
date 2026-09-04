@@ -6,13 +6,25 @@ spring:
     username: ${BLOCNOVA_DB_USER}
     password: ${BLOCNOVA_DB_PASSWORD}
     hikari:
-      # Le pool rend les connexions entre les requêtes. RlsTemplate n'utilise que
-      # SET LOCAL, dont la portée s'arrête au commit : une connexion recyclée ne
-      # peut donc pas porter l'identité de la requête précédente.
+      # The pool hands connections back between requests. RlsTemplate only ever
+      # uses SET LOCAL, whose scope ends at commit, so a recycled connection
+      # cannot carry the previous request's identity.
       maximum-pool-size: 10
       pool-name: blocnova-pool
+
+blocnova:
+  jwt:
+    # No default on purpose: a fallback secret always reaches production.
+    secret: ${BLOCNOVA_JWT_SECRET}
+    ttl-hours: 12
+
 server:
   port: ${PORT:8080}
+  error:
+    # Stack traces belong in the log, not in an API response.
+    include-message: never
+    include-stacktrace: never
+
 logging:
   level:
     tn.blocnova: INFO
