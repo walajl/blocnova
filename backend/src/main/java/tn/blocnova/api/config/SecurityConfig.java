@@ -48,6 +48,10 @@ public class SecurityConfig {
             // Un bug de sérialisation ressemblait ainsi à un échec de connexion,
             // ce qui envoie chercher très loin de la cause.
             .requestMatchers("/error").permitAll()
+            // La poignee de main WebSocket : le message diffuse ne porte qu'un
+            // identifiant d'alerte, et tout detail se relit par l'API sous les
+            // politiques du demandeur. S'abonner ne donne donc acces a rien.
+            .requestMatchers("/ws/**").permitAll()
             .anyRequest().authenticated())
         // 401 plutôt qu'une redirection vers un formulaire : le client est une
         // application, pas un navigateur qui suit des redirections.
