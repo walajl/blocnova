@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
+import { api, usingSpring } from '@/lib/api';
 import { useAuth } from '@/features/auth/AuthProvider';
 
 export type RoomStatus = 'libre' | 'occupee' | 'nettoyage' | 'maintenance';
@@ -27,6 +28,7 @@ export function useSalles() {
   const query = useQuery({
     queryKey: ['supervision', 'salles'],
     queryFn: async (): Promise<Salle[]> => {
+      if (usingSpring()) return api.get<Salle[]>('/api/supervision/salles');
       const { data, error } = await client!
         .from('salles')
         .select('id, code, nom, statut')

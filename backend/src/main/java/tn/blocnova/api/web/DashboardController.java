@@ -100,6 +100,20 @@ public class DashboardController {
         "select public.assembler_compte_rendu(?::uuid) as contenu", id));
   }
 
+  /** L'état de signature, pour savoir si l'écran doit encore proposer de signer. */
+  @GetMapping("/interventions/{id}/compte-rendu/signature")
+  public Map<String, Object> signature(@AuthenticationPrincipal CurrentUser user,
+      @PathVariable String id) {
+    var rows = rls.asUser(user, j -> j.queryForList(
+        "select valide_at, valide_par::text from public.comptes_rendus where intervention_id = ?::uuid",
+        id));
+    // Une intervention sans compte-rendu n'est pas une erreur : c'est le cas
+    // normal avant que le chirurgien n'ouvre l'écran.
+    return rows.isEmpty()
+        ? new java.util.HashMap<>(Map.of())
+        : new java.util.HashMap<>(rows.get(0));
+  }
+
   public record SignatureRequest(@NotBlank String contenu) {}
 
   /** Signe le compte-rendu. La base impose que la signature nomme le signataire. */
@@ -113,7 +127,7 @@ public class DashboardController {
   @GetMapping("/supervision/salles")
   public List<Map<String, Object>> salles(@AuthenticationPrincipal CurrentUser user) {
     return rls.asUser(user, j -> j.queryForList("""
-        select s.id::text, s.code,
+        select s.id::text, s.code, s.nom,
                -- Le statut est dérivé des interventions en cours, jamais recopié :
                -- une colonne statut stockée dérive dès qu'une écriture est manquée.
                case when exists (

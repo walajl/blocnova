@@ -27,10 +27,7 @@ public class SterilisationService {
 
   public List<Map<String, Object>> boites(CurrentUser user, String statut) {
     return rls.asUser(user, j -> j.queryForList("""
-        select b.id::text, b.code, b.libelle, b.type::text, b.statut::text,
-               b.numero_lot, b.date_sterilisation, b.date_expiration,
-               b.cycle_count,
-               (select count(*) from public.boite_instruments bi where bi.boite_id = b.id) as instruments
+        select b.id::text, b.code, b.libelle, b.type::text, b.qr_hash, b.numero_lot, b.statut::text, b.date_sterilisation, b.date_expiration, b.cycle_count
           from public.boites b
          where (?::text is null or b.statut = ?::public.box_status)
          order by b.code
@@ -39,20 +36,30 @@ public class SterilisationService {
 
   public Map<String, Object> boite(CurrentUser user, String id) {
     return rls.asUser(user, j -> j.queryForMap("""
-        select b.id::text, b.code, b.libelle, b.type::text, b.statut::text,
-               b.numero_lot, b.qr_hash, b.date_sterilisation, b.date_expiration, b.cycle_count
-          from public.boites b where b.id = ?::uuid
+        select b.id::text, b.code, b.libelle, b.type::text, b.qr_hash, b.numero_lot, b.statut::text, b.date_sterilisation, b.date_expiration, b.cycle_count from public.boites b where b.id = ?::uuid
         """, id));
+  }
+
+  @SuppressWarnings("unchecked")
+  private static Map<String, Object> asObject(Map<String, Object> row) {
+    return new com.fasterxml.jackson.databind.ObjectMapper()
+        .convertValue(row.get("ligne"), Map.class);
   }
 
   public List<Map<String, Object>> composition(CurrentUser user, String id) {
     return rls.asUser(user, j -> j.queryForList("""
-        select bi.instrument_id::text, bi.quantite_attendue, i.code, i.libelle
+        select json_build_object(
+                 'instrument_id', bi.instrument_id,
+                 'quantite_attendue', bi.quantite_attendue,
+                 'instrument', json_build_object(
+                   'id', i.id, 'code', i.code, 'libelle', i.libelle,
+                   'categorie', i.categorie)
+               ) as ligne
           from public.boite_instruments bi
           join public.instruments i on i.id = bi.instrument_id
          where bi.boite_id = ?::uuid
          order by i.libelle
-        """, id));
+        """, id)).stream().map(SterilisationService::asObject).toList();
   }
 
   public List<Map<String, Object>> instruments(CurrentUser user) {
@@ -84,18 +91,15 @@ public class SterilisationService {
 
   public List<Map<String, Object>> autoclaves(CurrentUser user) {
     return rls.asUser(user, j -> j.queryForList(
-        "select id::text, code, modele, actif from public.autoclaves order by code"));
+        "select id::text, code, modele, actif from public.autoclaves where actif order by code"));
   }
 
   public List<Map<String, Object>> cycles(CurrentUser user) {
     return rls.asUser(user, j -> j.queryForList("""
-        select c.id::text, c.debut, c.fin, c.statut::text,
+        select c.id::text, c.autoclave_id::text, c.debut, c.fin, c.statut::text,
                c.temperature_c, c.pression_bar,
-               c.validation_physico_chimique, c.test_biologique, c.commentaire,
-               a.code as autoclave,
-               (select count(*) from public.cycle_boites cb where cb.cycle_id = c.id) as boites
+               c.validation_physico_chimique, c.test_biologique
           from public.cycles_autoclave c
-          join public.autoclaves a on a.id = c.autoclave_id
          order by c.debut desc
          limit 50
         """));

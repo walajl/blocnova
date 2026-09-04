@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { api, usingSpring } from '@/lib/api';
 import { useAuth } from '@/features/auth/AuthProvider';
 
 import type { CompteRenduData } from '../types';
@@ -10,6 +11,11 @@ export function useCompteRenduData(interventionId: string | undefined) {
   return useQuery({
     queryKey: ['compte-rendu', interventionId],
     queryFn: async (): Promise<CompteRenduData> => {
+      if (usingSpring()) {
+        const row = await api.get<{ contenu: CompteRenduData }>(
+          `/api/interventions/${interventionId}/compte-rendu`);
+        return row.contenu;
+      }
       const { data, error } = await client!.rpc('assembler_compte_rendu', {
         p_intervention_id: interventionId,
       });
@@ -26,6 +32,15 @@ export function useCompteRenduSignature(interventionId: string | undefined) {
   return useQuery({
     queryKey: ['compte-rendu', 'signature', interventionId],
     queryFn: async () => {
+      if (usingSpring()) {
+        const row = await api.get<{ valide_at?: string | null; valide_par?: string | null }>(
+          `/api/interventions/${interventionId}/compte-rendu/signature`);
+        // Un objet vide signifie « pas encore de compte-rendu », le cas normal
+        // avant que le chirurgien n'ouvre l'écran.
+        return row && row.valide_at !== undefined
+          ? { valide_at: row.valide_at ?? null, valide_par: row.valide_par ?? null }
+          : null;
+      }
       const { data, error } = await client!
         .from('comptes_rendus')
         .select('valide_at, valide_par')
@@ -43,6 +58,12 @@ export function useValiderCompteRendu(interventionId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (contenu: CompteRenduData) => {
+      if (usingSpring()) {
+        await api.post<unknown>(
+          `/api/interventions/${interventionId}/compte-rendu/signature`,
+          { contenu: JSON.stringify(contenu) });
+        return;
+      }
       const { error } = await client!.rpc('valider_compte_rendu', {
         p_intervention_id: interventionId,
         p_contenu: contenu,

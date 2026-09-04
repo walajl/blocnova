@@ -1,3 +1,4 @@
+import { api, usingSpring } from '@/lib/api';
 import type { BlocNovaClient } from '@/lib/supabase';
 
 import type {
@@ -28,6 +29,8 @@ function unwrap<T>(result: { data: T | null; error: { message: string } | null }
 }
 
 export async function listBoites(client: BlocNovaClient): Promise<Boite[]> {
+  if (usingSpring()) return api.get<Boite[]>('/api/sterilisation/boites');
+
   return unwrap(
     await client
       .from('boites')
@@ -37,6 +40,8 @@ export async function listBoites(client: BlocNovaClient): Promise<Boite[]> {
 }
 
 export async function getBoite(client: BlocNovaClient, id: string): Promise<Boite> {
+  if (usingSpring()) return api.get<Boite>(`/api/sterilisation/boites/${id}`);
+
   return unwrap(
     await client
       .from('boites')
@@ -51,29 +56,37 @@ export async function getComposition(
   client: BlocNovaClient,
   boiteId: string,
 ): Promise<CompositionLine[]> {
-  const rows = unwrap(
+  const rows = usingSpring()
+    ? await api.get<CompositionLine[]>(`/api/sterilisation/boites/${boiteId}/composition`)
+    : (unwrap(
     await client
       .from('boite_instruments')
       .select('instrument_id, quantite_attendue, instrument:instruments(id, code, libelle, categorie)')
       .eq('boite_id', boiteId),
-  ) as unknown as CompositionLine[];
+    ) as unknown as CompositionLine[]);
 
   return [...rows].sort((a, b) => a.instrument.libelle.localeCompare(b.instrument.libelle, 'fr'));
 }
 
 export async function listInstruments(client: BlocNovaClient): Promise<Instrument[]> {
+  if (usingSpring()) return api.get<Instrument[]>('/api/sterilisation/instruments');
+
   return unwrap(
     await client.from('instruments').select('id, code, libelle, categorie').order('libelle'),
   );
 }
 
 export async function listAutoclaves(client: BlocNovaClient): Promise<Autoclave[]> {
+  if (usingSpring()) return api.get<Autoclave[]>('/api/sterilisation/autoclaves');
+
   return unwrap(
     await client.from('autoclaves').select('id, code, modele, actif').eq('actif', true).order('code'),
   );
 }
 
 export async function listCycles(client: BlocNovaClient): Promise<CycleAutoclave[]> {
+  if (usingSpring()) return api.get<CycleAutoclave[]>('/api/sterilisation/cycles');
+
   return unwrap(
     await client
       .from('cycles_autoclave')
@@ -92,6 +105,15 @@ export async function creerBoite(
     instruments: { instrument_id: string; quantite_attendue: number }[];
   },
 ): Promise<Boite> {
+  if (usingSpring()) {
+    return api.post<Boite>('/api/sterilisation/boites', {
+      code: input.code,
+      libelle: input.libelle,
+      type: input.type,
+      instruments: input.instruments,
+    });
+  }
+
   return unwrap(
     await client.rpc('creer_boite', {
       p_code: input.code,
@@ -118,6 +140,15 @@ export async function verifierBoite(
     commentaire?: string;
   },
 ): Promise<void> {
+  if (usingSpring()) {
+    await api.post<unknown>(`/api/sterilisation/boites/${input.boiteId}/verification`, {
+      phase: input.phase,
+      lignes: input.lignes,
+      commentaire: input.commentaire ?? null,
+    });
+    return;
+  }
+
   const { error } = await client.rpc('verifier_boite', {
     p_boite_id: input.boiteId,
     p_phase: input.phase,
@@ -131,6 +162,13 @@ export async function demarrerCycle(
   client: BlocNovaClient,
   input: { autoclaveId: string; boiteIds: string[] },
 ): Promise<CycleAutoclave> {
+  if (usingSpring()) {
+    return api.post<CycleAutoclave>('/api/sterilisation/cycles', {
+      autoclaveId: input.autoclaveId,
+      boiteIds: input.boiteIds,
+    });
+  }
+
   return unwrap(
     await client.rpc('demarrer_cycle', {
       p_autoclave_id: input.autoclaveId,
@@ -150,6 +188,16 @@ export async function cloturerCycle(
     commentaire?: string | null;
   },
 ): Promise<CycleAutoclave> {
+  if (usingSpring()) {
+    return api.post<CycleAutoclave>(`/api/sterilisation/cycles/${input.cycleId}/cloture`, {
+      physico: input.physicoChimique,
+      biologique: input.biologique,
+      temperature: input.temperature ?? null,
+      pression: input.pression ?? null,
+      commentaire: input.commentaire ?? null,
+    });
+  }
+
   return unwrap(
     await client.rpc('cloturer_cycle', {
       p_cycle_id: input.cycleId,

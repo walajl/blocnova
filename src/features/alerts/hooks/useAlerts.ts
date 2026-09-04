@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
+import { api, usingSpring } from '@/lib/api';
 import { useAuth } from '@/features/auth/AuthProvider';
 
 export interface Alerte {
@@ -29,14 +30,21 @@ export function useOpenAlerts() {
   const query = useQuery({
     queryKey: alertKeys.open,
     queryFn: async (): Promise<Alerte[]> => {
-      const { data, error } = await client!
-        .from('alertes')
-        .select('id, intervention_id, severite, message, created_at, acquittee_at, destinataire_role')
-        .is('acquittee_at', null)
-        .order('created_at', { ascending: false })
-        .limit(20);
-      if (error) throw new Error(error.message);
-      return (data ?? []).filter((a) => !a.destinataire_role || a.destinataire_role === role);
+      const rows = usingSpring()
+        ? await api.get<Alerte[]>('/api/alertes')
+        : await (async () => {
+            const { data, error } = await client!
+              .from('alertes')
+              .select('id, intervention_id, severite, message, created_at, acquittee_at, destinataire_role')
+              .is('acquittee_at', null)
+              .order('created_at', { ascending: false })
+              .limit(20);
+            if (error) throw new Error(error.message);
+            return (data ?? []) as Alerte[];
+          })();
+      // Le filtrage par destinataire reste ici pour les deux chemins : une alerte
+      // sans rôle visé concerne tout le bloc, sinon elle ne concerne que lui.
+      return rows.filter((a) => !a.destinataire_role || a.destinataire_role === role);
     },
     enabled: !!client && !!role,
   });
@@ -91,6 +99,10 @@ export function useAcquitterAlerte() {
 
   return useMutation({
     mutationFn: async (alerteId: string) => {
+      if (usingSpring()) {
+        await api.post<unknown>(`/api/alertes/${alerteId}/acquittement`);
+        return;
+      }
       const { error } = await client!
         .from('alertes')
         .update({ acquittee_at: new Date().toISOString() })

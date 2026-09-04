@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 
+import { api, usingSpring } from '@/lib/api';
 import { useAuth } from '@/features/auth/AuthProvider';
 
 export interface Telemetry {
@@ -54,6 +55,7 @@ export function useStatistiques(jours = 14) {
   return useQuery({
     queryKey: ['dashboard', 'statistiques', jours],
     queryFn: async (): Promise<Statistiques> => {
+      if (usingSpring()) return api.get<Statistiques>(`/api/dashboard/statistiques?jours=${jours}`);
       const { data, error } = await client!.rpc('statistiques_bloc', { p_jours: jours });
       if (error) throw new Error(error.message);
       return (Array.isArray(data) ? data[0] : data) as Statistiques;
@@ -69,6 +71,7 @@ export function useTelemetry() {
   return useQuery({
     queryKey: ['dashboard', 'telemetry'],
     queryFn: async (): Promise<Telemetry> => {
+      if (usingSpring()) return api.get<Telemetry>('/api/dashboard/telemetrie');
       const { data, error } = await client!.rpc('tableau_de_bord');
       if (error) throw new Error(error.message);
       // The function returns a single row; postgrest wraps it in an array.
@@ -84,6 +87,7 @@ export function useFailedCycles() {
   return useQuery({
     queryKey: ['dashboard', 'failed-cycles'],
     queryFn: async (): Promise<FailedCycle[]> => {
+      if (usingSpring()) return api.get<FailedCycle[]>('/api/rappel/cycles');
       const { data, error } = await client!.rpc('cycles_non_conformes');
       if (error) throw new Error(error.message);
       return data ?? [];
@@ -98,6 +102,7 @@ export function useExposedPatients(cycleId: string | null) {
   return useQuery({
     queryKey: ['dashboard', 'exposed', cycleId],
     queryFn: async (): Promise<ExposedPatient[]> => {
+      if (usingSpring()) return api.get<ExposedPatient[]>(`/api/rappel/cycles/${cycleId}/patients`);
       const { data, error } = await client!.rpc('patients_exposes_au_cycle', {
         p_cycle_id: cycleId,
       });
