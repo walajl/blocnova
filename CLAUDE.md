@@ -83,6 +83,50 @@ It is the fallback while Docker is unavailable, and it is worth keeping regardle
 passing on stock PostgreSQL proves the migrations rely on documented Postgres
 behaviour rather than undeclared Supabase specifics.
 
+## Spring Boot service (`backend/`)
+
+A hand-written service layer in front of the same PostgreSQL. The client picks
+which back-end to use:
+
+```bash
+EXPO_PUBLIC_API_BACKEND=spring
+EXPO_PUBLIC_SPRING_URL=http://localhost:9099
+```
+
+Supabase stays the default because the deployed demonstration and the APK
+already distributed reach it over HTTPS from anywhere; the Spring service runs
+on the hospital network.
+
+**`RlsTemplate` is the piece that matters.** A service that connects as the
+schema owner would have PostgreSQL grant it everything, the 48 RLS policies
+would stop applying to anyone, and the whole security model would silently move
+into Java — with nothing failing to signal it. Instead every transaction opens
+with `SET LOCAL ROLE authenticated` and the caller's claims, so the policies
+apply exactly as they do through PostgREST. `SET LOCAL` ends at commit, so a
+pooled connection never carries the previous request's identity.
+
+Run it:
+
+```bash
+set -a; . ./.env; set +a
+export MAVEN_OPTS="-Djavax.net.ssl.trustStore=$(pwd)/android/truststore.jks -Djavax.net.ssl.trustStorePassword=changeit"
+export BLOCNOVA_DB_URL="jdbc:postgresql://aws-1-eu-west-1.pooler.supabase.com:5432/postgres"
+export BLOCNOVA_DB_USER="postgres.${SUPABASE_PROJECT_REF}"
+export BLOCNOVA_DB_PASSWORD="${SUPABASE_DB_PASSWORD}"
+export BLOCNOVA_JWT_SECRET="$(openssl rand -hex 32)"   # >= 32 bytes for HS256
+cd backend && mvn spring-boot:run     # 21 tests: mvn test
+```
+
+Maven hits the same Avast TLS interception as Gradle — without the truststore
+every dependency download fails with a PKIX error. The pom pins
+`project.build.sourceEncoding` to UTF-8: Maven otherwise compiles with the
+platform default (cp1252 here) and every accented literal is mis-decoded.
+
+Stop the running service before `mvn test`. Supabase's pooler has a limited
+allowance and the dev server holds ten connections, so the tests otherwise fail
+with "Failed to obtain JDBC Connection" — which reads like a defect in the code
+rather than in the setup.
+
 ## Development backend
 
 Development runs against a Supabase Cloud project (`vxfygqwgmisboybkugrh`, eu-west-1).
