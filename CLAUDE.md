@@ -141,6 +141,18 @@ The same interception is why `git config --global http.sslBackend schannel` was
 needed, and it left a corrupt half-downloaded Gradle distribution under
 `~/.gradle/wrapper/dists` that had to be re-fetched with PowerShell.
 
+## Build profiles (`eas.json`)
+
+`preview` produces the sideloadable **APK** for staff phones: `distribution:
+internal` means no app store and no Play Console — the file is downloaded from
+the hospital machine and installed directly. `production` produces an app
+bundle for the day this goes to a store, and is not the sideload path.
+
+Both profiles inline the Supabase URL and publishable key as `env`, because EAS
+builds on its own workers and never sees the local `.env`. Do not add `"//"`
+comment keys to `eas.json`: its schema rejects unknown properties and
+`eas init` fails with "is not valid" before anything is built.
+
 ## Android build status
 
 `expo prebuild` succeeds and Gradle runs, but `assembleRelease` fails while

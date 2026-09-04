@@ -12,7 +12,12 @@ export interface Telemetry {
   cycles_en_cours: number;
   boites_steriles: number;
   boites_perimees: number;
+  boites_en_sterilisation: number;
+  boites_utilisees: number;
   alertes_ouvertes: number;
+  signal_probleme: number;
+  signal_alerte_chirurgien: number;
+  signal_acte_annule: number;
 }
 
 export interface FailedCycle {

@@ -30,11 +30,19 @@ export default function DashboardScreen() {
         { key: 'dashCancelled', value: data.interventions_annulees },
         { key: 'dashRooms', value: data.salles_occupees },
         { key: 'dashCycles', value: data.cycles_en_cours },
+        // §8 of the manual names these two by tray, not by cycle: one cycle
+        // carries several trays, and a tray can wait between cycles.
+        { key: 'dashInSterilisation', value: data.boites_en_sterilisation },
+        { key: 'dashInUse', value: data.boites_utilisees },
         { key: 'dashSterile', value: data.boites_steriles, tone: 'good' },
         // Expired trays still read "sterile" in the column but cannot be used.
         // That gap is exactly what a CSSD needs surfaced.
         { key: 'dashExpired', value: data.boites_perimees, tone: 'bad' },
         { key: 'dashAlerts', value: data.alertes_ouvertes, tone: data.alertes_ouvertes > 0 ? 'bad' : undefined },
+        // The manual asks for the three signals separately, not one total.
+        { key: 'dashSignalProblem', value: data.signal_probleme, tone: data.signal_probleme > 0 ? 'warn' : undefined },
+        { key: 'dashSignalSurgeon', value: data.signal_alerte_chirurgien, tone: data.signal_alerte_chirurgien > 0 ? 'bad' : undefined },
+        { key: 'dashSignalCancelled', value: data.signal_acte_annule },
       ]
     : [];
 

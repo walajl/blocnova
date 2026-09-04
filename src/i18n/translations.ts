@@ -223,6 +223,11 @@ export const fr = {
   dashMedianDuration: 'Durée médiane',
   dashOccupancy: 'Salles utilisées',
   dashMinutes: 'min',
+  dashInSterilisation: 'Boîtes en cours de stérilisation',
+  dashInUse: 'Boîtes utilisées',
+  dashSignalProblem: 'Problème signalé',
+  dashSignalSurgeon: 'Alerte chirurgien',
+  dashSignalCancelled: 'Acte annulé',
   dashAlerts: 'Alertes ouvertes',
 
   // Sanitary recall
@@ -449,6 +454,11 @@ export const ar: Record<TranslationKey, string> = {
   dashMedianDuration: 'المدة الوسيطة',
   dashOccupancy: 'القاعات المستعملة',
   dashMinutes: 'د',
+  dashInSterilisation: 'علب قيد التعقيم',
+  dashInUse: 'علب مستعملة',
+  dashSignalProblem: 'مشكل مُبلَّغ',
+  dashSignalSurgeon: 'تنبيه الجراح',
+  dashSignalCancelled: 'عملية ملغاة',
   dashAlerts: 'إنذارات مفتوحة',
 
   recallTitle: 'الاستدعاء الصحي',
