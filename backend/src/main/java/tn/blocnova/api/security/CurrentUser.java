@@ -20,7 +20,15 @@ public record CurrentUser(String id, String role) {
    * viennent d'un jeton déjà vérifié et sont contraintes ci-dessous.
    */
   public String toClaimsJson() {
-    return "{\"sub\":\"" + safe(id) + "\",\"role\":\"authenticated\",\"user_role\":\"" + safe(role) + "\"}";
+    // Volontairement sans user_role.
+    //
+    // auth_role() prend la revendication quand elle est présente et ne consulte
+    // alors jamais le profil — donc jamais `and p.actif`. Un compte désactivé
+    // gardait tous ses droits jusqu'à l'expiration du jeton, douze heures, alors
+    // que le chemin Supabase le refuse immédiatement. Poser seulement `sub`
+    // force le repli sur la lecture du profil : une révocation prend effet à la
+    // requête suivante, au prix d'une lecture indexée par évaluation.
+    return "{\"sub\":\"" + safe(id) + "\",\"role\":\"authenticated\"}";
   }
 
   private static String safe(String value) {

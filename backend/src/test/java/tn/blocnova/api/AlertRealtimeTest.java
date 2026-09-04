@@ -37,6 +37,9 @@ import org.springframework.web.socket.messaging.WebSocketStompClient;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class AlertRealtimeTest {
 
+  /** Présent dans l'ancienne charge utile complète, absent de la minimale. */
+  private static final String CASE_INTERVENTION_MARKER = "intervention_id";
+
   @LocalServerPort int port;
   @Autowired JdbcTemplate jdbc;
 
@@ -82,8 +85,14 @@ class AlertRealtimeTest {
     try {
       String payload = received.get(20, TimeUnit.SECONDS);
       assertThat(payload).contains(alertId);
-      assertThat(payload).contains("chirurgien");
-      assertThat(payload).contains("critique");
+      // Le routage vers le bon rôle est prouvé par la réception elle-même :
+      // l'abonnement porte sur /topic/alertes/chirurgien.
+      //
+      // La charge utile ne doit PAS contenir le détail clinique. L'endpoint est
+      // ouvert, donc tout abonné le recevrait ; le détail se relit par l'API
+      // sous les politiques du demandeur.
+      assertThat(payload).doesNotContain("critique");
+      assertThat(payload).doesNotContain(CASE_INTERVENTION_MARKER);
     } finally {
       session.disconnect();
       // Le test laisse la base telle qu'il l'a trouvée : une alerte ouverte

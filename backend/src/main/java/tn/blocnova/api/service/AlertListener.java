@@ -3,12 +3,13 @@ package tn.blocnova.api.service;
 import java.sql.Connection;
 import java.sql.Statement;
 
-import javax.sql.DataSource;
+import java.sql.DriverManager;
 
 import org.postgresql.PGConnection;
 import org.postgresql.PGNotification;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
@@ -37,16 +38,24 @@ public class AlertListener {
   private static final Logger log = LoggerFactory.getLogger(AlertListener.class);
   private static final String CHANNEL = "blocnova_alertes";
 
-  private final DataSource dataSource;
   private final SimpMessagingTemplate broker;
   private final ObjectMapper json = new ObjectMapper();
+  private final String url;
+  private final String user;
+  private final String password;
 
   private volatile boolean running = true;
   private Thread worker;
 
-  public AlertListener(DataSource dataSource, SimpMessagingTemplate broker) {
-    this.dataSource = dataSource;
+  public AlertListener(
+      SimpMessagingTemplate broker,
+      @Value("${spring.datasource.url}") String url,
+      @Value("${spring.datasource.username}") String user,
+      @Value("${spring.datasource.password}") String password) {
     this.broker = broker;
+    this.url = url;
+    this.user = user;
+    this.password = password;
   }
 
   @EventListener(ApplicationReadyEvent.class)
@@ -59,7 +68,11 @@ public class AlertListener {
       // La connexion est ouverte hors pool et reprise après toute coupure : un
       // service d'alertes qui s'arrête définitivement au premier incident réseau
       // est pire qu'absent, parce que personne ne s'en aperçoit.
-      try (Connection connection = dataSource.getConnection()) {
+      // Ouverte hors du pool, et non prise dedans : une connexion en LISTEN est
+      // occupée en permanence. Empruntée à Hikari elle en retirait une des dix
+      // du service — une des trois sous le profil de test, soit exactement
+      // l'épuisement que ce profil avait été dimensionné pour éviter.
+      try (Connection connection = DriverManager.getConnection(url, user, password)) {
         try (Statement statement = connection.createStatement()) {
           statement.execute("LISTEN " + CHANNEL);
         }
@@ -97,7 +110,15 @@ public class AlertListener {
           ? "/topic/alertes"
           : "/topic/alertes/" + role;
 
-      broker.convertAndSend(destination, payload);
+      // Rediffuser la charge utile entière contredisait la justification de
+      // l'endpoint ouvert : intervention_id et severite partaient à tout abonné.
+      // Seul l'identifiant sort ; le détail se relit par l'API sous les
+      // politiques du demandeur.
+      String minimal = json.createObjectNode()
+          .put("id", node.path("id").asText(null))
+          .put("acquittee", node.path("acquittee").asBoolean(false))
+          .toString();
+      broker.convertAndSend(destination, minimal);
       log.debug("Alerte relayée vers {}", destination);
     } catch (Exception e) {
       log.warn("Charge utile d'alerte illisible, ignorée : {}", e.getMessage());

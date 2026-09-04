@@ -60,6 +60,15 @@ public class AuthService {
       // Même réponse qu'un mot de passe faux : un matricule inconnu ne doit pas
       // se distinguer d'un code erroné, sinon l'API confirme qui travaille ici.
       return Optional.empty();
+    } catch (org.springframework.dao.IncorrectResultSizeDataAccessException ambiguous) {
+      // Le parent doit venir après l'enfant : EmptyResultDataAccessException
+      // hérite de celle-ci, et l'inverse rend la première branche inatteignable.
+      //
+      // matricule est unique en respectant la casse, mais la recherche compare
+      // en majuscules : deux variantes de casse rendraient deux lignes et une
+      // 500, ce qui distinguerait ce compte des autres — précisément ce que
+      // l'indiscernabilité cherche à éviter.
+      return Optional.empty();
     }
 
     if (!Boolean.TRUE.equals(row.get("actif"))) return Optional.empty();

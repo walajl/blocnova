@@ -167,10 +167,17 @@ public class InterventionService {
         """, id)).stream().map(row -> asObject(row.get("ligne"))).toList();
   }
 
+  /**
+   * Déclare les consommables ouverts.
+   *
+   * <p>{@code declarer_consommables} renvoie SETOF : une ligne par consommable.
+   * Lue avec queryForObject, elle levait dès le deuxième — et une intervention
+   * réelle en compte trois. Le cas de démonstration n'en a qu'un, ce qui a
+   * masqué la panne dans tous les tests.
+   */
   public void declarer(CurrentUser user, String id, String lignesJson) {
-    rls.asUser(user, j -> j.queryForObject(
-        "select public.declarer_consommables(?::uuid, ?::jsonb)::text",
-        String.class, id, lignesJson));
+    rls.asUser(user, j -> j.queryForList(
+        "select * from public.declarer_consommables(?::uuid, ?::jsonb)", id, lignesJson));
   }
 
   public List<Map<String, Object>> consommations(CurrentUser user, String id) {
@@ -196,10 +203,14 @@ public class InterventionService {
         Integer.class, id, consommableId, quantite, clientEventId));
   }
 
+  /**
+   * Enregistre le comptage final. SETOF également, et sur le chemin le plus
+   * lourd de conséquences : la clôture était ensuite refusée pour des comptages
+   * que le panseur avait bel et bien saisis.
+   */
   public void comptageFinal(CurrentUser user, String id, String lignesJson) {
-    rls.asUser(user, j -> j.queryForObject(
-        "select public.enregistrer_comptage_final(?::uuid, ?::jsonb)::text",
-        String.class, id, lignesJson));
+    rls.asUser(user, j -> j.queryForList(
+        "select * from public.enregistrer_comptage_final(?::uuid, ?::jsonb)", id, lignesJson));
   }
 
   /** L'avis du filet de sécurité. Consultatif : il ne bloque jamais la clôture. */
@@ -215,13 +226,21 @@ public class InterventionService {
   }
 
   public void statut(CurrentUser user, String id, String statut) {
-    rls.asUser(user, j -> j.update("""
+    // Une politique RLS filtre plutôt qu'elle ne lève : un UPDATE qui ne touche
+    // aucune ligne rendait 204, donc « c'est fait », pour une intervention que
+    // l'appelant n'a pas le droit de modifier ou qui n'existe pas.
+    Integer touched = rls.asUser(user, j -> j.update("""
         update public.interventions
            set statut = ?::public.intervention_status,
                heure_debut = case when ?::text = 'en_cours' then coalesce(heure_debut, now())
                                   else heure_debut end
          where id = ?::uuid
         """, statut, statut, id));
+
+    if (touched == null || touched == 0) {
+      throw new org.springframework.dao.EmptyResultDataAccessException(
+          "Intervention introuvable ou non modifiable.", 1);
+    }
   }
 
   public List<Map<String, Object>> catalogue(CurrentUser user) {

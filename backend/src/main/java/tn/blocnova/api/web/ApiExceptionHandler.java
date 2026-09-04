@@ -50,6 +50,10 @@ public class ApiExceptionHandler {
       case "P0001" -> HttpStatus.BAD_REQUEST;
       case "P0002" -> HttpStatus.NOT_FOUND;
       case "23505" -> HttpStatus.CONFLICT;
+      // 22P02 : un identifiant mal formé dans l'URL. C'est la requête qui est
+      // fautive, pas le serveur — et une 500 y ajoutait une trace complète dans
+      // le journal pour chaque URL malformée rencontrée.
+      case "22P02" -> HttpStatus.BAD_REQUEST;
       default -> HttpStatus.INTERNAL_SERVER_ERROR;
     };
 
