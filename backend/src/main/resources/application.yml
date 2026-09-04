@@ -1,0 +1,18 @@
+spring:
+  application:
+    name: blocnova-api
+  datasource:
+    url: ${BLOCNOVA_DB_URL}
+    username: ${BLOCNOVA_DB_USER}
+    password: ${BLOCNOVA_DB_PASSWORD}
+    hikari:
+      # Le pool rend les connexions entre les requêtes. RlsTemplate n'utilise que
+      # SET LOCAL, dont la portée s'arrête au commit : une connexion recyclée ne
+      # peut donc pas porter l'identité de la requête précédente.
+      maximum-pool-size: 10
+      pool-name: blocnova-pool
+server:
+  port: ${PORT:8080}
+logging:
+  level:
+    tn.blocnova: INFO
