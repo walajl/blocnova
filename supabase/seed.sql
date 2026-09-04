@@ -488,6 +488,29 @@ begin
     n := n + 1;
   end loop;
 
+  -- Le journal per-opératoire correspondant.
+  --
+  -- Sans lui, chaque intervention historique est clôturée avec « 7 utilisés,
+  -- 0 journalisés » : la base du projet contiendrait 1 920 opérations que son
+  -- propre contrôle de sécurité aurait refusées, ce qui est la première requête
+  -- qu'un jury attentif écrit. Un événement par ligne portant la quantité
+  -- totale : le détail per-opératoire d'un cas historique n'est affiché nulle
+  -- part, et seules les sommes alimentent la ligne de base statistique — une
+  -- granularité fabriquée plus fine serait de la fausse précision.
+  insert into public.intervention_consommations
+    (intervention_id, consommable_id, quantite, enregistre_par, enregistre_at, client_event_id)
+  select ic.intervention_id, ic.consommable_id, ic.quantite_utilisee,
+         coalesce(i.panseur_id, i.instrumentiste_id, i.chirurgien_id),
+         coalesce(i.heure_fin, i.date_prevue),
+         -- Dérivée de la ligne : rejouer le seed ne double aucun comptage.
+         md5(ic.intervention_id::text || ':' || ic.consommable_id::text)::uuid
+    from public.intervention_consommables ic
+    join public.interventions i on i.id = ic.intervention_id
+   where i.statut = 'terminee' and i.is_synthetic
+     and ic.quantite_utilisee > 0
+     and coalesce(i.panseur_id, i.instrumentiste_id, i.chirurgien_id) is not null
+  on conflict (client_event_id) do nothing;
+
   raise notice 'consumable history generated for % interventions', n;
 end;
 $seed$;

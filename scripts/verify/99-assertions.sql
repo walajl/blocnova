@@ -62,6 +62,22 @@ select pg_temp.assert(
   'No fabricated intervention is left unflagged'
 );
 
+-- L'invariant que la clôture impose doit aussi tenir dans l'historique fabriqué.
+-- Sinon la base contient des opérations clôturées que le système refuserait,
+-- et c'est la première requête qu'un examinateur écrit.
+select pg_temp.assert(
+  (select count(*)
+     from public.intervention_consommables ic
+     join public.interventions i on i.id = ic.intervention_id
+    where i.statut = 'terminee'
+      and ic.quantite_utilisee is distinct from (
+            select coalesce(sum(quantite), 0)
+              from public.intervention_consommations c
+             where c.intervention_id = ic.intervention_id
+               and c.consommable_id = ic.consommable_id)) = 0,
+  'Every closed intervention reconciles its counts, history included'
+);
+
 \echo ''
 \echo '=== 3. The agent de sterilisation confidentiality boundary ==='
 
