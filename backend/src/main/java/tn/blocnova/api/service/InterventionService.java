@@ -34,60 +34,90 @@ public class InterventionService {
   /** Le programme du jour, tel que l'affiche l'écran d'accueil du bloc. */
   public List<Map<String, Object>> duJour(CurrentUser user, String isoDate) {
     return rls.asUser(user, j -> j.queryForList("""
-        select i.id::text,
-               i.date_prevue,
-               i.heure_debut,
-               i.heure_fin,
-               i.statut::text,
-               i.urgence,
-               i.score_asa,
-               i.position_patient,
-               i.instruments_supplementaires,
-               s.code            as salle,
-               a.libelle         as acte,
-               a.duree_estimee_min,
-               p.id::text        as patient_id,
-               p.mrn,
-               p.nom,
-               p.prenom,
-               p.date_naissance,
-               p.allergies
-          from public.interventions i
-          join public.actes a    on a.id = i.acte_id
-          join public.patients p on p.id = i.patient_id
-          left join public.salles s on s.id = i.salle_id
-         where i.date_prevue::date = coalesce(?::date, current_date)
-         order by i.date_prevue
-        """, isoDate));
+    select json_build_object(
+             'id', i.id,
+             'date_prevue', i.date_prevue,
+             'heure_debut', i.heure_debut,
+             'heure_fin', i.heure_fin,
+             'statut', i.statut,
+             'urgence', i.urgence,
+             'score_asa', i.score_asa,
+             'position_patient', i.position_patient,
+             'instruments_supplementaires', i.instruments_supplementaires,
+             'chirurgien_id', i.chirurgien_id,
+             'patient', json_build_object(
+               'id', p.id, 'mrn', p.mrn, 'nom', p.nom, 'prenom', p.prenom,
+               'date_naissance', p.date_naissance, 'allergies', p.allergies),
+             'acte', json_build_object(
+               'id', a.id, 'code', a.code, 'libelle', a.libelle,
+               'duree_estimee_min', a.duree_estimee_min),
+             'salle', case when s.id is null then null
+                      else json_build_object('id', s.id, 'code', s.code) end
+           ) as intervention
+      from public.interventions i
+      join public.actes a    on a.id = i.acte_id
+      join public.patients p on p.id = i.patient_id
+      left join public.salles s on s.id = i.salle_id
+     where i.date_prevue::date = coalesce(?::date, current_date)
+     order by i.date_prevue
+    """, isoDate)).stream().map(row -> asObject(row.get("intervention"))).toList();
   }
 
   public Map<String, Object> byId(CurrentUser user, String id) {
-    return rls.asUser(user, j -> j.queryForMap("""
-        select i.id::text,
-               i.date_prevue, i.heure_debut, i.heure_fin,
-               i.statut::text, i.urgence, i.score_asa,
-               i.position_patient, i.instruments_supplementaires,
-               s.code as salle,
-               a.libelle as acte, a.duree_estimee_min,
-               p.id::text as patient_id, p.mrn, p.nom, p.prenom,
-               p.date_naissance, p.allergies
-          from public.interventions i
-          join public.actes a    on a.id = i.acte_id
-          join public.patients p on p.id = i.patient_id
-          left join public.salles s on s.id = i.salle_id
-         where i.id = ?::uuid
-        """, id));
+    var row = rls.asUser(user, j -> j.queryForMap("""
+    select json_build_object(
+             'id', i.id,
+             'date_prevue', i.date_prevue,
+             'heure_debut', i.heure_debut,
+             'heure_fin', i.heure_fin,
+             'statut', i.statut,
+             'urgence', i.urgence,
+             'score_asa', i.score_asa,
+             'position_patient', i.position_patient,
+             'instruments_supplementaires', i.instruments_supplementaires,
+             'chirurgien_id', i.chirurgien_id,
+             'patient', json_build_object(
+               'id', p.id, 'mrn', p.mrn, 'nom', p.nom, 'prenom', p.prenom,
+               'date_naissance', p.date_naissance, 'allergies', p.allergies),
+             'acte', json_build_object(
+               'id', a.id, 'code', a.code, 'libelle', a.libelle,
+               'duree_estimee_min', a.duree_estimee_min),
+             'salle', case when s.id is null then null
+                      else json_build_object('id', s.id, 'code', s.code) end
+           ) as intervention
+      from public.interventions i
+      join public.actes a    on a.id = i.acte_id
+      join public.patients p on p.id = i.patient_id
+      left join public.salles s on s.id = i.salle_id
+     where i.id = ?::uuid
+    """, id));
+    return asObject(row.get("intervention"));
+  }
+
+  /**
+   * Le JSON construit par PostgreSQL arrive déjà déplié en arbre Jackson par le
+   * row mapper ; il ne reste qu'à le présenter comme une Map.
+   */
+  @SuppressWarnings("unchecked")
+  private static Map<String, Object> asObject(Object node) {
+    return new com.fasterxml.jackson.databind.ObjectMapper().convertValue(node, Map.class);
   }
 
   public List<Map<String, Object>> boites(CurrentUser user, String id) {
     return rls.asUser(user, j -> j.queryForList("""
-        select ib.boite_id::text, ib.scanne_at, ib.sterilite_confirmee,
-               b.code, b.libelle, b.date_expiration
+        select json_build_object(
+                 'boite_id', ib.boite_id,
+                 'scanne_at', ib.scanne_at,
+                 'sterilite_confirmee', ib.sterilite_confirmee,
+                 'boite', json_build_object(
+                   'code', b.code, 'libelle', b.libelle,
+                   'date_expiration', b.date_expiration)
+               ) as ligne
           from public.intervention_boites ib
           join public.boites b on b.id = ib.boite_id
          where ib.intervention_id = ?::uuid
          order by ib.scanne_at
-        """, id));
+        """, id)).stream().map(row -> asObject(row.get("ligne"))).toList();
   }
 
   /**
@@ -120,14 +150,21 @@ public class InterventionService {
 
   public List<Map<String, Object>> consommables(CurrentUser user, String id) {
     return rls.asUser(user, j -> j.queryForList("""
-        select ic.id::text, ic.consommable_id::text,
-               ic.quantite_initiale, ic.quantite_restante, ic.quantite_utilisee,
-               c.code, c.libelle, c.type::text, c.unite
+        select json_build_object(
+                 'id', ic.id,
+                 'consommable_id', ic.consommable_id,
+                 'quantite_initiale', ic.quantite_initiale,
+                 'quantite_restante', ic.quantite_restante,
+                 'quantite_utilisee', ic.quantite_utilisee,
+                 'consommable', json_build_object(
+                   'id', c.id, 'code', c.code, 'libelle', c.libelle,
+                   'type', c.type, 'unite', c.unite)
+               ) as ligne
           from public.intervention_consommables ic
           join public.consommables c on c.id = ic.consommable_id
          where ic.intervention_id = ?::uuid
          order by c.libelle
-        """, id));
+        """, id)).stream().map(row -> asObject(row.get("ligne"))).toList();
   }
 
   public void declarer(CurrentUser user, String id, String lignesJson) {

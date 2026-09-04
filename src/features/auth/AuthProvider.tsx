@@ -10,6 +10,8 @@ import {
   type ReactNode,
 } from 'react';
 
+import { api, setApiToken, usingSpring } from '@/lib/api';
+import { secureStorage } from '@/lib/secure-storage';
 import { ANON_KEY, getServerUrl, setServerUrl as persistServerUrl } from '@/lib/server-config';
 import { createBlocNovaClient, type BlocNovaClient } from '@/lib/supabase';
 import { matriculeToEmail, type AppRole, type Profile } from '@/types/domain';
@@ -31,6 +33,9 @@ export interface AuthValue {
 
 const AuthContext = createContext<AuthValue | null>(null);
 
+/** Où la session Spring est conservée entre deux lancements. */
+const SPRING_SESSION_KEY = 'blocnova.spring.session';
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [client, setClient] = useState<BlocNovaClient | null>(null);
   const [serverUrl, setServerUrlState] = useState('');
@@ -41,6 +46,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Guards against a late async result overwriting newer state after the
   // server address changes or the component unmounts.
   const generation = useRef(0);
+
+  // Restaure une session Spring au démarrage.
+  //
+  // Le chemin Supabase persiste sa session tout seul ; le chemin Spring doit le
+  // faire explicitement. Sans cela le jeton ne vit que dans l'état React, et le
+  // moindre rechargement de page — ou un simple changement d'écran qui remonte
+  // l'arbre — renvoie le personnel sur l'écran de connexion en pleine
+  // intervention.
+  useEffect(() => {
+    if (!usingSpring()) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const raw = await secureStorage.getItem(SPRING_SESSION_KEY);
+        if (cancelled || !raw) {
+          if (!cancelled) setInitialising(false);
+          return;
+        }
+        const stored = JSON.parse(raw) as { token: string; profile: Profile };
+        setApiToken(stored.token);
+        setProfile(stored.profile);
+        setSession({ access_token: stored.token } as unknown as Session);
+      } catch {
+        // Un jeton illisible vaut pas de jeton : on retombe sur la connexion.
+      } finally {
+        if (!cancelled) setInitialising(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // The client cannot be built at module load: the server address lives in
   // storage, so building it eagerly would bake in whatever default was
@@ -61,6 +98,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Track the session for the current client.
   useEffect(() => {
+    // Sur le chemin Spring, la session vient du service et non de GoTrue.
+    // Laisser tourner cet effet ferait remonter getSession() avec null et
+    // effacerait la session tout juste restaurée, une fraction de seconde après
+    // la connexion — l'utilisateur se retrouve déconnecté sans rien avoir fait.
+    if (usingSpring()) return;
     if (!client) return;
     const current = ++generation.current;
 
@@ -84,6 +126,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Load the staff profile behind the session.
   useEffect(() => {
+    // Le profil arrive avec la réponse de connexion côté Spring ; le relire ici
+    // interrogerait Supabase avec un identifiant de session qui n'existe pas.
+    if (usingSpring()) return;
     if (!client || !session) return;
     const current = generation.current;
     let cancelled = false;
@@ -107,6 +152,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signIn = useCallback(
     async (matricule: string, password: string) => {
+      // Chemin Spring : le service émet son propre jeton, avec les mêmes
+      // revendications que GoTrue plaçait dans les siens (sub, user_role), de
+      // sorte que les politiques RLS s'appliquent identiquement des deux côtés.
+      if (usingSpring()) {
+        try {
+          const result = await api.post<{ access_token: string; profile: Profile }>(
+            '/api/auth/login', { matricule: matricule.trim(), code: password },
+          );
+          setApiToken(result.access_token);
+          setProfile(result.profile);
+          setSession({ access_token: result.access_token } as unknown as Session);
+          await secureStorage.setItem(
+            SPRING_SESSION_KEY,
+            JSON.stringify({ token: result.access_token, profile: result.profile }),
+          );
+          setInitialising(false);
+          return;
+        } catch {
+          throw new Error('AUTH_INVALID_CREDENTIALS');
+        }
+      }
+
       if (!client) {
         throw new Error("Adresse du serveur non configurée.");
       }
@@ -124,6 +191,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const signOut = useCallback(async () => {
+    if (usingSpring()) {
+      setApiToken(null);
+      setSession(null);
+      setProfile(null);
+      await secureStorage.removeItem(SPRING_SESSION_KEY);
+      return;
+    }
     if (!client) return;
     await client.auth.signOut();
     setSession(null);

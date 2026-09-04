@@ -1,3 +1,4 @@
+import { api, usingSpring } from '@/lib/api';
 import type { BlocNovaClient } from '@/lib/supabase';
 
 import type {
@@ -37,6 +38,19 @@ export async function listInterventionsDuJour(
   const end = new Date(start);
   end.setDate(end.getDate() + 1);
 
+  if (usingSpring()) {
+    // La date se compose depuis les champs locaux, jamais via toISOString().
+    // Minuit local est la veille en UTC dès que le fuseau est à l'est de
+    // Greenwich : à 00h35 le 4 septembre, toISOString() donne « 2026-09-03 » et
+    // le bloc affiche le programme d'hier — vide, sans rien pour l'expliquer.
+    const iso = [
+      start.getFullYear(),
+      String(start.getMonth() + 1).padStart(2, '0'),
+      String(start.getDate()).padStart(2, '0'),
+    ].join('-');
+    return api.get<Intervention[]>(`/api/interventions?date=${iso}`);
+  }
+
   return unwrap(
     await client
       .from('interventions')
@@ -51,6 +65,8 @@ export async function getIntervention(
   client: BlocNovaClient,
   id: string,
 ): Promise<Intervention> {
+  if (usingSpring()) return api.get<Intervention>(`/api/interventions/${id}`);
+
   return unwrap(
     await client.from('interventions').select(INTERVENTION_SELECT).eq('id', id).single(),
   ) as unknown as Intervention;
@@ -60,6 +76,10 @@ export async function listInterventionBoites(
   client: BlocNovaClient,
   interventionId: string,
 ): Promise<InterventionBoite[]> {
+  if (usingSpring()) {
+    return api.get<InterventionBoite[]>(`/api/interventions/${interventionId}/boites`);
+  }
+
   return unwrap(
     await client
       .from('intervention_boites')
@@ -69,6 +89,8 @@ export async function listInterventionBoites(
 }
 
 export async function listConsommables(client: BlocNovaClient): Promise<Consommable[]> {
+  if (usingSpring()) return api.get<Consommable[]>('/api/consommables');
+
   return unwrap(
     await client.from('consommables').select('id, code, libelle, type, unite').order('libelle'),
   );
@@ -78,6 +100,11 @@ export async function listInterventionConsommables(
   client: BlocNovaClient,
   interventionId: string,
 ): Promise<InterventionConsommable[]> {
+  if (usingSpring()) {
+    return api.get<InterventionConsommable[]>(
+      `/api/interventions/${interventionId}/consommables`);
+  }
+
   return unwrap(
     await client
       .from('intervention_consommables')
@@ -99,6 +126,11 @@ export async function scannerBoite(
   client: BlocNovaClient,
   input: { interventionId: string; qrHash: string },
 ): Promise<{ code: string; libelle: string }> {
+  if (usingSpring()) {
+    return api.post<{ code: string; libelle: string }>(
+      `/api/interventions/${input.interventionId}/scan`, { qrHash: input.qrHash });
+  }
+
   return unwrap(
     await client.rpc('scanner_boite_intervention', {
       p_intervention_id: input.interventionId,
@@ -116,6 +148,19 @@ export async function enregistrerChecklist(
     commentaire?: string | null;
   },
 ): Promise<void> {
+  if (usingSpring()) {
+    return api.post<void>(`/api/interventions/${input.interventionId}/checklist`, {
+      phase: input.phase,
+      salle_prete: input.flags.salle_prete,
+      instrumentiste_prete: input.flags.instrumentiste_prete,
+      probleme: input.flags.probleme,
+      alerte_chirurgien: input.flags.alerte_chirurgien,
+      acte_annule: input.flags.acte_annule,
+      rien_a_signaler: input.flags.rien_a_signaler,
+      commentaire: input.commentaire ?? null,
+    });
+  }
+
   const { error } = await client.rpc('enregistrer_checklist', {
     p_intervention_id: input.interventionId,
     p_phase: input.phase,
@@ -137,6 +182,11 @@ export async function declarerConsommables(
     lignes: { consommable_id: string; quantite_initiale: number }[];
   },
 ): Promise<void> {
+  if (usingSpring()) {
+    return api.post<void>(
+      `/api/interventions/${input.interventionId}/consommables`, input.lignes);
+  }
+
   const { error } = await client.rpc('declarer_consommables', {
     p_intervention_id: input.interventionId,
     p_lignes: input.lignes,
@@ -149,6 +199,11 @@ export async function setInterventionStatut(
   client: BlocNovaClient,
   input: { interventionId: string; statut: 'patient_pret' | 'en_cours' },
 ): Promise<void> {
+  if (usingSpring()) {
+    return api.patch<void>(
+      `/api/interventions/${input.interventionId}/statut`, { statut: input.statut });
+  }
+
   const patch: Record<string, unknown> = { statut: input.statut };
   // Starting the operation stamps the clock the duration model later learns from.
   if (input.statut === 'en_cours') patch.heure_debut = new Date().toISOString();
@@ -172,6 +227,10 @@ export async function listConsommations(
   client: BlocNovaClient,
   interventionId: string,
 ): Promise<ConsommationEvent[]> {
+  if (usingSpring()) {
+    return api.get<ConsommationEvent[]>(`/api/interventions/${interventionId}/consommations`);
+  }
+
   return unwrap(
     await client
       .from('intervention_consommations')
@@ -196,6 +255,14 @@ export async function enregistrerConsommation(
     clientEventId: string;
   },
 ): Promise<number> {
+  if (usingSpring()) {
+    const result = await api.post<{ total: number }>(
+      `/api/interventions/${input.interventionId}/consommations`,
+      { consommableId: input.consommableId, quantite: input.quantite,
+        clientEventId: input.clientEventId });
+    return result.total;
+  }
+
   return unwrap(
     await client.rpc('enregistrer_consommation', {
       p_intervention_id: input.interventionId,
@@ -213,6 +280,10 @@ export async function enregistrerComptageFinal(
     lignes: { consommable_id: string; quantite_restante: number }[];
   },
 ): Promise<void> {
+  if (usingSpring()) {
+    return api.post<void>(`/api/interventions/${input.interventionId}/comptage`, input.lignes);
+  }
+
   const { error } = await client.rpc('enregistrer_comptage_final', {
     p_intervention_id: input.interventionId,
     p_lignes: input.lignes,
@@ -235,6 +306,10 @@ export async function evaluerComptage(
   client: BlocNovaClient,
   interventionId: string,
 ): Promise<CountAssessment[]> {
+  if (usingSpring()) {
+    return api.get<CountAssessment[]>(`/api/interventions/${interventionId}/evaluation`);
+  }
+
   return unwrap(await client.rpc('evaluer_comptage', { p_intervention_id: interventionId }));
 }
 
@@ -249,6 +324,14 @@ export async function closeIntervention(
   client: BlocNovaClient,
   interventionId: string,
 ): Promise<void> {
+  if (usingSpring()) {
+    // ApiError porte le message écrit dans la fonction PL/pgSQL — celui qui
+    // nomme le consommable et les deux nombres. C'est ce texte que l'écran de
+    // clôture affiche, par les deux chemins.
+    await api.post<unknown>(`/api/interventions/${interventionId}/cloture`);
+    return;
+  }
+
   const { error } = await client.rpc('close_intervention', {
     p_intervention_id: interventionId,
   });
