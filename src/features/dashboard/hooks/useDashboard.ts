@@ -35,6 +35,30 @@ export interface ExposedPatient {
   boite_code: string;
 }
 
+/** Activity series plus the duration model's measured error. */
+export interface Statistiques {
+  activite: { jour: string; cas: number; terminees: number }[];
+  prediction_ecart_min: number | null;
+  prediction_n: number | null;
+  duree_mediane_min: number | null;
+  taux_occupation: number | null;
+}
+
+export function useStatistiques(jours = 14) {
+  const { client } = useAuth();
+  return useQuery({
+    queryKey: ['dashboard', 'statistiques', jours],
+    queryFn: async (): Promise<Statistiques> => {
+      const { data, error } = await client!.rpc('statistiques_bloc', { p_jours: jours });
+      if (error) throw new Error(error.message);
+      return (Array.isArray(data) ? data[0] : data) as Statistiques;
+    },
+    enabled: !!client,
+    // History moves once a day; refetching it on every focus is pure noise.
+    staleTime: 10 * 60 * 1000,
+  });
+}
+
 export function useTelemetry() {
   const { client } = useAuth();
   return useQuery({

@@ -3,6 +3,7 @@ export { Card, type CardProps } from './Card';
 export { Input, type InputProps } from './Input';
 export { LanguageToggle } from './LanguageToggle';
 export { Grid, Screen, SplitView } from './Layout';
+export { MiniBars, type MiniBarPoint } from './MiniBars';
 export { PatientIdBar, type PatientIdBarProps } from './PatientIdBar';
 export { Skeleton, SkeletonList, type SkeletonProps } from './Skeleton';
 export { StatusChip, type StatusChipProps, type StatusTone } from './StatusChip';

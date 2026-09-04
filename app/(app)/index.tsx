@@ -1,9 +1,9 @@
 import { Redirect, useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
-import { Button, Card, Grid, Screen, SkeletonList, Text } from '@/components/ui';
+import { Button, Card, Grid, MiniBars, Screen, SkeletonList, Text } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
-import { useTelemetry } from '@/features/dashboard/hooks/useDashboard';
+import { useStatistiques, useTelemetry } from '@/features/dashboard/hooks/useDashboard';
 import { landingRouteForRole } from '@/features/navigation/routes';
 import { useTranslation, type TranslationKey } from '@/i18n';
 import { color, space } from '@/theme/tokens';
@@ -13,6 +13,7 @@ export default function DashboardScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { data, isPending } = useTelemetry();
+  const { data: stats } = useStatistiques();
 
   // Wait for the profile before routing. Deciding while role is still null
   // sends everyone to the fallback destination regardless of who they are.
@@ -67,6 +68,51 @@ export default function DashboardScreen() {
         </Grid>
       )}
 
+      {/* Counters say what is happening now. These two say whether the block is
+          running well and whether the duration model is worth trusting — the
+          questions a chef de service and an evaluator actually arrive with, and
+          the figures the report quotes. They were only ever in the report. */}
+      {stats ? (
+        <Grid minColumnWidth={320}>
+          <Card style={styles.panel}>
+            <Text variant="labelSm" tone="onSurfaceVariant">
+              {t('dashActivity').toUpperCase()}
+            </Text>
+            <MiniBars
+              data={stats.activite.map((d) => ({ label: d.jour, value: d.cas }))}
+              formatLabel={(iso) => iso.slice(8, 10) + '/' + iso.slice(5, 7)}
+            />
+            <Text variant="labelSm" tone="onSurfaceVariant">
+              {t('dashActivityCases')}
+            </Text>
+          </Card>
+
+          <Card style={styles.panel}>
+            <Text variant="labelSm" tone="onSurfaceVariant">
+              {t('dashModel').toUpperCase()}
+            </Text>
+            {/* A hero figure, not a one-bar chart: it is a single number. */}
+            <View style={styles.heroRow}>
+              <Text variant="monoData" style={styles.hero}>
+                {stats.prediction_ecart_min ?? '—'}
+              </Text>
+              <Text variant="bodyLg" tone="onSurfaceVariant">{t('dashMinutes')}</Text>
+            </View>
+            <Text variant="bodyMd" tone="onSurface">{t('dashModelError')}</Text>
+            <Text variant="labelSm" tone="onSurfaceVariant">
+              {t('dashModelBasis', { n: stats.prediction_n ?? 0 })}
+            </Text>
+            <View style={styles.statRow}>
+              <Stat
+                label={t('dashMedianDuration')}
+                value={`${stats.duree_mediane_min ?? '—'} ${t('dashMinutes')}`}
+              />
+              <Stat label={t('dashOccupancy')} value={`${stats.taux_occupation ?? '—'} %`} />
+            </View>
+          </Card>
+        </Grid>
+      ) : null}
+
       <View style={styles.actions}>
         <Button
           label={t('recallTitle')}
@@ -78,8 +124,24 @@ export default function DashboardScreen() {
   );
 }
 
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.stat}>
+      <Text variant="labelSm" tone="onSurfaceVariant" numberOfLines={2}>
+        {label.toUpperCase()}
+      </Text>
+      <Text variant="monoData" tone="onSurface">{value}</Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   tile: { gap: space.xs, height: '100%' },
   value: { fontSize: 40, lineHeight: 48 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  panel: { gap: space.sm, height: '100%' },
+  heroRow: { alignItems: 'baseline', flexDirection: 'row', gap: space.xs },
+  hero: { color: color.primary, fontSize: 44, lineHeight: 52 },
+  statRow: { flexDirection: 'row', gap: space.lg, marginTop: space.xs },
+  stat: { flex: 1, gap: 2 },
 });

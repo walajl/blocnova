@@ -19,8 +19,22 @@ delete from public.intervention_boites where boite_id in
 delete from public.boites where code like 'TRAY-DEMO-%';
 
 -- 2. Today's list back to its opening state.
+--
+-- date_prevue is moved to the current date, keeping each case's time of day.
+-- The seed stamps these cases on the day it runs, and every screen that lists
+-- "today" filters on that date, so the whole demonstration emptied itself at
+-- the first midnight after seeding: six cases became "Aucune intervention
+-- programmée aujourd'hui" with nothing to explain why. Staging the night
+-- before a defence and presenting the next morning is the normal way to use
+-- this script, and it was the one way that did not work.
 update public.interventions
-   set statut = case
+   set date_prevue = current_date + date_prevue::time,
+       heure_debut = case
+                       when id = 'cccccccc-0000-0000-0000-000000000004'
+                         then now() - interval '40 minutes'
+                       else null
+                     end,
+       statut = case
                   when id = 'cccccccc-0000-0000-0000-000000000004' then 'en_cours'
                   when id = 'cccccccc-0000-0000-0000-000000000003' then 'patient_pret'
                   else 'planifiee'
