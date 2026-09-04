@@ -34,6 +34,40 @@ class RlsPreservedTest {
   @Autowired RlsTemplate rls;
   @Autowired JdbcTemplate jdbc;
 
+  /**
+   * Une intervention à comptage déséquilibré, créée par le test lui-même.
+   *
+   * <p>Ces assertions visaient l'hystérectomie de démonstration. Elles passaient
+   * ou échouaient selon ce qui avait tourné avant : la répétition générale
+   * clôture ce cas, et un test de non-régression qui dépend de l'ordre
+   * d'exécution ne prouve rien. Le fixture est donc local, et retiré ensuite.
+   */
+  private String createUnbalancedCase() {
+    String id = jdbc.queryForObject("""
+        insert into public.interventions
+          (patient_id, acte_id, chirurgien_id, date_prevue, statut)
+        select (select id from public.patients order by mrn limit 1),
+               (select id from public.actes order by code limit 1),
+               (select id from public.profiles where role = 'chirurgien' limit 1),
+               now(), 'en_cours'
+        returning id::text
+        """, String.class);
+
+    // 4 ouvertes, 0 restantes, rien de journalisé : quatre unités manquantes.
+    jdbc.update("""
+        insert into public.intervention_consommables
+          (intervention_id, consommable_id, quantite_initiale, quantite_restante)
+        select ?::uuid, (select id from public.consommables order by code limit 1), 4, 0
+        """, id);
+    return id;
+  }
+
+  private void dropCase(String id) {
+    jdbc.update("delete from public.intervention_consommables where intervention_id = ?::uuid", id);
+    jdbc.update("delete from public.interventions where id = ?::uuid", id);
+  }
+
+
   private String profileId(String role) {
     return jdbc.queryForObject(
         "select id::text from public.profiles where role = ?::public.app_role limit 1",
@@ -83,14 +117,16 @@ class RlsPreservedTest {
   @DisplayName("Le portillon de clôture tient aussi quand l'appel vient de Spring")
   void closureGateHoldsThroughSpring() {
     var surgeon = new CurrentUser(profileId("chirurgien"), "chirurgien");
+    String id = createUnbalancedCase();
 
-    // L'hystérectomie de démonstration : 20 compresses déclarées utilisées,
-    // 5 journalisées. La fonction doit refuser, quel que soit l'appelant.
-    assertThatThrownBy(() ->
-        rls.asUser(surgeon, j -> j.queryForObject(
-            "select public.close_intervention(?::uuid)::text",
-            String.class, "cccccccc-0000-0000-0000-000000000004")))
-        .hasMessageContaining("comptage");
+    try {
+      assertThatThrownBy(() ->
+          rls.asUser(surgeon, j -> j.queryForObject(
+              "select public.close_intervention(?::uuid)::text", String.class, id)))
+          .hasMessageContaining("comptage");
+    } finally {
+      dropCase(id);
+    }
   }
 
   @Test

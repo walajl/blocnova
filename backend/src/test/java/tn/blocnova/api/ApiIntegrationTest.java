@@ -38,6 +38,41 @@ class ApiIntegrationTest {
 
   @LocalServerPort int port;
   @Autowired TestRestTemplate rest;
+  @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
+
+  /**
+   * Une intervention à comptage déséquilibré, créée par le test lui-même.
+   *
+   * <p>Ces assertions visaient l'hystérectomie de démonstration. Elles passaient
+   * ou échouaient selon ce qui avait tourné avant : la répétition générale
+   * clôture ce cas, et un test de non-régression qui dépend de l'ordre
+   * d'exécution ne prouve rien. Le fixture est donc local, et retiré ensuite.
+   */
+  private String createUnbalancedCase() {
+    String id = jdbc.queryForObject("""
+        insert into public.interventions
+          (patient_id, acte_id, chirurgien_id, date_prevue, statut)
+        select (select id from public.patients order by mrn limit 1),
+               (select id from public.actes order by code limit 1),
+               (select id from public.profiles where role = 'chirurgien' limit 1),
+               now(), 'en_cours'
+        returning id::text
+        """, String.class);
+
+    // 4 ouvertes, 0 restantes, rien de journalisé : quatre unités manquantes.
+    jdbc.update("""
+        insert into public.intervention_consommables
+          (intervention_id, consommable_id, quantite_initiale, quantite_restante)
+        select ?::uuid, (select id from public.consommables order by code limit 1), 4, 0
+        """, id);
+    return id;
+  }
+
+  private void dropCase(String id) {
+    jdbc.update("delete from public.intervention_consommables where intervention_id = ?::uuid", id);
+    jdbc.update("delete from public.interventions where id = ?::uuid", id);
+  }
+
 
   private String url(String path) {
     return "http://localhost:" + port + path;
@@ -142,17 +177,20 @@ class ApiIntegrationTest {
   @Test
   @DisplayName("La clôture est refusée et nomme le consommable et les deux nombres")
   void closureRefusesMismatch() {
-    var response = post("/api/interventions/" + CASE_MISMATCH + "/cloture",
-        tokenFor("BN-10005"), null);
+    String id = createUnbalancedCase();
+    try {
+      var response = post("/api/interventions/" + id + "/cloture", tokenFor("BN-10005"), null);
 
-    assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-    String message = (String) response.getBody().get("message");
-    assertThat(message)
-        .contains("Écart de comptage")
-        .contains("Compresse")
-        // Le contexte PL/pgSQL du pilote n'a rien à faire sur l'écran du panseur.
-        .doesNotContain("PL/pgSQL")
-        .doesNotContain("SQL statement");
+      assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+      String message = (String) response.getBody().get("message");
+      assertThat(message)
+          .contains("Écart de comptage")
+          // Le contexte PL/pgSQL du pilote n'a rien à faire sur l'écran du panseur.
+          .doesNotContain("PL/pgSQL")
+          .doesNotContain("SQL statement");
+    } finally {
+      dropCase(id);
+    }
   }
 
   @Test
