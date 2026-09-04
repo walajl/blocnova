@@ -141,6 +141,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .single();
 
       if (cancelled || generation.current !== current) return;
+
+      // Une session valide sans profil lisible signifie un compte désactivé :
+      // auth_role() ne résout plus le rôle, donc les politiques refusent tout,
+      // y compris la lecture du profil lui-même. GoTrue ignore `actif` et
+      // délivre pourtant un jeton.
+      //
+      // Sans ce traitement l'écran d'accueil rend `null` indéfiniment — un
+      // agent écarté du service se retrouve devant une application vide, sans
+      // rien pour lui dire pourquoi. On le renvoie à la connexion.
+      if (!error && !data) {
+        await client.auth.signOut();
+        setSession(null);
+        setProfile(null);
+        setInitialising(false);
+        return;
+      }
+
       setProfile(error ? null : (data as Profile));
       setInitialising(false);
     })();

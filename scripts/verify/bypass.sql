@@ -312,6 +312,29 @@ begin
 end;
 $t$;
 
+\echo ''
+\echo '=== 10. Robustesse de auth_role() et voie d'administration ==='
+
+do $t$
+declare v_role text; v_count integer;
+begin
+  -- current_setting(..., true) rend NULL quand le paramètre n'a jamais été posé,
+  -- mais la chaîne vide quand il a été posé à vide — ce que le regroupement de
+  -- connexions produit réellement. Le cast ''::jsonb levait alors, et comme
+  -- toutes les politiques passent par auth_role(), ce n'était pas une requête
+  -- qui échouait mais toutes, sur toutes les tables.
+  perform set_config('request.jwt.claims', '', true);
+
+  select coalesce(public.auth_role()::text, 'NULL') into v_role;
+  perform pg_temp.assert(v_role = 'NULL',
+    'auth_role() rend NULL sur des revendications vides, sans lever');
+
+  select count(*) into v_count from public.boites;
+  perform pg_temp.assert(v_count = 0,
+    'une session aux revendications vides ne lit rien, et n''erre pas');
+end;
+$t$;
+
 reset role;
 
 \echo ''
