@@ -42,6 +42,12 @@ public class SecurityConfig {
         .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .authorizeHttpRequests(auth -> auth
             .requestMatchers("/api/auth/login", "/api/health").permitAll()
+            // /error doit rester ouvert. Quand un contrôleur lève, Tomcat
+            // réachemine vers /error ; si ce chemin exige une authentification,
+            // la réponse renvoyée est un 401 vide et l'erreur réelle disparaît.
+            // Un bug de sérialisation ressemblait ainsi à un échec de connexion,
+            // ce qui envoie chercher très loin de la cause.
+            .requestMatchers("/error").permitAll()
             .anyRequest().authenticated())
         // 401 plutôt qu'une redirection vers un formulaire : le client est une
         // application, pas un navigateur qui suit des redirections.
