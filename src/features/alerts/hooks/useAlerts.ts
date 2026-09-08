@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 
 import { api, usingSpring } from '@/lib/api';
 import { subscribeToSpringAlerts } from '../springAlerts';
@@ -51,6 +51,19 @@ export function useOpenAlerts() {
 
   // Le temps réel est-il réellement établi ? Tant qu'il ne l'est pas, on sonde.
   const [live, setLive] = useState(false);
+
+  /**
+   * Un nom de canal par montage du hook.
+   *
+   * Le nom était fixe, ce qui allait tant qu'un seul écran écoutait. Depuis que
+   * la boîte de réception existe, deux composants appellent ce hook en même
+   * temps — `AlertOverlay`, monté en permanence par la coquille, et l'écran
+   * `/alertes`. Supabase renvoie le *même* canal pour un même sujet : le second
+   * montage retombait sur un canal déjà souscrit et `.on()` levait
+   * « cannot add postgres_changes callbacks after subscribe() ». L'erreur
+   * remontait jusqu'à la page, et le second abonnement n'existait pas.
+   */
+  const canal = useId();
 
   const query = useQuery({
     queryKey: alertKeys.open,
@@ -105,7 +118,7 @@ export function useOpenAlerts() {
       if (cancelled) return;
 
       channel = client
-        .channel('blocnova-alertes')
+        .channel(`blocnova-alertes-${canal}`)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'alertes' }, () => {
           void qc.invalidateQueries({ queryKey: alertKeys.open });
         })
@@ -126,9 +139,9 @@ export function useOpenAlerts() {
       setLive(false);
       if (channel) void client.removeChannel(channel);
     };
-  }, [client, role, qc]);
+  }, [client, role, qc, canal]);
 
-  return { ...query, temsReelActif: live };
+  return { ...query, tempsReelActif: live };
 }
 
 export function useAcquitterAlerte() {

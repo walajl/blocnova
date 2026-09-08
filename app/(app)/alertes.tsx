@@ -30,7 +30,7 @@ import { color, space } from '@/theme/tokens';
  */
 export default function AlertesScreen() {
   const { t } = useTranslation();
-  const { data: alertes, isPending, temsReelActif } = useOpenAlerts();
+  const { data: alertes, isPending, tempsReelActif } = useOpenAlerts();
 
   return (
     <Screen>
@@ -48,12 +48,12 @@ export default function AlertesScreen() {
           rend honnête. */}
       <Row style={styles.statut}>
         <MaterialIcons
-          name={temsReelActif ? 'bolt' : 'sync-problem'}
+          name={tempsReelActif ? 'bolt' : 'sync-problem'}
           size={16}
-          color={temsReelActif ? color.primary : color.onSurfaceVariant}
+          color={tempsReelActif ? color.primary : color.onSurfaceVariant}
         />
         <Text variant="labelSm" tone="onSurfaceVariant">
-          {temsReelActif ? t('alertsRealtimeLive') : t('alertsRealtimeOffline')}
+          {tempsReelActif ? t('alertsRealtimeLive') : t('alertsRealtimeOffline')}
         </Text>
       </Row>
 

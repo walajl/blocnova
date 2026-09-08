@@ -262,4 +262,60 @@ class ApiIntegrationTest {
         "boites_en_sterilisation", "boites_utilisees",
         "signal_probleme", "signal_alerte_chirurgien", "signal_acte_annule");
   }
+
+  /**
+   * La fenetre des alertes, par le chemin Spring.
+   *
+   * <p>Cet endpoint lisait "les vingt alertes ouvertes les plus recentes" puis
+   * laissait le client ecarter celles visant un autre role. Or RLS ne restreint
+   * pas {@code alertes} par destinataire, donc ces alertes-la occupaient des
+   * places dans les vingt : assez de {@code info} chassaient une {@code critique}
+   * encore ouverte hors de la fenetre, et la superposition rouge du chirurgien
+   * s'effacait sans acquittement.
+   *
+   * <p>Le test pose trente {@code info} adressees a l'instrumentiste, toutes plus
+   * recentes qu'une {@code critique} destinee a tout le bloc, et verifie que le
+   * chirurgien recoit quand meme la critique — en premier, et sans les trente.
+   */
+  @Test
+  @DisplayName("Une accumulation d'alertes info ne chasse pas une critique de la fenetre")
+  void criticalAlertSurvivesAFloodOfInfo() {
+    String caseId = createUnbalancedCase();
+    String emetteur = jdbc.queryForObject(
+        "select id::text from public.profiles where role = 'panseur' limit 1", String.class);
+    String critique = jdbc.queryForObject("""
+        insert into public.alertes
+          (intervention_id, emetteur_id, destinataire_role, severite, message, created_at)
+        values (?::uuid, ?::uuid, null, 'critique', 'Compte de compresses incorrect',
+                now() - interval '1 hour')
+        returning id::text
+        """, String.class, caseId, emetteur);
+    jdbc.update("""
+        insert into public.alertes
+          (intervention_id, emetteur_id, destinataire_role, severite, message, created_at)
+        select ?::uuid, ?::uuid, 'instrumentiste', 'info',
+               'Instruments supplementaires ' || g, now() - (g * interval '1 second')
+          from generate_series(1, 30) g
+        """, caseId, emetteur);
+
+    try {
+      ResponseEntity<List> response = get("/api/alertes", tokenFor("BN-10003"), List.class);
+      assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+
+      @SuppressWarnings("unchecked")
+      List<Map<String, Object>> rows = response.getBody();
+
+      // Controle positif : la fenetre n'est pas simplement vide.
+      assertThat(rows).isNotEmpty();
+      assertThat(rows).anySatisfy(r -> assertThat(r.get("id")).isEqualTo(critique));
+      // La critique passe devant, quelle que soit l'heure des info.
+      assertThat(rows.get(0).get("severite")).isEqualTo("critique");
+      // Et les alertes d'un autre role ne consomment plus la fenetre du chirurgien.
+      assertThat(rows).noneSatisfy(
+          r -> assertThat(r.get("destinataire_role")).isEqualTo("instrumentiste"));
+    } finally {
+      jdbc.update("delete from public.alertes where intervention_id = ?::uuid", caseId);
+      dropCase(caseId);
+    }
+  }
 }
