@@ -30,7 +30,7 @@ import { color, space } from '@/theme/tokens';
  */
 export default function AlertesScreen() {
   const { t } = useTranslation();
-  const { data: alertes, isPending, tempsReelActif } = useOpenAlerts();
+  const { data: alertes, isPending, isError, refetch, tempsReelActif } = useOpenAlerts();
 
   return (
     <Screen>
@@ -59,6 +59,18 @@ export default function AlertesScreen() {
 
       {isPending ? (
         <SkeletonList rows={3} />
+      ) : isError ? (
+        /* L'échec ne doit surtout pas ressembler au vide. L'écran ne regardait
+           que `isPending` et la longueur : une requête en échec laisse `data`
+           indéfini sans être en attente, et la page affirmait alors « aucune
+           alerte ouverte » pendant qu'une alerte critique était ouverte. C'est
+           exactement l'ambiguïté que cet écran prétend supprimer. */
+        <Card accent="error">
+          <Text variant="bodyMd" tone="onSurface">
+            {t('alertsInboxFailed')}
+          </Text>
+          <Button label={t('actionRetry')} variant="secondary" onPress={() => void refetch()} />
+        </Card>
       ) : (alertes ?? []).length === 0 ? (
         <Card>
           <Text variant="bodyMd" tone="onSurfaceVariant">
@@ -114,6 +126,12 @@ function LigneAlerte({ alerte }: { alerte: Alerte }) {
       <Text variant="bodyLg" tone="onSurface">
         {alerte.message}
       </Text>
+
+      {acquitter.isError ? (
+        <Text variant="labelSm" tone="error">
+          {t('alertsAckFailed')}
+        </Text>
+      ) : null}
 
       <View style={styles.actions}>
         {alerte.intervention_id ? (

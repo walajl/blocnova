@@ -220,7 +220,6 @@ export default function CyclesScreen() {
 
 /** A cycle awaiting its two releases. */
 function RunningCycle({ cycle }: { cycle: CycleAutoclave }) {
-  const rowDirection = useRowDirection();
   const { t } = useTranslation();
   const cloturer = useCloturerCycle();
   const [physico, setPhysico] = useState(false);

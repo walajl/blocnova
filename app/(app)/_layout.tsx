@@ -12,7 +12,6 @@ import { color, space, touchTarget } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 export default function AppLayout() {
-  const rowDirection = useRowDirection();
   const { session, initialising, role } = useAuth();
   const { isDesktop } = useTheme();
 
@@ -112,7 +111,6 @@ function Sidebar({ items }: { items: NavItem[] }) {
 }
 
 function BottomTabs({ items }: { items: NavItem[] }) {
-  const rowDirection = useRowDirection();
   const { t, isActive, go } = useNavState();
 
   return (

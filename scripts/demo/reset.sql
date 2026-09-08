@@ -84,6 +84,11 @@ update public.alertes set acquittee_at = now() where acquittee_at is null;
 --     séparément produisait deux notifications au lieu d'une : effacer la liste
 --     d'instruments est déjà un changement de recommandation, et la position du
 --     patient — restée renseignée — suffisait à en justifier une.
+--     Les deux instructions tiennent dans une transaction : avec
+--     `ON_ERROR_STOP`, un échec sur la seconde laisserait sinon le cas 003 sans
+--     position de patient et le reste du script non exécuté — une base de
+--     démonstration à moitié préparée, ce qui est pire que pas préparée.
+begin;
 update public.interventions
    set instruments_supplementaires = '{}',
        position_patient = null
@@ -93,6 +98,7 @@ update public.interventions
    set instruments_supplementaires = array['Pince de Kocher longue', 'Écarteur de Farabeuf'],
        position_patient = 'Décubitus latéral'
  where id = 'cccccccc-0000-0000-0000-000000000003';
+commit;
 
 -- 4. Sterile trays available to scan, and one deliberately not sterile so the
 --    refusal can be shown.

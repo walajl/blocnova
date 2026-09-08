@@ -34,7 +34,24 @@ end;
 $$;
 
 -- Lets the verifying superuser assume each role to test policies from its seat.
-grant anon, authenticated, service_role, supabase_auth_admin to postgres;
+--
+-- Chaque appartenance est accordée séparément et l'échec est toléré. Sur une
+-- instance Supabase hébergée — où ce script sert aussi, faute de Docker —
+-- `supabase_auth_admin` est un rôle réservé : le `grant` groupé échouait avec
+-- « role memberships are reserved », et emportait tout le shim avec lui alors
+-- que les trois autres appartenances étaient parfaitement accordables.
+do $$
+declare r text;
+begin
+  foreach r in array array['anon', 'authenticated', 'service_role', 'supabase_auth_admin'] loop
+    begin
+      execute format('grant %I to %I', r, current_user);
+    exception when others then
+      raise notice 'shim : appartenance à % non accordée (%), on continue', r, sqlerrm;
+    end;
+  end loop;
+end;
+$$;
 
 grant usage on schema public to anon, authenticated, service_role;
 alter default privileges in schema public
@@ -56,7 +73,20 @@ create table if not exists auth.users (
   created_at         timestamptz default now(),
   updated_at         timestamptz default now(),
   raw_app_meta_data  jsonb,
-  raw_user_meta_data jsonb
+  raw_user_meta_data jsonb,
+  -- GoTrue déclare ces colonnes NOT NULL avec une chaîne vide par défaut, et
+  -- `seed.sql` les renseigne explicitement pour que les comptes de démonstration
+  -- se connectent réellement. Elles manquaient ici, si bien que le shim laissait
+  -- passer toutes les migrations puis faisait échouer le seed sur
+  -- « column "confirmation_token" of relation "users" does not exist ».
+  confirmation_token         text default '',
+  recovery_token             text default '',
+  email_change               text default '',
+  email_change_token_new     text default '',
+  email_change_token_current text default '',
+  phone_change               text default '',
+  phone_change_token         text default '',
+  reauthentication_token     text default ''
 );
 
 create table if not exists auth.identities (
@@ -82,7 +112,13 @@ returns uuid
 language sql
 stable
 as $$
-  select nullif(current_setting('request.jwt.claims', true)::jsonb ->> 'sub', '')::uuid;
+  -- `nullif` AVANT le cast, pas après : une chaîne vide n'est pas du JSON, et
+  -- `''::jsonb` lève « invalid input syntax for type json ». Le vrai `auth.uid()`
+  -- de Supabase s'en garde, celui-ci ne s'en gardait pas — si bien que le shim
+  -- était plus fragile que ce qu'il imite, et faisait échouer ici des suites qui
+  -- passent en production. C'est le même défaut que celui corrigé dans
+  -- `auth_role()` par 20260904140000_auth_role_blank_claims.sql.
+  select nullif(nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub', '')::uuid;
 $$;
 
 grant usage on schema auth to authenticated, anon, service_role, supabase_auth_admin;

@@ -35,6 +35,7 @@ declare
   v_ok        boolean;
   v_n         integer;
   v_critique  uuid;
+  v_agent     uuid;
 begin
   select id into v_chir   from public.profiles where role = 'chirurgien'     limit 1;
   select id into v_instru from public.profiles where role = 'instrumentiste' limit 1;
@@ -192,6 +193,48 @@ begin
   insert into resultat values (
     case when v_n >= 30 then 'PASS' else 'FAIL' end
     || '  contrôle positif : l''instrumentiste reçoit bien les siennes (' || v_n || ')');
+
+  -- ==========================================================================
+  -- 5. Une alerte adressée à l'agent de stérilisation lui est lisible.
+  --
+  --    `alertes_select` n'admettait que l'équipe soignante, qui l'exclut. Comme
+  --    `alertes_ouvertes()` ne retient par ailleurs que les alertes sans
+  --    destinataire ou adressées à l'appelant, une alerte qui lui était destinée
+  --    n'était lisible par personne et restait ouverte indéfiniment.
+  -- ==========================================================================
+  perform set_config('request.jwt.claims', '', true);
+  insert into public.alertes
+    (intervention_id, emetteur_id, destinataire_role, severite, message)
+  values (null, v_pans, 'agent_sterilisation'::public.app_role,
+          'critique'::public.alert_severity, 'Autoclave 2 hors service');
+
+  select id into v_agent from public.profiles where role = 'agent_sterilisation' limit 1;
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', v_agent, 'role', 'authenticated')::text, true);
+
+  select count(*) into v_n from public.alertes_ouvertes(50)
+   where destinataire_role = 'agent_sterilisation';
+  insert into resultat values (
+    case when v_n = 1 then 'PASS' else 'FAIL' end
+    || '  l''agent de stérilisation lit l''alerte qui lui est adressée (' || v_n || ')');
+
+  -- Et il ne gagne rien d'autre au passage : le dossier clinique lui reste
+  -- fermé. Sans ce contrôle, élargir la politique pourrait tout ouvrir sans
+  -- que rien ici ne s'en aperçoive.
+  --
+  -- `set local role authenticated` est indispensable et manquait d'abord : ce
+  -- bloc s'exécute autrement en superutilisateur, qui contourne RLS même avec
+  -- `force row level security`. L'assertion rapportait alors 320 patients et
+  -- ressemblait à une brèche, alors qu'elle ne mesurait simplement rien.
+  execute 'set local role authenticated';
+  select count(*) into v_n from public.patients;
+  execute 'reset role';
+  insert into resultat values (
+    case when v_n = 0 then 'PASS' else 'FAIL' end
+    || '  et il ne lit toujours aucun patient (' || v_n || ')');
+
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', v_chir, 'role', 'authenticated')::text, true);
 
   -- Et l'alerte de bloc, sans destinataire, atteint tout le monde.
   select exists (select 1 from public.alertes_ouvertes(50) where id = v_critique) into v_ok;
