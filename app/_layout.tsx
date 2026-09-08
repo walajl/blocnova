@@ -10,14 +10,35 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
+import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AuthProvider } from '@/features/auth/AuthProvider';
-import { I18nProvider } from '@/i18n';
+import { I18nProvider, useTranslation } from '@/i18n';
 import { createQueryClient, queryPersister } from '@/lib/query-client';
 import { color } from '@/theme/tokens';
 
 void SplashScreen.preventAutoHideAsync();
+
+/**
+ * Sens de lecture, posé une seule fois pour toute l'application.
+ *
+ * `Text` et `Input` alignaient déjà leur texte, mais aucune rangée ne
+ * s'inversait : en arabe, chaque icône restait à gauche de la phrase qu'elle
+ * introduit, à l'autre bout de sa ligne. Seize écrans étaient concernés.
+ *
+ * `direction` est une propriété de mise en page de Yoga, pas une astuce web :
+ * la poser sur un conteneur inverse `flexDirection: 'row'` pour tout ce qu'il
+ * contient, sur le web comme dans l'APK. Corriger écran par écran aurait demandé
+ * seize retouches dispersées, dont chacune pouvait être oubliée — et la
+ * prochaine rangée écrite l'aurait été.
+ */
+function DirectionGate({ children }: { children: React.ReactNode }) {
+  const { isRTL } = useTranslation();
+  return (
+    <View style={{ direction: isRTL ? 'rtl' : 'ltr', flex: 1 }}>{children}</View>
+  );
+}
 
 export default function RootLayout() {
   /**
@@ -59,12 +80,14 @@ export default function RootLayout() {
           persistOptions={{ persister: queryPersister, maxAge: 24 * 60 * 60 * 1000 }}
         >
           <AuthProvider>
-            <Stack
-              screenOptions={{
-                headerShown: false,
-                contentStyle: { backgroundColor: color.background },
-              }}
-            />
+            <DirectionGate>
+              <Stack
+                screenOptions={{
+                  headerShown: false,
+                  contentStyle: { backgroundColor: color.background },
+                }}
+              />
+            </DirectionGate>
           </AuthProvider>
         </PersistQueryClientProvider>
       </I18nProvider>

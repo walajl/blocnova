@@ -112,7 +112,10 @@ export function useDemarrerCycle() {
   const { client } = useAuth();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: { autoclaveId: string; boiteIds: string[] }) =>
+    // Le type suit celui du service plutôt que d'être recopié : une signature
+    // dupliquée dérive dès qu'un paramètre est ajouté, et c'est exactement ce
+    // qui vient d'arriver avec le temps de cycle.
+    mutationFn: (input: Parameters<typeof api.demarrerCycle>[1]) =>
       api.demarrerCycle(client!, input),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: sterilisationKeys.boites() });

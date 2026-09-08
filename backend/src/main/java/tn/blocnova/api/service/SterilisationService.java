@@ -105,10 +105,15 @@ public class SterilisationService {
         """));
   }
 
-  public Map<String, Object> demarrerCycle(CurrentUser user, String autoclaveId, String[] boiteIds) {
+  /**
+   * Ouvre un cycle. La durée est saisie au lancement, comme le veut le manuel :
+   * c'est l'instrumentiste qui met le temps de cycle.
+   */
+  public Map<String, Object> demarrerCycle(CurrentUser user, String autoclaveId,
+      String[] boiteIds, Integer dureeMin) {
     return rls.asUser(user, j -> j.queryForMap(
-        "select * from public.demarrer_cycle(?::uuid, ?::uuid[])",
-        autoclaveId, "{" + String.join(",", boiteIds) + "}"));
+        "select * from public.demarrer_cycle(?::uuid, ?::uuid[], ?::integer)",
+        autoclaveId, "{" + String.join(",", boiteIds) + "}", dureeMin));
   }
 
   /** Clôt un cycle. Un indicateur biologique en échec condamne les plateaux. */

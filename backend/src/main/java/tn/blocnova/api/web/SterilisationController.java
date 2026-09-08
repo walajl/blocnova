@@ -90,12 +90,14 @@ public class SterilisationController {
     return service.cycles(user);
   }
 
-  public record DemarrerCycleRequest(@NotBlank String autoclaveId, @NotEmpty List<String> boiteIds) {}
+  public record DemarrerCycleRequest(
+      @NotBlank String autoclaveId, @NotEmpty List<String> boiteIds, Integer dureeMin) {}
 
   @PostMapping("/cycles")
   public Map<String, Object> demarrer(@AuthenticationPrincipal CurrentUser user,
       @Valid @RequestBody DemarrerCycleRequest body) {
-    return service.demarrerCycle(user, body.autoclaveId(), body.boiteIds().toArray(String[]::new));
+    return service.demarrerCycle(user, body.autoclaveId(),
+        body.boiteIds().toArray(String[]::new), body.dureeMin());
   }
 
   public record CloturerCycleRequest(

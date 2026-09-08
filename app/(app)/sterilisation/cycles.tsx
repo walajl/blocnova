@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Button, Card, Screen, SkeletonList, SplitView, StatusChip, Text } from '@/components/ui';
+import { Button, Card, Input, Screen, SkeletonList, SplitView, StatusChip, Text } from '@/components/ui';
 import {
   useAutoclaves,
   useBoites,
@@ -26,6 +26,9 @@ export default function CyclesScreen() {
 
   const [autoclaveId, setAutoclaveId] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  // Le manuel confie le temps de cycle à l'instrumentiste : sans champ, la
+  // consigne n'a nulle part où s'écrire.
+  const [dureeMin, setDureeMin] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   // Only trays released by a complete pre-sterilisation check may be loaded.
@@ -39,8 +42,16 @@ export default function CyclesScreen() {
     setError(null);
     if (!autoclaveId || selected.size === 0) return;
     try {
-      await demarrer.mutateAsync({ autoclaveId, boiteIds: [...selected] });
+      const parsed = Number.parseInt(dureeMin, 10);
+      await demarrer.mutateAsync({
+        autoclaveId,
+        boiteIds: [...selected],
+        // Vide vaut « non renseigné », pas zéro : la contrainte en base
+        // refuse une durée nulle ou négative.
+        dureeMin: Number.isFinite(parsed) && parsed > 0 ? parsed : null,
+      });
       setSelected(new Set());
+      setDureeMin('');
     } catch (e) {
       setError(e instanceof Error ? e.message : t('stateError'));
     }
@@ -65,6 +76,17 @@ export default function CyclesScreen() {
             />
           ))}
         </View>
+
+        <Input
+          label={t('sterilCycleDuration')}
+          placeholder="134"
+          icon="timer"
+          mono
+          keyboardType="number-pad"
+          value={dureeMin}
+          onChangeText={setDureeMin}
+          editable={!demarrer.isPending}
+        />
 
         <Text variant="labelSm" tone="onSurfaceVariant">
           {t('sterilSelectTrays').toUpperCase()}

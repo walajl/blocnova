@@ -160,12 +160,13 @@ export async function verifierBoite(
 
 export async function demarrerCycle(
   client: BlocNovaClient,
-  input: { autoclaveId: string; boiteIds: string[] },
+  input: { autoclaveId: string; boiteIds: string[]; dureeMin?: number | null },
 ): Promise<CycleAutoclave> {
   if (usingSpring()) {
     return api.post<CycleAutoclave>('/api/sterilisation/cycles', {
       autoclaveId: input.autoclaveId,
       boiteIds: input.boiteIds,
+      dureeMin: input.dureeMin ?? null,
     });
   }
 
@@ -173,6 +174,7 @@ export async function demarrerCycle(
     await client.rpc('demarrer_cycle', {
       p_autoclave_id: input.autoclaveId,
       p_boite_ids: input.boiteIds,
+      p_duree_min: input.dureeMin ?? null,
     }),
   );
 }

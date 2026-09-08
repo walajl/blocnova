@@ -99,6 +99,7 @@ export const fr = {
   sterilVerifyValidate: 'Valider la vérification',
   sterilVerifyDone: 'Vérification enregistrée',
 
+  sterilCycleDuration: 'Temps de cycle (minutes)',
   sterilStartCycle: 'Démarrer un cycle',
   sterilCloseCycle: 'Clôturer le cycle',
   sterilAutoclave: 'Autoclave',
@@ -341,6 +342,7 @@ export const ar: Record<TranslationKey, string> = {
   sterilVerifyValidate: 'المصادقة على التحقق',
   sterilVerifyDone: 'تم تسجيل التحقق',
 
+  sterilCycleDuration: 'مدة الدورة (دقائق)',
   sterilStartCycle: 'بدء دورة',
   sterilCloseCycle: 'إنهاء الدورة',
   sterilAutoclave: 'المعقّم',

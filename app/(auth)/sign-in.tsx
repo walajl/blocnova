@@ -59,14 +59,14 @@ export default function SignInScreen() {
    */
   const brandPanel = (
     <View style={[styles.brandPanel, isRTL && styles.brandPanelRTL]}>
-      <View style={[styles.brandMark, isRTL && styles.rowRTL]}>
+      <View style={styles.brandMark}>
         <MaterialIcons name="local-hospital" size={28} color={color.onPrimaryContainer} />
         <Text variant="headlineLg" style={styles.brandName}>{t('appName')}</Text>
       </View>
       <Text variant="titleMd" style={styles.brandTagline}>{t('appTagline')}</Text>
       <View style={styles.points}>
         {points.map((key) => (
-          <View key={key} style={[styles.point, isRTL && styles.rowRTL]}>
+          <View key={key} style={styles.point}>
             <MaterialIcons name="check-circle" size={18} color={color.primaryFixedDim} />
             <Text variant="bodyMd" style={styles.pointText}>{t(key)}</Text>
           </View>
@@ -154,7 +154,7 @@ export default function SignInScreen() {
           onPress={() => router.push('/server-setup')}
           accessibilityRole="button"
           accessibilityLabel={t('settingsServerAddress')}
-          style={[styles.serverRow, isRTL && styles.rowRTL]}
+          style={styles.serverRow}
         >
           <View style={styles.dot} />
           <Text variant="labelSm" tone="onSurfaceVariant">
@@ -176,7 +176,7 @@ export default function SignInScreen() {
           keyboardShouldPersistTaps="handled"
         >
           {isDesktop ? (
-            <View style={[styles.split, isRTL && styles.rowRTL]}>
+            <View style={styles.split}>
               {brandPanel}
               <View style={styles.formSide}>{form}</View>
             </View>
@@ -198,7 +198,9 @@ const styles = StyleSheet.create({
   split: { flex: 1, flexDirection: 'row', minHeight: '100%' },
   // One rule, applied wherever an icon pairs with text. Flipping the row is the
   // whole of RTL here because Text and Input already handle their own alignment.
-  rowRTL: { flexDirection: 'row-reverse' },
+  // Aucune inversion locale : le sens de lecture est posé une fois pour toute
+  // l'application par DirectionGate dans app/_layout.tsx. Inverser ici en plus
+  // annulerait le premier retournement et remettrait la rangée à l'endroit.
   brandPanel: {
     backgroundColor: color.primary,
     flex: 1,
