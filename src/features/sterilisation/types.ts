@@ -64,6 +64,15 @@ export interface CycleAutoclave {
   pression_bar: number | null;
   validation_physico_chimique: boolean | null;
   test_biologique: boolean | null;
+  /**
+   * Durée programmée du cycle, en minutes — manuel §2.
+   *
+   * Elle était écrite au lancement et relue nulle part : absente de la requête,
+   * absente de ce type, absente de tous les écrans. L'agent la saisissait et ne
+   * la revoyait jamais, ce qui rend impossible de vérifier après coup qu'un
+   * cycle a tourné le temps prévu.
+   */
+  duree_min: number | null;
 }
 
 /**

@@ -4,13 +4,14 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button, Card, Input, LanguageToggle, Text } from '@/components/ui';
+import { Button, Card, Input, LanguageToggle, Row, Text, useRowDirection } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useTranslation, type TranslationKey } from '@/i18n';
 import { color, radius, space } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 export default function SignInScreen() {
+  const rowDirection = useRowDirection();
   const { t, isRTL } = useTranslation();
   const { signIn, serverUrl } = useAuth();
   const { isDesktop } = useTheme();
@@ -59,17 +60,17 @@ export default function SignInScreen() {
    */
   const brandPanel = (
     <View style={[styles.brandPanel, isRTL && styles.brandPanelRTL]}>
-      <View style={styles.brandMark}>
+      <Row style={styles.brandMark}>
         <MaterialIcons name="local-hospital" size={28} color={color.onPrimaryContainer} />
         <Text variant="headlineLg" style={styles.brandName}>{t('appName')}</Text>
-      </View>
+      </Row>
       <Text variant="titleMd" style={styles.brandTagline}>{t('appTagline')}</Text>
       <View style={styles.points}>
         {points.map((key) => (
-          <View key={key} style={styles.point}>
+          <Row key={key} style={styles.point}>
             <MaterialIcons name="check-circle" size={18} color={color.primaryFixedDim} />
             <Text variant="bodyMd" style={styles.pointText}>{t(key)}</Text>
-          </View>
+          </Row>
         ))}
       </View>
     </View>
@@ -138,7 +139,7 @@ export default function SignInScreen() {
       {/* Without a server address nothing can succeed, so say so plainly
           rather than letting sign-in fail with a credentials error. */}
       {!serverConfigured ? (
-        <Pressable onPress={() => router.push('/server-setup')} style={styles.notice}>
+        <Pressable onPress={() => router.push('/server-setup')} style={[styles.notice, rowDirection]}>
           <MaterialIcons name="settings-ethernet" size={16} color={color.onWarningContainer} />
           <Text variant="labelSm" style={styles.noticeText}>
             {t('settingsServerAddress').toUpperCase()}
@@ -154,7 +155,7 @@ export default function SignInScreen() {
           onPress={() => router.push('/server-setup')}
           accessibilityRole="button"
           accessibilityLabel={t('settingsServerAddress')}
-          style={styles.serverRow}
+          style={[styles.serverRow, rowDirection]}
         >
           <View style={styles.dot} />
           <Text variant="labelSm" tone="onSurfaceVariant">
@@ -176,10 +177,10 @@ export default function SignInScreen() {
           keyboardShouldPersistTaps="handled"
         >
           {isDesktop ? (
-            <View style={styles.split}>
+            <Row style={styles.split}>
               {brandPanel}
               <View style={styles.formSide}>{form}</View>
-            </View>
+            </Row>
           ) : (
             form
           )}

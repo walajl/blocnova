@@ -7,8 +7,8 @@ import { getSpringUrl } from '@/lib/backend';
  *
  * Le service diffuse sur deux destinations : `/topic/alertes/{role}` pour une
  * alerte adressée à un rôle précis, `/topic/alertes` pour celles qui concernent
- * tout le bloc. On s'abonne aux deux, comme le filtre côté client le faisait
- * déjà pour le chemin Supabase.
+ * tout le bloc. On s'abonne aux deux, comme le filtre côté base le fait
+ * désormais pour la lecture.
  *
  * Le message ne transporte qu'un identifiant : il sert de signal, pas de
  * contenu. À sa réception on invalide la requête, qui relit les alertes par
@@ -19,8 +19,19 @@ import { getSpringUrl } from '@/lib/backend';
  * critique arrivait avec le retard du prochain sondage. L'intérêt de l'alerte
  * est que le chirurgien apprenne en quelques secondes, pendant que la salle
  * peut encore agir.
+ *
+ * `onStatus` est la partie qui manquait. Les deux gestionnaires d'erreur
+ * étaient vides : un courtier injoignable — mauvaise URL, service arrêté, proxy
+ * hospitalier qui refuse le protocole — laissait l'application parfaitement
+ * silencieuse. Aucune alerte n'arrivait jamais, et rien à l'écran ne l'indiquait.
+ * En remontant l'état de la connexion, l'appelant peut retomber sur un sondage :
+ * une alerte en retard vaut infiniment mieux qu'une alerte jamais reçue.
  */
-export function subscribeToSpringAlerts(role: string | null, onAlert: () => void): () => void {
+export function subscribeToSpringAlerts(
+  role: string | null,
+  onAlert: () => void,
+  onStatus?: (live: boolean) => void,
+): () => void {
   // http(s) → ws(s) : la même origine, l'autre protocole.
   const wsUrl = getSpringUrl().replace(/^http/, 'ws') + '/ws/alertes';
 
@@ -38,16 +49,30 @@ export function subscribeToSpringAlerts(role: string | null, onAlert: () => void
     if (role) {
       client.subscribe(`/topic/alertes/${role}`, (_message: IMessage) => onAlert());
     }
+    onStatus?.(true);
+    // La diffusion vient de reprendre : tout ce qui est arrivé pendant la
+    // coupure n'a produit aucun signal, donc on relit une fois maintenant.
+    onAlert();
   };
 
   // Les erreurs du courtier ne doivent pas remonter en exception : perdre la
-  // diffusion dégrade l'application, la faire tomber la rend inutilisable.
-  client.onStompError = () => {};
-  client.onWebSocketError = () => {};
+  // diffusion dégrade l'application, la faire tomber la rend inutilisable. Mais
+  // elle ne doit pas non plus être perdue en silence — d'où la trace et le
+  // basculement en sondage.
+  client.onStompError = (frame) => {
+    console.warn('[alertes] courtier STOMP en erreur :', frame.headers?.message ?? 'inconnue');
+    onStatus?.(false);
+  };
+  client.onWebSocketError = () => {
+    console.warn('[alertes] WebSocket injoignable :', wsUrl);
+    onStatus?.(false);
+  };
+  client.onWebSocketClose = () => onStatus?.(false);
 
   client.activate();
 
   return () => {
+    onStatus?.(false);
     void client.deactivate();
   };
 }

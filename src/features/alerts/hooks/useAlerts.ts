@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 import { api, usingSpring } from '@/lib/api';
 import { subscribeToSpringAlerts } from '../springAlerts';
@@ -18,45 +18,60 @@ export interface Alerte {
 const alertKeys = { open: ['alertes', 'open'] as const };
 
 /**
- * Open alerts addressed to the signed-in role.
+ * Délai de repli quand la diffusion temps réel n'est pas établie.
  *
- * Row level security already restricts which alerts exist for this user, so
- * the role filter here is about relevance rather than access: a surgeon should
- * not be interrupted by an alert raised for someone else.
+ * Vingt secondes : assez court pour qu'une alerte critique reste actionnable
+ * pendant l'intervention, assez long pour ne pas transformer chaque poste en
+ * source de trafic permanent. Dès que le socket se connecte, le sondage cesse.
+ */
+const POLL_MS = 20_000;
+
+/**
+ * Les alertes ouvertes qui concernent l'utilisateur connecté.
+ *
+ * Le filtrage par destinataire et l'ordre de priorité vivaient ici, et une
+ * copie presque identique vivait dans le contrôleur Spring. Les deux lisaient
+ * « les vingt alertes ouvertes les plus récentes » puis écartaient celles qui
+ * visaient un autre rôle. Or RLS ne restreint pas `alertes` par destinataire —
+ * un chirurgien voit bien une alerte adressée à l'instrumentiste — donc ces
+ * alertes-là consommaient des places dans ses vingt. Assez de recommandations
+ * `info`, que le manuel §6 produit maintenant automatiquement, suffisaient à
+ * faire sortir de la fenêtre une alerte `critique` encore ouverte : la
+ * superposition rouge du chirurgien s'effaçait sans que personne l'ait
+ * acquittée.
+ *
+ * La règle est donc descendue dans la base, où les deux back-ends la partagent.
+ * `alertes_ouvertes()` filtre par destinataire *avant* la limite et trie par
+ * sévérité décroissante, si bien qu'aucune accumulation ne peut plus chasser
+ * une critique.
  */
 export function useOpenAlerts() {
   const { client, role } = useAuth();
   const qc = useQueryClient();
 
+  // Le temps réel est-il réellement établi ? Tant qu'il ne l'est pas, on sonde.
+  const [live, setLive] = useState(false);
+
   const query = useQuery({
     queryKey: alertKeys.open,
     queryFn: async (): Promise<Alerte[]> => {
-      const rows = usingSpring()
-        ? await api.get<Alerte[]>('/api/alertes')
-        : await (async () => {
-            const { data, error } = await client!
-              .from('alertes')
-              .select('id, intervention_id, severite, message, created_at, acquittee_at, destinataire_role')
-              .is('acquittee_at', null)
-              .order('created_at', { ascending: false })
-              .limit(20);
-            if (error) throw new Error(error.message);
-            return (data ?? []) as Alerte[];
-          })();
-      // Le filtrage par destinataire reste ici pour les deux chemins : une alerte
-      // sans rôle visé concerne tout le bloc, sinon elle ne concerne que lui.
-      return rows.filter((a) => !a.destinataire_role || a.destinataire_role === role);
+      if (usingSpring()) return api.get<Alerte[]>('/api/alertes');
+      const { data, error } = await client!.rpc('alertes_ouvertes', { p_limit: 50 });
+      if (error) throw new Error(error.message);
+      return (data ?? []) as Alerte[];
     },
     enabled: !!client && !!role,
+    // Le repli qui rend la panne de diffusion supportable plutôt que muette.
+    refetchInterval: live ? false : POLL_MS,
   });
 
   /**
-   * Live subscription.
+   * Abonnement temps réel.
    *
-   * An alert that arrived only on the next poll would be useless: the point is
-   * that the surgeon learns within seconds, while the theatre can still act.
-   * Realtime respects the same RLS policies, so subscribing cannot widen what
-   * this user is allowed to see.
+   * Une alerte qui n'arriverait qu'au sondage suivant serait sans intérêt : tout
+   * le propos est que le chirurgien l'apprenne en quelques secondes, pendant que
+   * la salle peut encore agir. Le temps réel respecte les mêmes politiques RLS,
+   * donc s'abonner n'élargit rien de ce que cet utilisateur peut voir.
    */
   useEffect(() => {
     if (!role) return;
@@ -64,9 +79,11 @@ export function useOpenAlerts() {
     // Chemin Spring : STOMP sur le WebSocket du service. Même principe que
     // ci-dessous — le message est un signal, la requête relit sous RLS.
     if (usingSpring()) {
-      return subscribeToSpringAlerts(role, () => {
-        void qc.invalidateQueries({ queryKey: alertKeys.open });
-      });
+      return subscribeToSpringAlerts(
+        role,
+        () => void qc.invalidateQueries({ queryKey: alertKeys.open }),
+        setLive,
+      );
     }
 
     if (!client) return;
@@ -74,12 +91,12 @@ export function useOpenAlerts() {
     let cancelled = false;
 
     void (async () => {
-      // The socket is opened when the client is constructed, which happens
-      // before anyone signs in, so it carries the anonymous key. A channel
-      // subscribed on that socket is filtered by RLS as an anonymous caller
-      // and silently receives nothing — the subscription succeeds, no error is
-      // raised, and alerts simply never arrive. Handing it the current session
-      // first is what makes the subscription see what this user can see.
+      // Le socket est ouvert à la construction du client, donc avant toute
+      // connexion : il porte alors la clé anonyme. Un canal abonné sur ce
+      // socket est filtré par RLS comme un appelant anonyme et ne reçoit
+      // silencieusement rien — l'abonnement réussit, aucune erreur n'est levée,
+      // et les alertes n'arrivent jamais. Lui passer la session courante est ce
+      // qui fait voir à l'abonnement ce que cet utilisateur peut voir.
       const { data } = await client.auth.getSession();
       const token = data.session?.access_token;
       if (token) {
@@ -92,16 +109,26 @@ export function useOpenAlerts() {
         .on('postgres_changes', { event: '*', schema: 'public', table: 'alertes' }, () => {
           void qc.invalidateQueries({ queryKey: alertKeys.open });
         })
-        .subscribe();
+        // Le statut était ignoré : un canal qui n'arrivait jamais à `SUBSCRIBED`
+        // laissait l'écran silencieux sans que rien ne l'indique.
+        .subscribe((status) => {
+          const connected = status === 'SUBSCRIBED';
+          setLive(connected);
+          if (connected) {
+            // Rattraper ce qui est arrivé pendant que le canal était absent.
+            void qc.invalidateQueries({ queryKey: alertKeys.open });
+          }
+        });
     })();
 
     return () => {
       cancelled = true;
+      setLive(false);
       if (channel) void client.removeChannel(channel);
     };
   }, [client, role, qc]);
 
-  return query;
+  return { ...query, temsReelActif: live };
 }
 
 export function useAcquitterAlerte() {

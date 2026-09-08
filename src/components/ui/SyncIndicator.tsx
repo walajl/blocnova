@@ -1,6 +1,7 @@
 import { MaterialIcons } from '@expo/vector-icons';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 
+import { Row } from './Layout';
 import { useTranslation } from '@/i18n';
 import { color, radius, space } from '@/theme/tokens';
 
@@ -41,7 +42,7 @@ export function SyncIndicator({ status, pendingCount = 0 }: SyncIndicatorProps) 
         : t('syncPendingCount', { count: pendingCount });
 
   return (
-    <View
+    <Row
       accessibilityRole="text"
       accessibilityLabel={message}
       accessibilityLiveRegion="polite"
@@ -51,7 +52,7 @@ export function SyncIndicator({ status, pendingCount = 0 }: SyncIndicatorProps) 
       <Text variant="labelSm" numberOfLines={1} style={{ color: foreground }}>
         {message}
       </Text>
-    </View>
+    </Row>
   );
 }
 

@@ -1,7 +1,15 @@
 import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
-import { Button, Card, Grid, LanguageToggle, Screen, Text } from '@/components/ui';
+import {
+  Button,
+  Card,
+  Grid,
+  LanguageToggle,
+  Row,
+  Screen,
+  Text,
+} from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useTranslation } from '@/i18n';
 import { color, space } from '@/theme/tokens';
@@ -38,9 +46,9 @@ export default function SettingsScreen() {
         </Text>
         {/* The same control as the sign-in screen. Two different-looking
             language switches in one product is one too many. */}
-        <View style={styles.row}>
+        <Row style={styles.row}>
           <LanguageToggle />
-        </View>
+        </Row>
       </Card>
 
       <Card style={styles.card}>

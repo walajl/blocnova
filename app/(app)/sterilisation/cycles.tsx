@@ -3,7 +3,18 @@ import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Button, Card, Input, Screen, SkeletonList, SplitView, StatusChip, Text } from '@/components/ui';
+import {
+  Button,
+  Card,
+  Input,
+  Row,
+  Screen,
+  SkeletonList,
+  SplitView,
+  StatusChip,
+  Text,
+  useRowDirection,
+} from '@/components/ui';
 import {
   useAutoclaves,
   useBoites,
@@ -16,6 +27,7 @@ import { useTranslation } from '@/i18n';
 import { color, space, touchTarget } from '@/theme/tokens';
 
 export default function CyclesScreen() {
+  const rowDirection = useRowDirection();
   const { t } = useTranslation();
   const router = useRouter();
 
@@ -38,17 +50,35 @@ export default function CyclesScreen() {
   const running = useMemo(() => (cycles ?? []).filter((c) => c.statut === 'en_cours'), [cycles]);
   const past = useMemo(() => (cycles ?? []).filter((c) => c.statut !== 'en_cours'), [cycles]);
 
+  /**
+   * La durée saisie, ou une raison de refuser.
+   *
+   * `parseInt` s'arrêtait au premier caractère non numérique : « 13 min »
+   * devenait 13, « 1h30 » devenait 1, et un zéro ou une saisie illisible
+   * repartait en `null` — c'est-à-dire « non renseignée » — pendant que le
+   * bouton restait actif. L'agent croyait avoir programmé un temps de cycle et
+   * le cycle s'ouvrait sans. Pour un paramètre de stérilisation, une valeur
+   * fausse acceptée en silence est le pire des trois cas.
+   */
+  const duree = useMemo(() => {
+    const brut = dureeMin.trim();
+    if (brut === '') return { valeur: null as number | null, erreur: null as string | null };
+    if (!/^\d+$/.test(brut)) return { valeur: null, erreur: t('sterilCycleDurationInvalid') };
+    const n = Number(brut);
+    if (n <= 0 || n > 600) return { valeur: null, erreur: t('sterilCycleDurationRange') };
+    return { valeur: n, erreur: null };
+  }, [dureeMin, t]);
+
   async function start() {
     setError(null);
-    if (!autoclaveId || selected.size === 0) return;
+    if (!autoclaveId || selected.size === 0 || duree.erreur) return;
     try {
-      const parsed = Number.parseInt(dureeMin, 10);
       await demarrer.mutateAsync({
         autoclaveId,
         boiteIds: [...selected],
         // Vide vaut « non renseigné », pas zéro : la contrainte en base
         // refuse une durée nulle ou négative.
-        dureeMin: Number.isFinite(parsed) && parsed > 0 ? parsed : null,
+        dureeMin: duree.valeur,
       });
       setSelected(new Set());
       setDureeMin('');
@@ -66,7 +96,7 @@ export default function CyclesScreen() {
         <Text variant="labelSm" tone="onSurfaceVariant">
           {t('sterilAutoclave').toUpperCase()}
         </Text>
-        <View style={styles.chips}>
+        <Row style={styles.chips}>
           {(autoclaves ?? []).map((a) => (
             <Button
               key={a.id}
@@ -75,7 +105,7 @@ export default function CyclesScreen() {
               onPress={() => setAutoclaveId(a.id)}
             />
           ))}
-        </View>
+        </Row>
 
         <Input
           label={t('sterilCycleDuration')}
@@ -86,6 +116,7 @@ export default function CyclesScreen() {
           value={dureeMin}
           onChangeText={setDureeMin}
           editable={!demarrer.isPending}
+          error={duree.erreur}
         />
 
         <Text variant="labelSm" tone="onSurfaceVariant">
@@ -111,7 +142,7 @@ export default function CyclesScreen() {
                     return next;
                   })
                 }
-                style={styles.trayRow}
+                style={[styles.trayRow, rowDirection]}
               >
                 <MaterialIcons
                   name={on ? 'check-box' : 'check-box-outline-blank'}
@@ -139,7 +170,7 @@ export default function CyclesScreen() {
         label={t('sterilStartCycle')}
         block
         loading={demarrer.isPending}
-        disabled={!autoclaveId || selected.size === 0}
+        disabled={!autoclaveId || selected.size === 0 || !!duree.erreur}
         onPress={() => void start()}
       />
     </Card>
@@ -164,7 +195,7 @@ export default function CyclesScreen() {
 
   return (
     <Screen>
-      <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.back}>
+      <Pressable accessibilityRole="button" onPress={() => router.back()} style={[styles.back, rowDirection]}>
         <MaterialIcons name="arrow-back" size={20} color={color.onSurfaceVariant} />
         <Text variant="labelSm" tone="onSurfaceVariant">
           {t('actionBack').toUpperCase()}
@@ -189,6 +220,7 @@ export default function CyclesScreen() {
 
 /** A cycle awaiting its two releases. */
 function RunningCycle({ cycle }: { cycle: CycleAutoclave }) {
+  const rowDirection = useRowDirection();
   const { t } = useTranslation();
   const cloturer = useCloturerCycle();
   const [physico, setPhysico] = useState(false);
@@ -206,14 +238,15 @@ function RunningCycle({ cycle }: { cycle: CycleAutoclave }) {
 
   return (
     <Card accent="primary" style={styles.section}>
-      <View style={styles.rowBetween}>
+      <Row style={styles.rowBetween}>
         <Text variant="titleMd" tone="onSurface">
           {t('sterilCloseCycle')}
         </Text>
         <StatusChip label={t('sterilCycleRunning')} tone="info" glyph="↻" />
-      </View>
+      </Row>
       <Text variant="monoData" tone="onSurfaceVariant">
         {new Date(cycle.debut).toLocaleString('fr-FR')}
+        {cycle.duree_min ? ` · ${cycle.duree_min} min` : ''}
       </Text>
 
       <Text variant="bodyMd" tone="onSurfaceVariant">
@@ -244,35 +277,38 @@ function RunningCycle({ cycle }: { cycle: CycleAutoclave }) {
 }
 
 function PastCycle({ cycle }: { cycle: CycleAutoclave }) {
+  const rowDirection = useRowDirection();
   const { t } = useTranslation();
   const ok = cycle.statut === 'termine';
 
   return (
-    <Card style={styles.pastRow}>
+    <Card style={[styles.pastRow, rowDirection]}>
       <View style={styles.flex}>
         <Text variant="monoData" tone="onSurfaceVariant">
           {new Date(cycle.debut).toLocaleString('fr-FR')}
+          {cycle.duree_min ? ` · ${cycle.duree_min} min` : ''}
         </Text>
-        <View style={styles.chips}>
+        <Row style={styles.chips}>
           <StatusChip
             label={ok ? t('sterilCycleDone') : t('sterilCycleFailed')}
             tone={ok ? 'success' : 'danger'}
             glyph={ok ? '✓' : '✕'}
           />
-        </View>
+        </Row>
       </View>
     </Card>
   );
 }
 
 function Toggle({ label, value, onToggle }: { label: string; value: boolean; onToggle: () => void }) {
+  const rowDirection = useRowDirection();
   return (
     <Pressable
       accessibilityRole="switch"
       accessibilityState={{ checked: value }}
       accessibilityLabel={label}
       onPress={onToggle}
-      style={styles.toggle}
+      style={[styles.toggle, rowDirection]}
     >
       <MaterialIcons
         name={value ? 'check-circle' : 'radio-button-unchecked'}

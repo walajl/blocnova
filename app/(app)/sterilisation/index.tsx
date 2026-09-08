@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
-import { Button, Card, Grid, SkeletonList, Text } from '@/components/ui';
+import { Button, Card, Grid, Row, SkeletonList, Text } from '@/components/ui';
 import { BoiteStatusChip } from '@/features/sterilisation/components/BoiteStatusChip';
 import { useBoites } from '@/features/sterilisation/hooks/useSterilisation';
 import type { Boite } from '@/features/sterilisation/types';
@@ -51,7 +51,7 @@ export default function SterilisationListScreen() {
         <Text variant="headlineMd" tone="onSurface">
           {t('navSterilisation')}
         </Text>
-        <View style={styles.headerActions}>
+        <Row style={styles.headerActions}>
           <Button
             label={t('sterilCycles')}
             variant="secondary"
@@ -61,7 +61,7 @@ export default function SterilisationListScreen() {
             label={t('sterilNewTray')}
             onPress={() => router.push('/sterilisation/nouveau' as never)}
           />
-        </View>
+        </Row>
       </View>
 
       {isPending ? (
@@ -102,25 +102,25 @@ function BoiteCard({ boite, onPress }: { boite: Boite; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={styles.fill}>
       <Card style={styles.card}>
-        <View style={styles.cardHead}>
+        <Row style={styles.cardHead}>
           {/* Monospace: tray codes are read against a printed label, where a
               transposed digit is easy to miss in a proportional face. */}
           <Text variant="monoData" tone="onSurfaceVariant">
             {boite.code}
           </Text>
           <MaterialIcons name="chevron-right" size={20} color={color.onSurfaceVariant} />
-        </View>
+        </Row>
 
         <Text variant="titleMd" tone="onSurface" numberOfLines={2}>
           {boite.libelle}
         </Text>
 
-        <View style={styles.cardMeta}>
+        <Row style={styles.cardMeta}>
           <BoiteStatusChip boite={boite} />
           <Text variant="labelSm" tone="onSurfaceVariant">
             {t('sterilCycleCount')}: {boite.cycle_count}
           </Text>
-        </View>
+        </Row>
       </Card>
     </Pressable>
   );

@@ -1,3 +1,4 @@
+\set ON_ERROR_STOP on
 -- ============================================================================
 -- BlocNova — stage the demonstration
 --
@@ -68,6 +69,30 @@ update public.intervention_consommables
 
 -- 3. No alert on screen when the surgeon signs in; the demonstration raises one.
 update public.alertes set acquittee_at = now() where acquittee_at is null;
+
+-- 3b. One recommendation waiting for the instrumentiste, so §6 of the manual is
+--     visible rather than merely implemented.
+--
+--     The line above acknowledges every open alert, including the notification
+--     the recommendation trigger produced. Nothing would raise it again, because
+--     the trigger fires on a *change* to the recommendation and the column keeps
+--     its value across resets — so the inbox would open empty at every rehearsal
+--     and the feature would look absent. Clearing the column and setting it again
+--     is what makes the notification real rather than staged: it travels the same
+--     trigger the application uses.
+--     Les deux colonnes sont vidées ensemble, puis reposées ensemble. Les vider
+--     séparément produisait deux notifications au lieu d'une : effacer la liste
+--     d'instruments est déjà un changement de recommandation, et la position du
+--     patient — restée renseignée — suffisait à en justifier une.
+update public.interventions
+   set instruments_supplementaires = '{}',
+       position_patient = null
+ where id = 'cccccccc-0000-0000-0000-000000000003';
+
+update public.interventions
+   set instruments_supplementaires = array['Pince de Kocher longue', 'Écarteur de Farabeuf'],
+       position_patient = 'Décubitus latéral'
+ where id = 'cccccccc-0000-0000-0000-000000000003';
 
 -- 4. Sterile trays available to scan, and one deliberately not sterile so the
 --    refusal can be shown.

@@ -2,7 +2,15 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
-import { Button, Card, Grid, SkeletonList, StatusChip, Text } from '@/components/ui';
+import {
+  Button,
+  Card,
+  Grid,
+  Row,
+  SkeletonList,
+  StatusChip,
+  Text,
+} from '@/components/ui';
 import { InterventionStatusChip } from '@/features/interventions/components/InterventionStatusChip';
 import { useInterventionsDuJour } from '@/features/interventions/hooks/useInterventions';
 import type { Intervention } from '@/features/interventions/types';
@@ -69,7 +77,7 @@ function InterventionCard({
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={styles.fill}>
       <Card accent={intervention.urgence ? 'error' : null} style={styles.card}>
-        <View style={styles.cardHead}>
+        <Row style={styles.cardHead}>
           {/* Monospace so the scheduled time reads unambiguously at a glance. */}
           <Text variant="monoData" tone="onSurfaceVariant">
             {new Date(intervention.date_prevue).toLocaleTimeString('fr-FR', {
@@ -79,7 +87,7 @@ function InterventionCard({
             {intervention.salle ? `  ·  ${intervention.salle.code}` : ''}
           </Text>
           <MaterialIcons name="chevron-right" size={20} color={color.onSurfaceVariant} />
-        </View>
+        </Row>
 
         <Text variant="titleMd" tone="onSurface" numberOfLines={2}>
           {intervention.patient.nom.toUpperCase()} {intervention.patient.prenom}
@@ -88,7 +96,7 @@ function InterventionCard({
           {intervention.acte.libelle}
         </Text>
 
-        <View style={styles.cardMeta}>
+        <Row style={styles.cardMeta}>
           <InterventionStatusChip statut={intervention.statut} />
           {intervention.urgence ? (
             <StatusChip label={t('interUrgent')} tone="danger" glyph="!" />
@@ -102,7 +110,7 @@ function InterventionCard({
               glyph="!"
             />
           ) : null}
-        </View>
+        </Row>
 
         <Text variant="labelSm" tone="onSurfaceVariant">
           {intervention.patient.mrn}

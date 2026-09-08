@@ -2,11 +2,11 @@ import {
   ActivityIndicator,
   Pressable,
   StyleSheet,
-  View,
   type PressableProps,
   type ViewStyle,
 } from 'react-native';
 
+import { Row } from './Layout';
 import { color, radius, space, touchTarget } from '@/theme/tokens';
 
 import { Text } from './Text';
@@ -66,12 +66,12 @@ export function Button({
       ]}
       {...rest}
     >
-      <View style={styles.content}>
+      <Row style={styles.content}>
         {loading ? <ActivityIndicator color={foreground} size="small" /> : null}
         <Text variant="titleMd" numberOfLines={1} style={{ color: foreground }}>
           {label}
         </Text>
-      </View>
+      </Row>
     </Pressable>
   );
 }

@@ -2,7 +2,15 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Card, Grid, Screen, SkeletonList, StatusChip, Text } from '@/components/ui';
+import {
+  Card,
+  Grid,
+  Row,
+  Screen,
+  SkeletonList,
+  StatusChip,
+  Text,
+} from '@/components/ui';
 import {
   useExposedPatients,
   useFailedCycles,
@@ -65,7 +73,7 @@ export default function TracabiliteScreen() {
             <Text variant="bodyMd" tone="onSurfaceVariant">{t('stateEmpty')}</Text>
           ) : (
             (exposed ?? []).map((p, i) => (
-              <View key={`${p.intervention_id}-${p.boite_code}-${i}`} style={styles.patientRow}>
+              <Row key={`${p.intervention_id}-${p.boite_code}-${i}`} style={styles.patientRow}>
                 <MaterialIcons name="person" size={20} color={color.error} />
                 <View style={styles.flex}>
                   <Text variant="bodyLg" tone="onSurface" numberOfLines={1}>
@@ -78,7 +86,7 @@ export default function TracabiliteScreen() {
                     {new Date(p.date_intervention).toLocaleDateString('fr-FR')}
                   </Text>
                 </View>
-              </View>
+              </Row>
             ))
           )}
         </Card>
@@ -101,15 +109,15 @@ function CycleCard({
   return (
     <Pressable accessibilityRole="button" onPress={onSelect} style={styles.flex}>
       <Card accent={selected ? 'error' : null} style={styles.card}>
-        <View style={styles.headRow}>
+        <Row style={styles.headRow}>
           <Text variant="titleMd" tone="onSurface">{cycle.autoclave}</Text>
           <StatusChip label={t('recallFailed')} tone="danger" glyph="✕" />
-        </View>
+        </Row>
         <Text variant="monoData" tone="onSurfaceVariant">
           {new Date(cycle.debut).toLocaleString('fr-FR')}
         </Text>
 
-        <View style={styles.indicators}>
+        <Row style={styles.indicators}>
           <StatusChip
             label={`${t('recallPhysico')} ${cycle.physico ? '✓' : '✕'}`}
             tone={cycle.physico ? 'success' : 'danger'}
@@ -118,9 +126,9 @@ function CycleCard({
             label={`${t('recallBio')} ${cycle.biologique ? '✓' : '✕'}`}
             tone={cycle.biologique ? 'success' : 'danger'}
           />
-        </View>
+        </Row>
 
-        <View style={styles.counts}>
+        <Row style={styles.counts}>
           <View style={styles.flex}>
             <Text variant="labelSm" tone="onSurfaceVariant">{t('recallTrays').toUpperCase()}</Text>
             <Text variant="monoData" tone="onSurface" style={styles.big}>{cycle.boites}</Text>
@@ -131,7 +139,7 @@ function CycleCard({
               {cycle.cas_exposes}
             </Text>
           </View>
-        </View>
+        </Row>
 
         <Text variant="labelSm" tone="primary">
           {selected ? '▾' : '▸'} {t('recallShowPatients')}

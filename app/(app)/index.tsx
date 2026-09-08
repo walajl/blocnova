@@ -1,7 +1,16 @@
 import { Redirect, useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
-import { Button, Card, Grid, MiniBars, Screen, SkeletonList, Text } from '@/components/ui';
+import {
+  Button,
+  Card,
+  Grid,
+  MiniBars,
+  Row,
+  Screen,
+  SkeletonList,
+  Text,
+} from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useStatistiques, useTelemetry } from '@/features/dashboard/hooks/useDashboard';
 import { landingRouteForRole } from '@/features/navigation/routes';
@@ -100,34 +109,34 @@ export default function DashboardScreen() {
               {t('dashModel').toUpperCase()}
             </Text>
             {/* A hero figure, not a one-bar chart: it is a single number. */}
-            <View style={styles.heroRow}>
+            <Row style={styles.heroRow}>
               <Text variant="monoData" style={styles.hero}>
                 {stats.prediction_ecart_min ?? '—'}
               </Text>
               <Text variant="bodyLg" tone="onSurfaceVariant">{t('dashMinutes')}</Text>
-            </View>
+            </Row>
             <Text variant="bodyMd" tone="onSurface">{t('dashModelError')}</Text>
             <Text variant="labelSm" tone="onSurfaceVariant">
               {t('dashModelBasis', { n: stats.prediction_n ?? 0 })}
             </Text>
-            <View style={styles.statRow}>
+            <Row style={styles.statRow}>
               <Stat
                 label={t('dashMedianDuration')}
                 value={`${stats.duree_mediane_min ?? '—'} ${t('dashMinutes')}`}
               />
               <Stat label={t('dashOccupancy')} value={`${stats.taux_occupation ?? '—'} %`} />
-            </View>
+            </Row>
           </Card>
         </Grid>
       ) : null}
 
-      <View style={styles.actions}>
+      <Row style={styles.actions}>
         <Button
           label={t('recallTitle')}
           variant="secondary"
           onPress={() => router.push('/tracabilite' as never)}
         />
-      </View>
+      </Row>
     </Screen>
   );
 }

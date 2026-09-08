@@ -3,7 +3,7 @@ import { Redirect, Slot, usePathname, useRouter } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Text } from '@/components/ui';
+import { Row, Text, useRowDirection } from '@/components/ui';
 import { AlertOverlay } from '@/features/alerts/components/AlertOverlay';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { navItemsForRole, type NavItem } from '@/features/navigation/routes';
@@ -12,6 +12,7 @@ import { color, space, touchTarget } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 export default function AppLayout() {
+  const rowDirection = useRowDirection();
   const { session, initialising, role } = useAuth();
   const { isDesktop } = useTheme();
 
@@ -25,12 +26,12 @@ export default function AppLayout() {
   // tabs, reachable one-handed by staff carrying something in the other.
   return isDesktop ? (
     <SafeAreaView style={styles.safe}>
-      <View style={styles.desktopShell}>
+      <Row style={styles.desktopShell}>
         <Sidebar items={items} />
         <View style={styles.content}>
           <Slot />
         </View>
-      </View>
+      </Row>
       {/* Rendered last so it sits above every screen, and outside the router
           so navigating cannot dismiss an unacknowledged alert. */}
       <AlertOverlay />
@@ -55,17 +56,18 @@ function useNavState() {
 }
 
 function Sidebar({ items }: { items: NavItem[] }) {
+  const rowDirection = useRowDirection();
   const { t, isActive, go } = useNavState();
   const { profile } = useAuth();
 
   return (
     <View style={styles.sidebar}>
-      <View style={styles.sidebarBrand}>
+      <Row style={styles.sidebarBrand}>
         <MaterialIcons name="local-hospital" size={24} color={color.primary} />
         <Text variant="titleMd" tone="primary">
           BlocNova
         </Text>
-      </View>
+      </Row>
 
       <ScrollView contentContainerStyle={styles.sidebarNav}>
         {items.map((item) => {
@@ -76,7 +78,7 @@ function Sidebar({ items }: { items: NavItem[] }) {
               accessibilityRole="link"
               accessibilityState={{ selected: active }}
               onPress={() => go(item.href)}
-              style={[styles.sidebarItem, active && styles.sidebarItemActive]}
+              style={[styles.sidebarItem, active && styles.sidebarItemActive, rowDirection]}
             >
               <MaterialIcons
                 name={item.icon}
@@ -110,10 +112,11 @@ function Sidebar({ items }: { items: NavItem[] }) {
 }
 
 function BottomTabs({ items }: { items: NavItem[] }) {
+  const rowDirection = useRowDirection();
   const { t, isActive, go } = useNavState();
 
   return (
-    <View style={styles.tabBar}>
+    <Row style={styles.tabBar}>
       {items.map((item) => {
         const active = isActive(item.href);
         return (
@@ -139,7 +142,7 @@ function BottomTabs({ items }: { items: NavItem[] }) {
           </Pressable>
         );
       })}
-    </View>
+    </Row>
   );
 }
 

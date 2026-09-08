@@ -5,7 +5,7 @@ import * as Sharing from 'expo-sharing';
 import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
-import { Button, Card, Screen, SkeletonList, Text } from '@/components/ui';
+import { Button, Card, Row, Screen, SkeletonList, Text, useRowDirection } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
 import {
   useCompteRenduData,
@@ -17,6 +17,7 @@ import { useTranslation } from '@/i18n';
 import { color, space } from '@/theme/tokens';
 
 export default function CompteRenduScreen() {
+  const rowDirection = useRowDirection();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useTranslation();
   const router = useRouter();
@@ -86,7 +87,7 @@ export default function CompteRenduScreen() {
 
   return (
     <Screen>
-      <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.back}>
+      <Pressable accessibilityRole="button" onPress={() => router.back()} style={[styles.back, rowDirection]}>
         <MaterialIcons name="arrow-back" size={20} color={color.onSurfaceVariant} />
         <Text variant="labelSm" tone="onSurfaceVariant">{t('actionBack').toUpperCase()}</Text>
       </Pressable>
@@ -96,17 +97,17 @@ export default function CompteRenduScreen() {
 
       <Card style={styles.gap}>
         <Text variant="labelSm" tone="onSurfaceVariant">{t('reportPreview').toUpperCase()}</Text>
-        <Row label="Patient" value={`${data.patient.nom.toUpperCase()} ${data.patient.prenom}`} />
-        <Row label="Dossier" value={data.patient.mrn} mono />
-        <Row label="Acte" value={`${data.acte.libelle} (${data.acte.code})`} />
-        <Row
+        <Ligne label="Patient" value={`${data.patient.nom.toUpperCase()} ${data.patient.prenom}`} />
+        <Ligne label="Dossier" value={data.patient.mrn} mono />
+        <Ligne label="Acte" value={`${data.acte.libelle} (${data.acte.code})`} />
+        <Ligne
           label="Durée"
           value={data.intervention.duree_min ? `${data.intervention.duree_min} min` : '—'}
           mono
         />
-        <Row label={t('preopTrays')} value={String(data.plateaux.length)} mono />
-        <Row label={t('preopConsumables')} value={String(data.consommables.length)} mono />
-        <Row label="Incidents" value={String(data.alertes.length)} mono />
+        <Ligne label={t('preopTrays')} value={String(data.plateaux.length)} mono />
+        <Ligne label={t('preopConsumables')} value={String(data.consommables.length)} mono />
+        <Ligne label="Incidents" value={String(data.alertes.length)} mono />
       </Card>
 
       {error ? (
@@ -117,12 +118,12 @@ export default function CompteRenduScreen() {
 
       {isSigned ? (
         <Card style={styles.okCard}>
-          <View style={styles.row}>
+          <Row style={styles.row}>
             <MaterialIcons name="verified" size={18} color={color.onPrimaryFixed} />
             <Text variant="bodyMd" style={{ color: color.onPrimaryFixed }}>
               {t('reportSigned')}
             </Text>
-          </View>
+          </Row>
         </Card>
       ) : (
         <Button
@@ -144,9 +145,10 @@ export default function CompteRenduScreen() {
   );
 }
 
-function Row({ label, value, mono = false }: { label: string; value: string; mono?: boolean }) {
+function Ligne({ label, value, mono = false }: { label: string; value: string; mono?: boolean }) {
+  const rowDirection = useRowDirection();
   return (
-    <View style={styles.row}>
+    <Row style={styles.row}>
       <Text variant="bodyMd" tone="onSurfaceVariant" style={styles.rowLabel}>
         {label}
       </Text>
@@ -158,7 +160,7 @@ function Row({ label, value, mono = false }: { label: string; value: string; mon
       >
         {value}
       </Text>
-    </View>
+    </Row>
   );
 }
 

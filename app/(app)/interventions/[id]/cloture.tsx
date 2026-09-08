@@ -7,11 +7,13 @@ import {
   Button,
   Card,
   PatientIdBar,
+  Row,
   Screen,
   SkeletonList,
   SplitView,
   StatusChip,
   Text,
+  useRowDirection,
 } from '@/components/ui';
 import {
   useCloseIntervention,
@@ -26,6 +28,7 @@ import { useTranslation } from '@/i18n';
 import { color, radius, space, touchTarget } from '@/theme/tokens';
 
 export default function ClotureScreen() {
+  const rowDirection = useRowDirection();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useTranslation();
   const router = useRouter();
@@ -120,7 +123,7 @@ export default function ClotureScreen() {
         const agrees = used === loggedTotal;
 
         return (
-          <View key={line.id} style={styles.countRow}>
+          <Row key={line.id} style={styles.countRow}>
             <View style={styles.flex}>
               <Text variant="bodyLg" tone="onSurface" numberOfLines={1}>
                 {line.consommable.libelle}
@@ -145,7 +148,7 @@ export default function ClotureScreen() {
                 }))
               }
             />
-          </View>
+          </Row>
         );
       })}
       <Button
@@ -167,7 +170,7 @@ export default function ClotureScreen() {
         <Text variant="bodyMd" tone="onSurfaceVariant">{t('closureAdvisory')}</Text>
 
         {(assessment ?? []).map((a) => (
-          <View key={a.consommable_id} style={styles.assessRow}>
+          <Row key={a.consommable_id} style={styles.assessRow}>
             <View style={styles.flex}>
               <Text variant="bodyLg" tone="onSurface" numberOfLines={1}>{a.libelle}</Text>
               {a.mediane !== null ? (
@@ -187,30 +190,30 @@ export default function ClotureScreen() {
             ) : a.mediane !== null ? (
               <StatusChip label="OK" tone="success" glyph="✓" />
             ) : null}
-          </View>
+          </Row>
         ))}
       </Card>
 
       {error ? (
         <Card style={styles.errCard}>
-          <View style={styles.row}>
+          <Row style={styles.row}>
             <MaterialIcons name="error-outline" size={18} color={color.onErrorContainer} />
             <Text variant="bodyMd" style={[styles.flex, { color: color.onErrorContainer }]}>
               {error}
             </Text>
-          </View>
+          </Row>
         </Card>
       ) : null}
 
       {closed ? (
         <>
           <Card style={styles.okCard}>
-            <View style={styles.row}>
+            <Row style={styles.row}>
               <MaterialIcons name="check-circle" size={18} color={color.onPrimaryFixed} />
               <Text variant="bodyMd" style={[styles.flex, { color: color.onPrimaryFixed }]}>
                 {t('interStatusTerminee')}
               </Text>
-            </View>
+            </Row>
           </Card>
           {/* The report can only be assembled once the counts are reconciled,
               so it is offered here rather than earlier. */}
@@ -236,7 +239,7 @@ export default function ClotureScreen() {
 
   return (
     <Screen>
-      <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.back}>
+      <Pressable accessibilityRole="button" onPress={() => router.back()} style={[styles.back, rowDirection]}>
         <MaterialIcons name="arrow-back" size={20} color={color.onSurfaceVariant} />
         <Text variant="labelSm" tone="onSurfaceVariant">{t('actionBack').toUpperCase()}</Text>
       </Pressable>

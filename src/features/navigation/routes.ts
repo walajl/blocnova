@@ -16,6 +16,7 @@ const INTERVENTIONS: NavItem = { href: '/interventions', labelKey: 'navIntervent
 const STERILISATION: NavItem = { href: '/sterilisation', labelKey: 'navSterilisation', icon: 'sanitizer' };
 const SUPERVISION: NavItem = { href: '/supervision', labelKey: 'navSupervision', icon: 'grid-view' };
 const TRACABILITE: NavItem = { href: '/tracabilite', labelKey: 'recallTitle', icon: 'fact-check' };
+const ALERTES: NavItem = { href: '/alertes', labelKey: 'navAlertes', icon: 'notifications' };
 const SETTINGS: NavItem = { href: '/settings', labelKey: 'navSettings', icon: 'settings' };
 
 /**
@@ -29,14 +30,14 @@ const SETTINGS: NavItem = { href: '/settings', labelKey: 'navSettings', icon: 's
  * confidentiality bug.
  */
 const NAV_BY_ROLE: Record<AppRole, NavItem[]> = {
-  chef_service: [DASHBOARD, SUPERVISION, INTERVENTIONS, STERILISATION, TRACABILITE, SETTINGS],
-  surveillant: [DASHBOARD, SUPERVISION, INTERVENTIONS, STERILISATION, TRACABILITE, SETTINGS],
-  chirurgien: [AGENDA, INTERVENTIONS, SETTINGS],
-  instrumentiste: [INTERVENTIONS, STERILISATION, SETTINGS],
-  panseur: [INTERVENTIONS, SETTINGS],
+  chef_service: [DASHBOARD, SUPERVISION, INTERVENTIONS, STERILISATION, TRACABILITE, ALERTES, SETTINGS],
+  surveillant: [DASHBOARD, SUPERVISION, INTERVENTIONS, STERILISATION, TRACABILITE, ALERTES, SETTINGS],
+  chirurgien: [AGENDA, INTERVENTIONS, ALERTES, SETTINGS],
+  instrumentiste: [INTERVENTIONS, STERILISATION, ALERTES, SETTINGS],
+  panseur: [INTERVENTIONS, ALERTES, SETTINGS],
   // Deliberately no clinical routes: this role has no business in the
   // operative record, and the database enforces the same boundary.
-  agent_sterilisation: [STERILISATION, SETTINGS],
+  agent_sterilisation: [STERILISATION, ALERTES, SETTINGS],
 };
 
 export function navItemsForRole(role: AppRole | null): NavItem[] {

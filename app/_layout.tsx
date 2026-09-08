@@ -10,36 +10,31 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AuthProvider } from '@/features/auth/AuthProvider';
-import { I18nProvider, useTranslation } from '@/i18n';
+import { I18nProvider } from '@/i18n';
 import { createQueryClient, queryPersister } from '@/lib/query-client';
 import { color } from '@/theme/tokens';
 
 void SplashScreen.preventAutoHideAsync();
 
 /**
- * Sens de lecture, posé une seule fois pour toute l'application.
+ * Le sens de lecture n'est pas posé ici, et c'est un choix corrigé.
  *
- * `Text` et `Input` alignaient déjà leur texte, mais aucune rangée ne
- * s'inversait : en arabe, chaque icône restait à gauche de la phrase qu'elle
- * introduit, à l'autre bout de sa ligne. Seize écrans étaient concernés.
+ * Il a existé à cet endroit un conteneur unique portant `direction: 'rtl'`,
+ * censé inverser `flexDirection: 'row'` pour toute l'application d'un seul
+ * geste. Le raccourci était séduisant et il était faux : ce style est annoté
+ * `@platform ios` dans React Native, et `LayoutShadowNode` côté Android n'expose
+ * aucune propriété `direction` — seulement `flexDirection` et `layoutDirection`,
+ * qui ne font pas ce travail. Le correctif fonctionnait donc dans le navigateur
+ * et sur iPhone, et n'avait aucun effet dans l'APK, c'est-à-dire précisément là
+ * où le personnel du bloc travaille. Le typage TypeScript ne porte pas
+ * l'annotation de plateforme, donc rien ne l'a signalé.
  *
- * `direction` est une propriété de mise en page de Yoga, pas une astuce web :
- * la poser sur un conteneur inverse `flexDirection: 'row'` pour tout ce qu'il
- * contient, sur le web comme dans l'APK. Corriger écran par écran aurait demandé
- * seize retouches dispersées, dont chacune pouvait être oubliée — et la
- * prochaine rangée écrite l'aurait été.
+ * L'inversion est désormais explicite, dans le composant `Row` de
+ * `src/components/ui/Layout.tsx`. Voir le commentaire qui l'accompagne.
  */
-function DirectionGate({ children }: { children: React.ReactNode }) {
-  const { isRTL } = useTranslation();
-  return (
-    <View style={{ direction: isRTL ? 'rtl' : 'ltr', flex: 1 }}>{children}</View>
-  );
-}
-
 export default function RootLayout() {
   /**
    * Fonts are bundled rather than fetched from the Google CDN. The hospital
@@ -80,14 +75,12 @@ export default function RootLayout() {
           persistOptions={{ persister: queryPersister, maxAge: 24 * 60 * 60 * 1000 }}
         >
           <AuthProvider>
-            <DirectionGate>
-              <Stack
-                screenOptions={{
-                  headerShown: false,
-                  contentStyle: { backgroundColor: color.background },
-                }}
-              />
-            </DirectionGate>
+            <Stack
+              screenOptions={{
+                headerShown: false,
+                contentStyle: { backgroundColor: color.background },
+              }}
+            />
           </AuthProvider>
         </PersistQueryClientProvider>
       </I18nProvider>

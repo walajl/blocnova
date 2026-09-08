@@ -46,15 +46,30 @@ public class DashboardController {
     return rls.asUser(user, j -> j.queryForMap("select * from public.statistiques_bloc(?)", jours));
   }
 
+  /**
+   * Les alertes ouvertes qui concernent l'appelant.
+   *
+   * <p>La requete vivait ici, et une copie presque identique vivait dans le
+   * client TypeScript : toutes deux lisaient les vingt alertes ouvertes les plus
+   * recentes puis filtraient par role dans l'application. Or RLS ne restreint
+   * pas {@code alertes} par destinataire — un chirurgien voit bien une alerte
+   * adressee a l'instrumentiste — donc ces alertes-la occupaient une place dans
+   * ses vingt. Assez de recommandations {@code info} suffisaient a faire sortir
+   * de la fenetre une alerte {@code critique} encore ouverte, et la
+   * superposition rouge du chirurgien disparaissait sans acquittement.
+   *
+   * <p>La regle est donc passee dans la base, ou les deux chemins la partagent :
+   * {@code alertes_ouvertes()} filtre par destinataire et trie par severite
+   * decroissante avant la date, si bien qu'aucune accumulation ne peut chasser
+   * une critique. La fonction est {@code security invoker} : RLS s'applique
+   * toujours avec l'identite posee par {@link RlsTemplate}.
+   */
   @GetMapping("/alertes")
   public List<Map<String, Object>> alertes(@AuthenticationPrincipal CurrentUser user) {
     return rls.asUser(user, j -> j.queryForList("""
         select id::text, intervention_id::text, severite::text, message,
                created_at, acquittee_at, destinataire_role::text
-          from public.alertes
-         where acquittee_at is null
-         order by created_at desc
-         limit 20
+          from public.alertes_ouvertes(50)
         """));
   }
 

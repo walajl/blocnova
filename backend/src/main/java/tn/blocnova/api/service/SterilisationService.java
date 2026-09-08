@@ -98,7 +98,9 @@ public class SterilisationService {
     return rls.asUser(user, j -> j.queryForList("""
         select c.id::text, c.autoclave_id::text, c.debut, c.fin, c.statut::text,
                c.temperature_c, c.pression_bar,
-               c.validation_physico_chimique, c.test_biologique
+               c.validation_physico_chimique, c.test_biologique,
+               -- La duree etait ecrite au lancement et relue nulle part.
+               c.duree_min
           from public.cycles_autoclave c
          order by c.debut desc
          limit 50

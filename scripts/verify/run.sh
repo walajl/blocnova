@@ -33,7 +33,7 @@ echo "==> schema assertions"
 # The domain suites ran only against the live project until an audit noticed
 # this script stopped at the schema assertions. Each opens its own transaction
 # and rolls back, so order does not matter and the database is left as seeded.
-for suite in sterilisation preop intraop recall bypass; do
+for suite in sterilisation preop intraop recall alertes bypass; do
   echo "==> $suite"
   "${PSQL[@]}" -d "$DB" -f "scripts/verify/$suite.sql"
 done

@@ -7,6 +7,7 @@ import {
   Card,
   Input,
   PatientIdBar,
+  Row,
   SkeletonList,
   StatusChip,
   SyncIndicator,
@@ -52,13 +53,13 @@ export default function DesignSystemScreen() {
         </Section>
 
         <Section title="États">
-          <View style={styles.row}>
+          <Row style={styles.row}>
             <StatusChip label="Stérile" tone="success" glyph="✓" />
             <StatusChip label="Expire bientôt" tone="warning" glyph="!" />
             <StatusChip label="Contaminé" tone="danger" glyph="✕" />
             <StatusChip label="En cours" tone="info" />
             <StatusChip label="Libre" tone="neutral" />
-          </View>
+          </Row>
         </Section>
 
         <Section title="Saisie">
@@ -102,7 +103,7 @@ export default function DesignSystemScreen() {
         </Section>
 
         <Section title={t('settingsLanguage')}>
-          <View style={styles.row}>
+          <Row style={styles.row}>
             {(Object.keys(localeLabels) as Locale[]).map((code) => (
               <Button
                 key={code}
@@ -111,7 +112,7 @@ export default function DesignSystemScreen() {
                 onPress={() => setLocale(code)}
               />
             ))}
-          </View>
+          </Row>
         </Section>
       </ScrollView>
     </SafeAreaView>

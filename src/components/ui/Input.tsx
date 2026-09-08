@@ -8,6 +8,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
+import { Row } from './Layout';
 import { useTranslation } from '@/i18n';
 import { color, radius, space, touchTarget, type as typeRamp } from '@/theme/tokens';
 
@@ -49,7 +50,7 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
         {label}
       </Text>
 
-      <View
+      <Row
         style={[
           styles.field,
           focused && styles.fieldFocused,
@@ -84,15 +85,15 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
           ]}
           {...rest}
         />
-      </View>
+      </Row>
 
       {invalid ? (
-        <View style={styles.errorRow}>
+        <Row style={styles.errorRow}>
           <MaterialIcons name="error-outline" size={16} color={color.error} />
           <Text variant="labelSm" tone="error" style={styles.errorText}>
             {error}
           </Text>
-        </View>
+        </Row>
       ) : null}
     </View>
   );

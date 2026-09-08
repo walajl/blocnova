@@ -3,7 +3,17 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Button, Card, Grid, PatientIdBar, Screen, SkeletonList, Text } from '@/components/ui';
+import {
+  Button,
+  Card,
+  Grid,
+  PatientIdBar,
+  Row,
+  Screen,
+  SkeletonList,
+  Text,
+  useRowDirection,
+} from '@/components/ui';
 import {
   useConsommations,
   useEnregistrerConsommation,
@@ -22,6 +32,7 @@ import { color, radius, space } from '@/theme/tokens';
  * and replayed if the WiFi has dropped inside the block.
  */
 export default function PerOpScreen() {
+  const rowDirection = useRowDirection();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useTranslation();
   const router = useRouter();
@@ -71,7 +82,7 @@ export default function PerOpScreen() {
 
   return (
     <Screen>
-      <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.back}>
+      <Pressable accessibilityRole="button" onPress={() => router.back()} style={[styles.back, rowDirection]}>
         <MaterialIcons name="arrow-back" size={20} color={color.onSurfaceVariant} />
         <Text variant="labelSm" tone="onSurfaceVariant">{t('actionBack').toUpperCase()}</Text>
       </Pressable>
@@ -84,7 +95,7 @@ export default function PerOpScreen() {
         allergies={intervention.patient.allergies}
       />
 
-      <View style={styles.headerRow}>
+      <Row style={styles.headerRow}>
         <Text variant="headlineMd" tone="onSurface" style={styles.flex}>
           {t('perOpTitle')}
         </Text>
@@ -93,7 +104,7 @@ export default function PerOpScreen() {
           variant="secondary"
           onPress={() => router.push(`/interventions/${id}/cloture` as never)}
         />
-      </View>
+      </Row>
       <Text variant="bodyMd" tone="onSurfaceVariant">{t('perOpTap')}</Text>
 
       <Grid minColumnWidth={280}>
@@ -105,7 +116,7 @@ export default function PerOpScreen() {
                 {line.consommable.libelle}
               </Text>
 
-              <View style={styles.totalRow}>
+              <Row style={styles.totalRow}>
                 <Text variant="labelSm" tone="onSurfaceVariant">
                   {t('perOpTotal').toUpperCase()}
                 </Text>
@@ -117,7 +128,7 @@ export default function PerOpScreen() {
                 <Text variant="labelSm" tone="onSurfaceVariant">
                   / {line.quantite_initiale}
                 </Text>
-              </View>
+              </Row>
 
               {/* The whole card is the target, not a small button: gloved hands,
                   one-handed, under time pressure. */}
@@ -133,7 +144,7 @@ export default function PerOpScreen() {
               <Pressable
                 accessibilityRole="button"
                 onPress={() => add(line.consommable_id, -1)}
-                style={styles.undo}
+                style={[styles.undo, rowDirection]}
               >
                 <MaterialIcons name="undo" size={16} color={color.onSurfaceVariant} />
                 <Text variant="labelSm" tone="onSurfaceVariant">{t('perOpUndo')}</Text>
@@ -149,7 +160,7 @@ export default function PerOpScreen() {
           {(events ?? []).slice(0, 8).map((e) => {
             const line = (declared ?? []).find((d) => d.consommable_id === e.consommable_id);
             return (
-              <View key={e.id} style={styles.eventRow}>
+              <Row key={e.id} style={styles.eventRow}>
                 <Text variant="monoData" tone={e.quantite > 0 ? 'primary' : 'error'}>
                   {e.quantite > 0 ? `+${e.quantite}` : e.quantite}
                 </Text>
@@ -162,7 +173,7 @@ export default function PerOpScreen() {
                     minute: '2-digit',
                   })}
                 </Text>
-              </View>
+              </Row>
             );
           })}
         </Card>

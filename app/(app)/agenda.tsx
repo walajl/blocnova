@@ -1,7 +1,15 @@
 import { useRouter } from 'expo-router';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
-import { Button, Card, Grid, SkeletonList, StatusChip, Text } from '@/components/ui';
+import {
+  Button,
+  Card,
+  Grid,
+  Row,
+  SkeletonList,
+  StatusChip,
+  Text,
+} from '@/components/ui';
 import { InterventionStatusChip } from '@/features/interventions/components/InterventionStatusChip';
 import { useInterventionsDuJour } from '@/features/interventions/hooks/useInterventions';
 import { formatPatientAge, type Intervention } from '@/features/interventions/types';
@@ -93,7 +101,7 @@ function AgendaCard({
 
   return (
     <Card accent={intervention.urgence ? 'error' : null} style={styles.card}>
-      <View style={styles.headRow}>
+      <Row style={styles.headRow}>
         <Text variant="monoData" tone="onSurfaceVariant">
           {new Date(intervention.date_prevue).toLocaleTimeString('fr-FR', {
             hour: '2-digit',
@@ -102,7 +110,7 @@ function AgendaCard({
           {intervention.salle ? `  ·  ${intervention.salle.code}` : ''}
         </Text>
         <InterventionStatusChip statut={intervention.statut} />
-      </View>
+      </Row>
 
       <Text variant="titleMd" tone="onSurface" numberOfLines={1}>
         {intervention.patient.nom.toUpperCase()} {intervention.patient.prenom}
@@ -111,16 +119,16 @@ function AgendaCard({
         {intervention.acte.libelle}
       </Text>
 
-      <View style={styles.metaRow}>
+      <Row style={styles.metaRow}>
         {intervention.urgence ? (
           <StatusChip label={t('interUrgent')} tone="danger" glyph="!" />
         ) : null}
         {intervention.patient.allergies.length > 0 ? (
           <StatusChip label={intervention.patient.allergies.join(' · ')} tone="warning" glyph="!" />
         ) : null}
-      </View>
+      </Row>
 
-      <View style={styles.durations}>
+      <Row style={styles.durations}>
         <View style={styles.flex}>
           <Text variant="labelSm" tone="onSurfaceVariant">
             {t('agendaPredicted').toUpperCase()}
@@ -143,7 +151,7 @@ function AgendaCard({
             {intervention.acte.duree_estimee_min ?? '—'} min
           </Text>
         </View>
-      </View>
+      </Row>
 
       {prediction ? (
         // Why this number: the multipliers that produced it. A prediction a

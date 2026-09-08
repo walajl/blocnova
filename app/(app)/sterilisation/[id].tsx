@@ -3,7 +3,16 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Button, Card, Screen, SkeletonList, SplitView, Text } from '@/components/ui';
+import {
+  Button,
+  Card,
+  Row,
+  Screen,
+  SkeletonList,
+  SplitView,
+  Text,
+  useRowDirection,
+} from '@/components/ui';
 import { BoiteStatusChip } from '@/features/sterilisation/components/BoiteStatusChip';
 import {
   useBoite,
@@ -18,6 +27,7 @@ import { color, radius, space, touchTarget } from '@/theme/tokens';
 type Observed = Record<string, number>;
 
 export default function BoiteDetailScreen() {
+  const rowDirection = useRowDirection();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useTranslation();
   const router = useRouter();
@@ -111,21 +121,21 @@ export default function BoiteDetailScreen() {
         </Text>
         <BoiteStatusChip boite={boite} />
 
-        <View style={styles.facts}>
+        <Row style={styles.facts}>
           <Fact label={t('sterilCycleCount')} value={String(boite.cycle_count)} />
           <Fact label={t('sterilSterilisedOn')} value={formatDate(boite.date_sterilisation)} />
           <Fact label={t('sterilExpiresOn')} value={formatDate(boite.date_expiration)} />
-        </View>
+        </Row>
       </Card>
 
       {error ? (
         <Card style={styles.errorCard}>
-          <View style={styles.errorRow}>
+          <Row style={styles.errorRow}>
             <MaterialIcons name="error-outline" size={18} color={color.onErrorContainer} />
             <Text variant="bodyMd" style={styles.errorText}>
               {error}
             </Text>
-          </View>
+          </Row>
         </Card>
       ) : null}
 
@@ -167,13 +177,13 @@ export default function BoiteDetailScreen() {
         const short = value !== undefined && value < line.quantite_attendue;
 
         return (
-          <Card key={line.instrument_id} style={[styles.line, short && styles.lineShort]}>
+          <Card key={line.instrument_id} style={[styles.line, short && styles.lineShort, rowDirection]}>
             <Pressable
               accessibilityRole="checkbox"
               accessibilityState={{ checked: confirmed }}
               accessibilityLabel={line.instrument.libelle}
               onPress={() => toggle(line)}
-              style={styles.checkArea}
+              style={[styles.checkArea, rowDirection]}
             >
               <MaterialIcons
                 name={confirmed ? 'check-box' : 'check-box-outline-blank'}
@@ -191,13 +201,13 @@ export default function BoiteDetailScreen() {
             </Pressable>
 
             {value !== undefined ? (
-              <View style={styles.stepper}>
+              <Row style={styles.stepper}>
                 <Stepper icon="remove" onPress={() => adjust(line, -1)} />
                 <Text variant="monoData" tone={short ? 'error' : 'onSurface'} style={styles.count}>
                   {value}
                 </Text>
                 <Stepper icon="add" onPress={() => adjust(line, 1)} />
-              </View>
+              </Row>
             ) : null}
           </Card>
         );
@@ -207,7 +217,7 @@ export default function BoiteDetailScreen() {
 
   return (
     <Screen>
-      <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.back}>
+      <Pressable accessibilityRole="button" onPress={() => router.back()} style={[styles.back, rowDirection]}>
         <MaterialIcons name="arrow-back" size={20} color={color.onSurfaceVariant} />
         <Text variant="labelSm" tone="onSurfaceVariant">
           {t('actionBack').toUpperCase()}

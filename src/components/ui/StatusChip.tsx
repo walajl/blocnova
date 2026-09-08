@@ -1,5 +1,6 @@
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 
+import { Row } from './Layout';
 import { color, radius, space } from '@/theme/tokens';
 
 import { Text } from './Text';
@@ -35,7 +36,7 @@ export function StatusChip({ label, tone = 'neutral', glyph }: StatusChipProps) 
   const { background, foreground } = toneStyles[tone];
 
   return (
-    <View style={[styles.chip, { backgroundColor: background }]}>
+    <Row style={[styles.chip, { backgroundColor: background }]}>
       {glyph ? (
         <Text variant="labelSm" style={{ color: foreground }}>
           {glyph}
@@ -44,7 +45,7 @@ export function StatusChip({ label, tone = 'neutral', glyph }: StatusChipProps) 
       <Text variant="labelSm" numberOfLines={1} style={{ color: foreground }}>
         {label.toUpperCase()}
       </Text>
-    </View>
+    </Row>
   );
 }
 

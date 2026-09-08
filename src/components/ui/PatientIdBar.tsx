@@ -1,6 +1,7 @@
 import { MaterialIcons } from '@expo/vector-icons';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 
+import { Row } from './Layout';
 import { color, radius, space } from '@/theme/tokens';
 
 import { Text } from './Text';
@@ -27,17 +28,17 @@ export function PatientIdBar({ nom, prenom, mrn, allergies = [] }: PatientIdBarP
   const hasAllergies = allergies.length > 0;
 
   return (
-    <View style={styles.bar}>
-      <View style={styles.identity}>
+    <Row style={styles.bar}>
+      <Row style={styles.identity}>
         <Text variant="titleMd" tone="inverseOnSurface" numberOfLines={1}>
           {nom.toUpperCase()} {prenom}
         </Text>
         <Text variant="monoData" tone="inverseOnSurface" style={styles.mrn}>
           {mrn}
         </Text>
-      </View>
+      </Row>
 
-      <View style={styles.allergies}>
+      <Row style={styles.allergies}>
         <MaterialIcons
           name={hasAllergies ? 'warning' : 'check-circle'}
           size={16}
@@ -50,8 +51,8 @@ export function PatientIdBar({ nom, prenom, mrn, allergies = [] }: PatientIdBarP
         >
           {hasAllergies ? allergies.join(' · ').toUpperCase() : 'AUCUNE ALLERGIE CONNUE'}
         </Text>
-      </View>
-    </View>
+      </Row>
+    </Row>
   );
 }
 

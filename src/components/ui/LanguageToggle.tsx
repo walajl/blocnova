@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 
+import { Row } from './Layout';
 import { localeLabels, useTranslation, type Locale } from '@/i18n';
 import { color, radius, space, touchTarget } from '@/theme/tokens';
 
@@ -21,7 +22,7 @@ export function LanguageToggle({ compact = false }: { compact?: boolean }) {
   const codes = Object.keys(localeLabels) as Locale[];
 
   return (
-    <View style={styles.row} accessibilityRole="radiogroup">
+    <Row style={styles.row} accessibilityRole="radiogroup">
       {codes.map((code) => {
         const active = code === locale;
         return (
@@ -50,7 +51,7 @@ export function LanguageToggle({ compact = false }: { compact?: boolean }) {
           </Pressable>
         );
       })}
-    </View>
+    </Row>
   );
 }
 

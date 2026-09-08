@@ -3,7 +3,17 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Button, Card, PatientIdBar, Screen, SkeletonList, SplitView, Text } from '@/components/ui';
+import {
+  Button,
+  Card,
+  PatientIdBar,
+  Row,
+  Screen,
+  SkeletonList,
+  SplitView,
+  Text,
+  useRowDirection,
+} from '@/components/ui';
 import { InterventionStatusChip } from '@/features/interventions/components/InterventionStatusChip';
 import { QrScanner } from '@/features/interventions/components/QrScanner';
 import {
@@ -36,6 +46,7 @@ const CHECKLIST_ITEMS: { key: keyof ChecklistFlags; labelKey: TranslationKey; da
 ];
 
 export default function InterventionDetailScreen() {
+  const rowDirection = useRowDirection();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useTranslation();
   const router = useRouter();
@@ -130,9 +141,9 @@ export default function InterventionDetailScreen() {
           {age ? '  ·  ' + age : ''}
           {intervention.salle ? '  ·  ' + t('interRoom') + ' ' + intervention.salle.code : ''}
         </Text>
-        <View style={styles.row}>
+        <Row style={styles.row}>
           <InterventionStatusChip statut={intervention.statut} />
-        </View>
+        </Row>
         <Text variant="bodyMd" tone="onSurfaceVariant">{t('preopIdentityIntro')}</Text>
       </Card>
 
@@ -147,13 +158,13 @@ export default function InterventionDetailScreen() {
           <Text variant="bodyMd" tone="onSurfaceVariant">{t('preopNoTrays')}</Text>
         ) : (
           (boites ?? []).map((b) => (
-            <View key={b.boite_id} style={styles.itemRow}>
+            <Row key={b.boite_id} style={styles.itemRow}>
               <MaterialIcons name="check-circle" size={20} color={color.primary} />
               <View style={styles.flex}>
                 <Text variant="bodyLg" tone="onSurface" numberOfLines={1}>{b.boite.libelle}</Text>
                 <Text variant="monoData" tone="onSurfaceVariant">{b.boite.code}</Text>
               </View>
-            </View>
+            </Row>
           ))
         )}
       </Card>
@@ -167,19 +178,19 @@ export default function InterventionDetailScreen() {
         <Text variant="bodyMd" tone="onSurfaceVariant">{t('preopConsumablesIntro')}</Text>
 
         {(declared ?? []).map((d) => (
-          <View key={d.id} style={styles.itemRow}>
+          <Row key={d.id} style={styles.itemRow}>
             <MaterialIcons name="inventory-2" size={18} color={color.primary} />
             <Text variant="bodyMd" tone="onSurface" style={styles.flex} numberOfLines={1}>
               {d.consommable.libelle}
             </Text>
             <Text variant="monoData" tone="onSurface">{d.quantite_initiale}</Text>
-          </View>
+          </Row>
         ))}
 
         {(catalogue ?? []).map((c) => {
           const qty = quantities[c.id] ?? 0;
           return (
-            <View key={c.id} style={styles.itemRow}>
+            <Row key={c.id} style={styles.itemRow}>
               <Text variant="bodyMd" tone="onSurface" style={styles.flex} numberOfLines={1}>
                 {c.libelle}
               </Text>
@@ -188,7 +199,7 @@ export default function InterventionDetailScreen() {
                 {qty}
               </Text>
               <Step icon="add" onPress={() => setQuantities((p) => ({ ...p, [c.id]: (p[c.id] ?? 0) + 1 }))} />
-            </View>
+            </Row>
           );
         })}
 
@@ -251,14 +262,14 @@ export default function InterventionDetailScreen() {
 
   return (
     <Screen>
-      <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.back}>
+      <Pressable accessibilityRole="button" onPress={() => router.back()} style={[styles.back, rowDirection]}>
         <MaterialIcons name="arrow-back" size={20} color={color.onSurfaceVariant} />
         <Text variant="labelSm" tone="onSurfaceVariant">{t('actionBack').toUpperCase()}</Text>
       </Pressable>
 
       {feedback ? (
         <Card style={feedback.ok ? styles.okCard : styles.errCard}>
-          <View style={styles.row}>
+          <Row style={styles.row}>
             <MaterialIcons
               name={feedback.ok ? 'check-circle' : 'error-outline'}
               size={18}
@@ -270,7 +281,7 @@ export default function InterventionDetailScreen() {
             >
               {feedback.message}
             </Text>
-          </View>
+          </Row>
         </Card>
       ) : null}
 
@@ -298,13 +309,14 @@ function Toggle({
   danger?: boolean;
   onToggle: () => void;
 }) {
+  const rowDirection = useRowDirection();
   return (
     <Pressable
       accessibilityRole="switch"
       accessibilityState={{ checked: value }}
       accessibilityLabel={label}
       onPress={onToggle}
-      style={styles.toggle}
+      style={[styles.toggle, rowDirection]}
     >
       <MaterialIcons
         name={value ? 'check-circle' : 'radio-button-unchecked'}

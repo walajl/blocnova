@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
-import { Card, Grid, SkeletonList, StatusChip, Text } from '@/components/ui';
+import { Card, Grid, Row, SkeletonList, StatusChip, Text } from '@/components/ui';
 import { useInterventionsDuJour } from '@/features/interventions/hooks/useInterventions';
 import type { Intervention } from '@/features/interventions/types';
 import { useSalles, type RoomStatus } from '@/features/supervision/hooks/useSupervision';
@@ -149,7 +149,7 @@ function QueueColumn({
         <Text variant="bodyMd" tone="onSurfaceVariant">{t('supNoCase')}</Text>
       ) : (
         items.map((c) => (
-          <View key={c.id} style={styles.queueRow}>
+          <Row key={c.id} style={styles.queueRow}>
             <Text variant="monoData" tone="onSurfaceVariant">
               {new Date(c.date_prevue).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
             </Text>
@@ -161,7 +161,7 @@ function QueueColumn({
                 {c.acte.libelle}{c.salle ? ` · ${c.salle.code}` : ''}
               </Text>
             </View>
-          </View>
+          </Row>
         ))
       )}
     </Card>

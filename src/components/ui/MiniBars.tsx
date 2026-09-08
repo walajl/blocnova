@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Row } from './Layout';
+
 import { color, radius, space } from '@/theme/tokens';
 
 import { Text } from './Text';
@@ -44,11 +46,15 @@ export function MiniBars({
     <View style={styles.wrap}>
       {/* The read-out sits above the plot so the bars never reflow when it
           changes; a tooltip that resizes the chart is worse than no tooltip. */}
-      <View style={styles.readout}>
+      <Row style={styles.readout}>
         <Text variant="monoData" tone="onSurface">{data[shown].value}</Text>
         <Text variant="labelSm" tone="onSurfaceVariant">{fmt(data[shown].label)}</Text>
-      </View>
+      </Row>
 
+      {/* Le graphe et son axe restent en lecture gauche-droite, y compris en
+          arabe : ils portent un axe temporel du plus ancien au plus récent, et
+          l'inverser n'aiderait personne à lire une tendance. Seule la valeur
+          au-dessus suit le sens de lecture. */}
       <View style={[styles.plot, { height }]}>
         {data.map((d, i) => {
           const h = Math.max(2, Math.round((d.value / max) * (height - 8)));

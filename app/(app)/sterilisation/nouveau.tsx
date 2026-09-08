@@ -3,12 +3,23 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Button, Card, Grid, Input, Screen, SkeletonList, Text } from '@/components/ui';
+import {
+  Button,
+  Card,
+  Grid,
+  Input,
+  Row,
+  Screen,
+  SkeletonList,
+  Text,
+  useRowDirection,
+} from '@/components/ui';
 import { useCreerBoite, useInstruments } from '@/features/sterilisation/hooks/useSterilisation';
 import { useTranslation } from '@/i18n';
 import { color, radius, space, touchTarget } from '@/theme/tokens';
 
 export default function NouvelleBoiteScreen() {
+  const rowDirection = useRowDirection();
   const { t } = useTranslation();
   const router = useRouter();
   const { data: instruments, isPending } = useInstruments();
@@ -42,7 +53,7 @@ export default function NouvelleBoiteScreen() {
 
   return (
     <Screen>
-      <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.back}>
+      <Pressable accessibilityRole="button" onPress={() => router.back()} style={[styles.back, rowDirection]}>
         <MaterialIcons name="arrow-back" size={20} color={color.onSurfaceVariant} />
         <Text variant="labelSm" tone="onSurfaceVariant">
           {t('actionBack').toUpperCase()}
@@ -95,7 +106,7 @@ export default function NouvelleBoiteScreen() {
         {(instruments ?? []).map((ins) => {
           const qty = quantities[ins.id] ?? 0;
           return (
-            <Card key={ins.id} style={styles.row}>
+            <Card key={ins.id} style={[styles.row, rowDirection]}>
               <View style={styles.rowText}>
                 <Text variant="bodyLg" tone="onSurface" numberOfLines={2}>
                   {ins.libelle}
@@ -104,7 +115,7 @@ export default function NouvelleBoiteScreen() {
                   {ins.code}
                 </Text>
               </View>
-              <View style={styles.stepper}>
+              <Row style={styles.stepper}>
                 <Step
                   icon="remove"
                   onPress={() =>
@@ -122,7 +133,7 @@ export default function NouvelleBoiteScreen() {
                   icon="add"
                   onPress={() => setQuantities((p) => ({ ...p, [ins.id]: (p[ins.id] ?? 0) + 1 }))}
                 />
-              </View>
+              </Row>
             </Card>
           );
         })}

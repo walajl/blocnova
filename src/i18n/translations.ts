@@ -100,6 +100,8 @@ export const fr = {
   sterilVerifyDone: 'Vérification enregistrée',
 
   sterilCycleDuration: 'Temps de cycle (minutes)',
+  sterilCycleDurationInvalid: 'Minutes entières uniquement, sans unité.',
+  sterilCycleDurationRange: 'Entre 1 et 600 minutes.',
   sterilStartCycle: 'Démarrer un cycle',
   sterilCloseCycle: 'Clôturer le cycle',
   sterilAutoclave: 'Autoclave',
@@ -184,6 +186,18 @@ export const fr = {
   alertTitle: 'ALERTE BLOC',
   alertAcknowledge: 'Acquitter',
   alertNone: 'Aucune alerte',
+
+  // Alerts — the inbox, where everything that is not critical is read
+  navAlertes: 'Alertes',
+  alertsInboxTitle: 'Alertes ouvertes',
+  alertsInboxSubtitle: 'Les alertes qui vous sont adressées, la plus grave en premier.',
+  alertsInboxEmpty: 'Aucune alerte ouverte. Rien à traiter.',
+  alertsSeverityInfo: 'Information',
+  alertsSeverityWarning: 'Vigilance',
+  alertsSeverityCritique: 'Critique',
+  alertsCaseLink: "Ouvrir l'intervention",
+  alertsRealtimeOffline: 'Diffusion temps réel indisponible — actualisation toutes les 20 s',
+  alertsRealtimeLive: 'Temps réel actif',
 
   // Agenda — the surgeon's day
   agendaPredicted: 'Durée prédite',
@@ -343,6 +357,8 @@ export const ar: Record<TranslationKey, string> = {
   sterilVerifyDone: 'تم تسجيل التحقق',
 
   sterilCycleDuration: 'مدة الدورة (دقائق)',
+  sterilCycleDurationInvalid: 'دقائق صحيحة فقط، دون وحدة.',
+  sterilCycleDurationRange: 'بين 1 و600 دقيقة.',
   sterilStartCycle: 'بدء دورة',
   sterilCloseCycle: 'إنهاء الدورة',
   sterilAutoclave: 'المعقّم',
@@ -419,6 +435,17 @@ export const ar: Record<TranslationKey, string> = {
   alertTitle: 'إنذار الجناح',
   alertAcknowledge: 'إقرار بالاستلام',
   alertNone: 'لا توجد إنذارات',
+
+  navAlertes: 'الإنذارات',
+  alertsInboxTitle: 'الإنذارات المفتوحة',
+  alertsInboxSubtitle: 'الإنذارات الموجّهة إليك، الأخطر أوّلاً.',
+  alertsInboxEmpty: 'لا توجد إنذارات مفتوحة. لا شيء للمعالجة.',
+  alertsSeverityInfo: 'معلومة',
+  alertsSeverityWarning: 'تنبيه',
+  alertsSeverityCritique: 'حرج',
+  alertsCaseLink: 'فتح العملية',
+  alertsRealtimeOffline: 'البثّ الآني غير متاح — تحديث كلّ 20 ثانية',
+  alertsRealtimeLive: 'البثّ الآني نشط',
 
   agendaPredicted: 'المدة المتوقعة',
   agendaCatalogue: 'تقدير الدليل',
