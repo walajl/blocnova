@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
 import { api, usingSpring } from '@/lib/api';
+import { subscribeToSpringAlerts } from '../springAlerts';
 import { useAuth } from '@/features/auth/AuthProvider';
 
 export interface Alerte {
@@ -58,7 +59,17 @@ export function useOpenAlerts() {
    * this user is allowed to see.
    */
   useEffect(() => {
-    if (!client || !role) return;
+    if (!role) return;
+
+    // Chemin Spring : STOMP sur le WebSocket du service. Même principe que
+    // ci-dessous — le message est un signal, la requête relit sous RLS.
+    if (usingSpring()) {
+      return subscribeToSpringAlerts(role, () => {
+        void qc.invalidateQueries({ queryKey: alertKeys.open });
+      });
+    }
+
+    if (!client) return;
     let channel: ReturnType<typeof client.channel> | null = null;
     let cancelled = false;
 
