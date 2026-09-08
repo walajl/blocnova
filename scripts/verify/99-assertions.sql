@@ -7,6 +7,19 @@
 -- ============================================================================
 \set ON_ERROR_STOP on
 
+-- Tout se déroule dans une transaction annulée à la fin, comme les suites de
+-- domaine à côté.
+--
+-- Le fichier n'en avait aucune, et la section qui éprouve la porte de clôture
+-- crée quatre interventions de test. Elles étaient donc validées et restaient
+-- dans la base — au point que ce fichier laissait derrière lui exactement ce que
+-- sa propre assertion interdit : « aucune intervention fabriquée n'est laissée
+-- sans drapeau ». Elle passait à l'exécution qui les créait et échouait à la
+-- suivante, ce qui l'a fait passer pour un défaut du schéma plutôt que du test.
+-- Quatre lignes traînaient ainsi dans la base de démonstration depuis le
+-- 4 septembre, comptées comme des cas réels par les statistiques.
+begin;
+
 create or replace function pg_temp.assert(cond boolean, name text)
 returns void language plpgsql as $$
 begin
@@ -240,5 +253,7 @@ select pg_temp.assert(
   'Audit trigger recorded the seed activity'
 );
 
+rollback;
+
 \echo ''
-\echo '=== ALL ASSERTIONS PASSED ==='
+\echo '=== ALL ASSERTIONS PASSED (rolled back) ==='
