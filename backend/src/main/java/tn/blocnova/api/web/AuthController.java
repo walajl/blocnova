@@ -1,5 +1,6 @@
 package tn.blocnova.api.web;
 
+import java.util.HashMap;
 import java.util.Map;
 
 import org.springframework.http.ResponseEntity;
@@ -37,18 +38,36 @@ public class AuthController {
             "access_token", jwt.issue(a.user(), a.matricule()),
             "token_type", "Bearer",
             "expires_in", jwt.ttlSeconds(),
-            "profile", Map.of(
-                "id", a.user().id(),
-                "matricule", a.matricule(),
-                "role", a.user().role(),
-                "service_id", a.serviceId(),
-                "actif", true,
-                "nom", a.nom(),
-                "prenom", a.prenom()))))
+            "profile", profilePayload(a))))
         // Un identifiant inconnu et un code erroné donnent la même réponse :
         // l'API ne doit pas confirmer qui travaille dans cet hôpital.
         .orElseGet(() -> ResponseEntity.status(401)
             .body(Map.of("message", "Identifiant ou code invalide.")));
+  }
+
+  /**
+   * Le profil renvoye a la connexion.
+   *
+   * <p>Construit dans une HashMap et non avec {@code Map.of} : {@code service_id}
+   * est nullable au schema, et {@code Map.of} leve une NullPointerException des
+   * qu'une valeur est nulle. Un membre du personnel sans service affecte — cas
+   * legitime, la colonne l'autorise — aurait donc recu un 500 a la connexion
+   * plutot que son profil.
+   *
+   * <p>{@code actif} vaut true sans etre relu, et c'est exact : {@code
+   * AuthService.authenticate()} rend un Optional vide pour un profil desactive,
+   * donc une reponse de connexion ne peut decrire qu'un profil actif.
+   */
+  private static Map<String, Object> profilePayload(AuthService.Authenticated a) {
+    Map<String, Object> profile = new HashMap<>();
+    profile.put("id", a.user().id());
+    profile.put("matricule", a.matricule());
+    profile.put("role", a.user().role());
+    profile.put("service_id", a.serviceId());
+    profile.put("actif", true);
+    profile.put("nom", a.nom());
+    profile.put("prenom", a.prenom());
+    return profile;
   }
 
   @GetMapping("/health")

@@ -25,12 +25,17 @@ export default function ServerSetupScreen() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  // BUG-06: serverUrl is read asynchronously from secure storage by AuthProvider.
-  // If the user navigates here instantly, serverUrl is '' initially, and useState
-  // locks that empty string in. We must sync the state when the async read finishes.
+  // `serverUrl` est lu de façon asynchrone par AuthProvider. Qui arrive vite sur
+  // cet écran voit donc '' figé par useState, et le champ reste vide alors qu'une
+  // adresse est enregistrée.
+  //
+  // La synchronisation ne vaut que tant que le champ n'a pas été touché : sans
+  // cette garde, une lecture qui se termine pendant la frappe effacerait ce que
+  // l'utilisateur vient de taper.
+  const [touche, setTouche] = useState(false);
   useEffect(() => {
-    setValue(serverUrl);
-  }, [serverUrl]);
+    if (!touche) setValue(serverUrl);
+  }, [serverUrl, touche]);
 
   async function save() {
     if (!isValidServerUrl(value)) {
@@ -62,6 +67,7 @@ export default function ServerSetupScreen() {
             mono
             value={value}
             onChangeText={(next) => {
+              setTouche(true);
               setValue(next);
               setError(null);
             }}
