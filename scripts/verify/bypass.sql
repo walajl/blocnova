@@ -337,6 +337,122 @@ $t$;
 
 reset role;
 
+
+-- ============================================================================
+-- La porte de clôture attaquée par ce qui n'est pas un UPDATE.
+--
+-- Trois trous réels, trouvés en attaquant la base plutôt qu'en la relisant.
+-- `verifier_cloture()` parcourt les lignes déclarées : tout ce qui n'y figure
+-- pas n'était pas vérifié. Le panseur pouvait donc SUPPRIMER la ligne qui le
+-- bloquait, le chef de service INSÉRER un cas déjà « terminee », et un
+-- consommable journalisé sans déclaration échappait à toute comparaison.
+--
+-- Les contrôles positifs comptent autant : une garde qui refuse tout passerait
+-- ces épreuves aussi bien qu'une garde correcte, en rendant l'application
+-- inutilisable.
+-- ============================================================================
+\echo ''
+\echo '-- la porte, attaquée autrement que par UPDATE --'
+
+do $gate$
+declare
+  v_pans uuid; v_chef uuid; v_chir uuid;
+  v_pat uuid; v_acte uuid; v_cons uuid;
+  v_case uuid; v_plan uuid;
+  v_n integer; v_msg text;
+begin
+  select id into v_pans from public.profiles where role='panseur' limit 1;
+  select id into v_chef from public.profiles where role='chef_service' limit 1;
+  select id into v_chir from public.profiles where role='chirurgien' limit 1;
+  select id into v_pat from public.patients limit 1;
+  select id into v_acte from public.actes limit 1;
+  select id into v_cons from public.consommables limit 1;
+
+  -- Un cas en cours, volontairement déséquilibré.
+  insert into public.interventions (patient_id, acte_id, chirurgien_id, panseur_id,
+                                    date_prevue, statut, is_synthetic)
+  values (v_pat, v_acte, v_chir, v_pans, now(), 'en_cours', true) returning id into v_case;
+  insert into public.intervention_consommables
+    (intervention_id, consommable_id, quantite_initiale, quantite_restante)
+  values (v_case, v_cons, 10, 0);
+
+  -- 1. Supprimer la ligne qui bloque.
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', v_pans, 'role','authenticated')::text, true);
+  execute 'set local role authenticated';
+  begin delete from public.intervention_consommables where intervention_id = v_case;
+  exception when others then null; end;
+  execute 'reset role';
+  select count(*) into v_n from public.intervention_consommables where intervention_id = v_case;
+  perform pg_temp.assert(v_n = 1,
+    'A declared consumable cannot be deleted mid-operation to unblock closure');
+
+  -- 2. Créer un cas déjà terminé.
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', v_chef, 'role','authenticated')::text, true);
+  execute 'set local role authenticated';
+  v_msg := null;
+  begin
+    insert into public.interventions (patient_id, acte_id, chirurgien_id,
+                                      date_prevue, statut, is_synthetic)
+    values (v_pat, v_acte, v_chir, now(), 'terminee', true);
+  exception when others then v_msg := sqlerrm; end;
+  execute 'reset role';
+  perform pg_temp.assert(v_msg is not null,
+    'An intervention cannot be INSERTed already terminee, bypassing the gate');
+
+  -- 3. Un consommable journalisé sans déclaration bloque la clôture.
+  delete from public.intervention_consommations where intervention_id = v_case;
+  insert into public.intervention_consommations
+    (intervention_id, consommable_id, quantite, enregistre_par, client_event_id)
+  select v_case, id, 3, v_pans, gen_random_uuid()
+    from public.consommables where id <> v_cons limit 1;
+  update public.intervention_consommables set quantite_restante = 10
+   where intervention_id = v_case;
+  insert into public.checklists_securite (intervention_id, phase, created_by, rien_a_signaler)
+  values (v_case, 'apres_intervention', v_pans, true)
+  on conflict do nothing;
+  v_msg := null;
+  begin perform public.verifier_cloture(v_case);
+  exception when others then v_msg := sqlerrm; end;
+  perform pg_temp.assert(v_msg is not null,
+    'A consumable logged without a declaration blocks closure');
+
+  -- CONTRÔLE POSITIF : avant l'opération, une déclaration reste corrigeable.
+  insert into public.interventions (patient_id, acte_id, chirurgien_id, panseur_id,
+                                    date_prevue, statut, is_synthetic)
+  values (v_pat, v_acte, v_chir, v_pans, now(), 'planifiee', true) returning id into v_plan;
+  insert into public.intervention_consommables
+    (intervention_id, consommable_id, quantite_initiale, quantite_restante)
+  values (v_plan, v_cons, 5, null);
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', v_pans, 'role','authenticated')::text, true);
+  execute 'set local role authenticated';
+  begin delete from public.intervention_consommables where intervention_id = v_plan;
+  exception when others then null; end;
+  execute 'reset role';
+  select count(*) into v_n from public.intervention_consommables where intervention_id = v_plan;
+  perform pg_temp.assert(v_n = 0,
+    'POSITIVE CONTROL: a mis-declared consumable can still be corrected before the case starts');
+
+  -- CONTRÔLE POSITIF : créer un cas ouvert reste permis.
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', v_chef, 'role','authenticated')::text, true);
+  execute 'set local role authenticated';
+  v_msg := null;
+  begin
+    insert into public.interventions (patient_id, acte_id, chirurgien_id,
+                                      date_prevue, statut, is_synthetic)
+    values (v_pat, v_acte, v_chir, now(), 'planifiee', true);
+  exception when others then v_msg := sqlerrm; end;
+  execute 'reset role';
+  perform pg_temp.assert(v_msg is null,
+    'POSITIVE CONTROL: an ordinary open intervention can still be created');
+
+  perform set_config('request.jwt.claims', '', true);
+end;
+$gate$;
+
 \echo ''
 do $r$
 declare v_n integer; v_row record;

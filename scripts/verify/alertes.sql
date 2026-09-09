@@ -36,6 +36,7 @@ declare
   v_n         integer;
   v_critique  uuid;
   v_agent     uuid;
+  v_sienne    uuid;
 begin
   select id into v_chir   from public.profiles where role = 'chirurgien'     limit 1;
   select id into v_instru from public.profiles where role = 'instrumentiste' limit 1;
@@ -206,17 +207,21 @@ begin
   insert into public.alertes
     (intervention_id, emetteur_id, destinataire_role, severite, message)
   values (null, v_pans, 'agent_sterilisation'::public.app_role,
-          'critique'::public.alert_severity, 'Autoclave 2 hors service');
+          'critique'::public.alert_severity, 'Autoclave 2 hors service')
+  returning id into v_sienne;
 
   select id into v_agent from public.profiles where role = 'agent_sterilisation' limit 1;
   perform set_config('request.jwt.claims',
     json_build_object('sub', v_agent, 'role', 'authenticated')::text, true);
 
-  select count(*) into v_n from public.alertes_ouvertes(50)
-   where destinataire_role = 'agent_sterilisation';
+  -- On cherche l'alerte que ce test vient de poser, et non un décompte global :
+  -- compter toutes les alertes du rôle faisait échouer l'assertion dès qu'une
+  -- autre en laissait traîner une, ce qui ressemblait à une régression du
+  -- produit alors que c'était une fragilité du test.
+  select exists (select 1 from public.alertes_ouvertes(50) where id = v_sienne) into v_ok;
   insert into resultat values (
-    case when v_n = 1 then 'PASS' else 'FAIL' end
-    || '  l''agent de stérilisation lit l''alerte qui lui est adressée (' || v_n || ')');
+    case when v_ok then 'PASS' else 'FAIL' end
+    || '  l''agent de stérilisation lit l''alerte qui lui est adressée');
 
   -- Et il ne gagne rien d'autre au passage : le dossier clinique lui reste
   -- fermé. Sans ce contrôle, élargir la politique pourrait tout ouvrir sans
