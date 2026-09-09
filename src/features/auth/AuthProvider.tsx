@@ -65,6 +65,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           return;
         }
         const stored = JSON.parse(raw) as { token: string; profile: Profile };
+        
+        // Vérification de l'expiration du jeton (BUG-01)
+        // Sans cela, un jeton expiré était restauré silencieusement, ce qui
+        // produisait des erreurs 401 diffuses sur tous les écrans suivants.
+        try {
+          const payloadB64 = stored.token.split('.')[1];
+          if (payloadB64) {
+            const payload = JSON.parse(atob(payloadB64.replace(/-/g, '+').replace(/_/g, '/')));
+            // exp est en secondes. On prend une marge de 5 minutes.
+            if (payload.exp && payload.exp * 1000 < Date.now() + 5 * 60 * 1000) {
+              throw new Error('Token expired');
+            }
+          }
+        } catch {
+          await secureStorage.removeItem(SPRING_SESSION_KEY);
+          if (!cancelled) setInitialising(false);
+          return;
+        }
+
         setApiToken(stored.token);
         setProfile(stored.profile);
         setSession({ access_token: stored.token } as unknown as Session);
@@ -186,8 +205,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           );
           setInitialising(false);
           return;
-        } catch {
-          throw new Error('AUTH_INVALID_CREDENTIALS');
+        } catch (e: any) {
+          if (e?.name === 'ApiError' && e?.status === 401) {
+            throw new Error('AUTH_INVALID_CREDENTIALS');
+          }
+          // Si le serveur est tombé, injoignable, ou que la réponse est un 502,
+          // on lève une erreur réseau plutôt que d'accuser les identifiants. (BUG-03)
+          throw new Error('AUTH_NETWORK_ERROR');
         }
       }
 

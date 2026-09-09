@@ -61,7 +61,11 @@ export function createQueryClient(): QueryClient {
             /network request failed|failed to fetch|load failed|networkerror|timeout|aborted/i.test(
               message,
             );
-          return neverArrived && failureCount < 3;
+          const isProxyError = 
+            error && typeof error === 'object' && 'status' in error && 
+            [502, 503, 504].includes((error as any).status);
+          
+          return (neverArrived || !!isProxyError) && failureCount < 3;
         },
       },
     },

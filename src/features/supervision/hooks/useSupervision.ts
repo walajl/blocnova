@@ -37,6 +37,11 @@ export function useSalles() {
       return data ?? [];
     },
     enabled: !!client,
+    // BUG-08 : Repli sur sondage pour le chemin Spring. 
+    // Le chemin Spring ne diffuse pas les changements de salle en temps réel.
+    // Sans ce sondage, le tableau de supervision (qui reste affiché au mur toute 
+    // la journée) n'aurait jamais été rafraîchi après son chargement initial.
+    refetchInterval: usingSpring() ? 30_000 : false,
   });
 
   useEffect(() => {

@@ -38,16 +38,15 @@ export async function listInterventionsDuJour(
   const end = new Date(start);
   end.setDate(end.getDate() + 1);
 
+  // BUG-04: On utilise la construction locale de la date pour les deux chemins.
+  // toISOString() décale la journée pour les fuseaux à l'est de Greenwich.
+  const iso = [
+    start.getFullYear(),
+    String(start.getMonth() + 1).padStart(2, '0'),
+    String(start.getDate()).padStart(2, '0'),
+  ].join('-');
+
   if (usingSpring()) {
-    // La date se compose depuis les champs locaux, jamais via toISOString().
-    // Minuit local est la veille en UTC dès que le fuseau est à l'est de
-    // Greenwich : à 00h35 le 4 septembre, toISOString() donne « 2026-09-03 » et
-    // le bloc affiche le programme d'hier — vide, sans rien pour l'expliquer.
-    const iso = [
-      start.getFullYear(),
-      String(start.getMonth() + 1).padStart(2, '0'),
-      String(start.getDate()).padStart(2, '0'),
-    ].join('-');
     return api.get<Intervention[]>(`/api/interventions?date=${iso}`);
   }
 
@@ -55,8 +54,12 @@ export async function listInterventionsDuJour(
     await client
       .from('interventions')
       .select(INTERVENTION_SELECT)
-      .gte('date_prevue', start.toISOString())
-      .lt('date_prevue', end.toISOString())
+      .gte('date_prevue', iso)
+      .lt('date_prevue', [
+        end.getFullYear(),
+        String(end.getMonth() + 1).padStart(2, '0'),
+        String(end.getDate()).padStart(2, '0'),
+      ].join('-'))
       .order('date_prevue'),
   ) as unknown as Intervention[];
 }

@@ -453,6 +453,105 @@ begin
 end;
 $gate$;
 
+
+-- ============================================================================
+-- Le dossier clôturé, attaqué après coup.
+--
+-- La porte vérifiait le comptage à l'instant de la clôture et plus jamais
+-- ensuite : un cas réconcilié puis clôturé voyait son comptage réécrit, restait
+-- « terminee », et portait un compte-rendu signé sur des chiffres devenus faux.
+-- ============================================================================
+\echo ''
+\echo '-- le dossier clos, attaqué après coup --'
+
+do $clos$
+declare
+  v_pans uuid; v_chir uuid; v_pat uuid; v_acte uuid; v_cons uuid;
+  v_case uuid; v_n integer; v_msg text; v_statut text;
+begin
+  select id into v_pans from public.profiles where role='panseur' limit 1;
+  select id into v_chir from public.profiles where role='chirurgien' limit 1;
+  select id into v_pat from public.patients limit 1;
+  select id into v_acte from public.actes limit 1;
+  select id into v_cons from public.consommables limit 1;
+
+  insert into public.interventions (patient_id, acte_id, chirurgien_id, panseur_id,
+                                    date_prevue, statut, is_synthetic)
+  values (v_pat, v_acte, v_chir, v_pans, now(), 'en_cours', true) returning id into v_case;
+  insert into public.intervention_consommables
+    (intervention_id, consommable_id, quantite_initiale, quantite_restante)
+  values (v_case, v_cons, 10, 6);
+  insert into public.intervention_consommations
+    (intervention_id, consommable_id, quantite, enregistre_par, client_event_id)
+  values (v_case, v_cons, 4, v_pans, gen_random_uuid());
+  insert into public.checklists_securite (intervention_id, phase, created_by, rien_a_signaler)
+  values (v_case, 'apres_intervention', v_pans, true);
+
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', v_pans, 'role','authenticated')::text, true);
+  execute 'set local role authenticated';
+  begin perform public.close_intervention(v_case); exception when others then null; end;
+  execute 'reset role';
+  select statut into v_statut from public.interventions where id = v_case;
+  perform pg_temp.assert(v_statut = 'terminee',
+    'POSITIVE CONTROL: a reconciled case still closes through the API');
+
+  -- Réécrire le comptage après la signature.
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', v_pans, 'role','authenticated')::text, true);
+  execute 'set local role authenticated';
+  v_msg := null;
+  begin
+    perform public.enregistrer_comptage_final(
+      v_case, json_build_array(json_build_object('consommable_id', v_cons,
+                                                 'quantite_restante', 0))::jsonb);
+  exception when others then v_msg := sqlerrm; end;
+  execute 'reset role';
+  perform pg_temp.assert(v_msg is not null,
+    'A closed case''s final count cannot be rewritten after closure');
+
+  -- Ajouter une consommation après la clôture.
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', v_pans, 'role','authenticated')::text, true);
+  execute 'set local role authenticated';
+  v_msg := null;
+  begin perform public.enregistrer_consommation(v_case, v_cons, 5, gen_random_uuid());
+  exception when others then v_msg := sqlerrm; end;
+  execute 'reset role';
+  perform pg_temp.assert(v_msg is not null,
+    'A consumption cannot be logged against a closed case');
+
+  -- Le cas doit être resté cohérent.
+  select count(*) into v_n
+    from public.intervention_consommables ic
+   where ic.intervention_id = v_case
+     and ic.quantite_utilisee is distinct from coalesce((
+       select sum(q.quantite) from public.intervention_consommations q
+        where q.intervention_id = ic.intervention_id
+          and q.consommable_id = ic.consommable_id), 0);
+  perform pg_temp.assert(v_n = 0,
+    'A closed case stays reconciled — the guarantee outlives the moment of closure');
+
+  -- CONTRÔLE POSITIF : un cas annulé accepte encore ses comptes, parce que du
+  -- matériel a pu être ouvert avant l'annulation.
+  update public.interventions set statut = 'annulee' where id = v_case;
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', v_pans, 'role','authenticated')::text, true);
+  execute 'set local role authenticated';
+  v_msg := null;
+  begin
+    insert into public.intervention_consommations
+      (intervention_id, consommable_id, quantite, enregistre_par, client_event_id)
+    values (v_case, v_cons, 1, v_pans, gen_random_uuid());
+  exception when others then v_msg := sqlerrm; end;
+  execute 'reset role';
+  perform pg_temp.assert(v_msg is null,
+    'POSITIVE CONTROL: a cancelled case can still record what was actually opened');
+
+  perform set_config('request.jwt.claims', '', true);
+end;
+$clos$;
+
 \echo ''
 do $r$
 declare v_n integer; v_row record;

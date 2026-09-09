@@ -55,8 +55,19 @@ async function request<T>(
   if (response.status === 204) return undefined as T;
 
   const text = await response.text();
-  const payload = text ? JSON.parse(text) : null;
-
+  let payload: any = null;
+  try {
+    payload = text ? JSON.parse(text) : null;
+  } catch {
+    // Si la réponse n'est pas du JSON (page 502 Nginx, erreur proxy), on 
+    // lève une ApiError plutôt qu'une SyntaxError non gérée (BUG-02).
+    if (!response.ok) {
+      throw new ApiError(
+        text.slice(0, 200) || `Erreur réseau ou serveur ${response.status}`,
+        response.status,
+      );
+    }
+  }
   if (!response.ok) {
     // Le service traduit les refus de PostgreSQL en messages lisibles — l'écart
     // de comptage nomme le consommable et les deux nombres. Ce texte est ce que
