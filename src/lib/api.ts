@@ -55,18 +55,23 @@ async function request<T>(
   if (response.status === 204) return undefined as T;
 
   const text = await response.text();
-  let payload: any = null;
+  // Le service renvoie ses refus sous la forme { message }.
+  let payload: { message?: string } | null = null;
   try {
     payload = text ? JSON.parse(text) : null;
   } catch {
-    // Si la réponse n'est pas du JSON (page 502 Nginx, erreur proxy), on 
-    // lève une ApiError plutôt qu'une SyntaxError non gérée (BUG-02).
-    if (!response.ok) {
-      throw new ApiError(
-        text.slice(0, 200) || `Erreur réseau ou serveur ${response.status}`,
-        response.status,
-      );
-    }
+    // Une réponse illisible n'est jamais un succès. Un proxy hospitalier qui
+    // renvoie sa propre page d'erreur produisait ici une SyntaxError non
+    // gérée ; la traduire en ApiError garde le message visible à l'écran.
+    //
+    // La levée vaut aussi pour un 2xx : un corps qui n'est pas du JSON alors
+    // qu'on en attendait laissait `payload` à null et la requête passait pour
+    // réussie, ce qui est précisément le mode d'échec silencieux que ce projet
+    // refuse. Mieux vaut une erreur affichée qu'un écran qui ment.
+    throw new ApiError(
+      text.slice(0, 200) || `Réponse illisible du serveur (${response.status})`,
+      response.status,
+    );
   }
   if (!response.ok) {
     // Le service traduit les refus de PostgreSQL en messages lisibles — l'écart

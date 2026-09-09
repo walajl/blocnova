@@ -138,7 +138,7 @@ export default function InterventionDetailScreen() {
         <Text variant="titleMd" tone="onSurface">{intervention.acte.libelle}</Text>
         <Text variant="monoData" tone="onSurfaceVariant">
           {intervention.acte.code}
-          {age ? '  ·  ' + age : ''}
+          {age !== null ? '  ·  ' + t('interPatientAge', { age }) : ''}
           {intervention.salle ? '  ·  ' + t('interRoom') + ' ' + intervention.salle.code : ''}
         </Text>
         <Row style={styles.row}>

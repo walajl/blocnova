@@ -58,19 +58,19 @@ describe('reconcileChecklist', () => {
 });
 
 describe('formatPatientAge', () => {
-  it('returns null when the birth date is unknown', () => {
+  it('returns null if date is null', () => {
     expect(formatPatientAge(null)).toBeNull();
   });
 
-  it('does not count a birthday that has not happened yet this year', () => {
-    const now = new Date();
-    const tomorrow = new Date(now.getFullYear() - 40, now.getMonth(), now.getDate() + 1);
-    expect(formatPatientAge(tomorrow.toISOString())).toBe('39 ans');
-  });
+  it('calculates age based on current date', () => {
+    const tomorrow = new Date();
+    tomorrow.setFullYear(tomorrow.getFullYear() - 40);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    expect(formatPatientAge(tomorrow.toISOString())).toBe(39);
 
-  it('counts a birthday that has already passed this year', () => {
-    const now = new Date();
-    const yesterday = new Date(now.getFullYear() - 40, now.getMonth(), now.getDate() - 1);
-    expect(formatPatientAge(yesterday.toISOString())).toBe('40 ans');
+    const yesterday = new Date();
+    yesterday.setFullYear(yesterday.getFullYear() - 40);
+    yesterday.setDate(yesterday.getDate() - 1);
+    expect(formatPatientAge(yesterday.toISOString())).toBe(40);
   });
 });

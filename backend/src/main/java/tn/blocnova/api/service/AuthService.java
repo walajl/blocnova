@@ -37,7 +37,7 @@ public class AuthService {
     this.jdbc = jdbc;
   }
 
-  public record Authenticated(CurrentUser user, String matricule, String nom, String prenom) {}
+  public record Authenticated(CurrentUser user, String matricule, String nom, String prenom, String serviceId) {}
 
   public Optional<Authenticated> authenticate(String matricule, String code) {
     if (matricule == null || code == null) return Optional.empty();
@@ -47,6 +47,7 @@ public class AuthService {
       row = jdbc.queryForMap("""
           select p.id::text as id,
                  p.role::text as role,
+                 p.service_id::text as service_id,
                  p.matricule,
                  p.nom,
                  p.prenom,
@@ -81,6 +82,7 @@ public class AuthService {
         user,
         (String) row.get("matricule"),
         (String) row.get("nom"),
-        (String) row.get("prenom")));
+        (String) row.get("prenom"),
+        (String) row.get("service_id")));
   }
 }

@@ -11,6 +11,7 @@ import {
 } from 'react';
 
 import { api, setApiToken, usingSpring } from '@/lib/api';
+import { lireEcheanceJwt } from '@/lib/jwt';
 import { secureStorage } from '@/lib/secure-storage';
 import { ANON_KEY, getServerUrl, setServerUrl as persistServerUrl } from '@/lib/server-config';
 import { createBlocNovaClient, type BlocNovaClient } from '@/lib/supabase';
@@ -66,19 +67,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         const stored = JSON.parse(raw) as { token: string; profile: Profile };
         
-        // Vérification de l'expiration du jeton (BUG-01)
-        // Sans cela, un jeton expiré était restauré silencieusement, ce qui
-        // produisait des erreurs 401 diffuses sur tous les écrans suivants.
-        try {
-          const payloadB64 = stored.token.split('.')[1];
-          if (payloadB64) {
-            const payload = JSON.parse(atob(payloadB64.replace(/-/g, '+').replace(/_/g, '/')));
-            // exp est en secondes. On prend une marge de 5 minutes.
-            if (payload.exp && payload.exp * 1000 < Date.now() + 5 * 60 * 1000) {
-              throw new Error('Token expired');
-            }
-          }
-        } catch {
+        // Un jeton déjà expiré ne vaut pas la peine d'être restauré : il
+        // produisait des 401 dispersés sur tous les écrans plutôt qu'une
+        // déconnexion franche.
+        //
+        // Deux précautions, parce que la première version faisait pire que le
+        // mal. Elle appelait `atob`, qui n'existe pas dans Hermes — aucune
+        // occurrence dans React Native, et c'était le seul appel du dépôt — donc
+        // sur l'APK la lecture levait une ReferenceError, le `catch` l'assimilait
+        // à un jeton expiré et effaçait la session : l'utilisateur était
+        // déconnecté à chaque ouverture. Le décodage est donc fait ici, sans
+        // dépendre d'un global.
+        //
+        // Et surtout : ne pas savoir lire un jeton n'est pas la preuve qu'il est
+        // expiré. On n'efface que si l'échéance est lue ET dépassée ; sinon on
+        // garde la session et on laisse le serveur trancher, ce qu'il fait déjà.
+        const echeance = lireEcheanceJwt(stored.token);
+        if (echeance !== null && echeance < Date.now() + 5 * 60 * 1000) {
           await secureStorage.removeItem(SPRING_SESSION_KEY);
           if (!cancelled) setInitialising(false);
           return;

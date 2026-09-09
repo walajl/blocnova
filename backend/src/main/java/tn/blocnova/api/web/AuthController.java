@@ -41,6 +41,8 @@ public class AuthController {
                 "id", a.user().id(),
                 "matricule", a.matricule(),
                 "role", a.user().role(),
+                "service_id", a.serviceId(),
+                "actif", true,
                 "nom", a.nom(),
                 "prenom", a.prenom()))))
         // Un identifiant inconnu et un code erroné donnent la même réponse :

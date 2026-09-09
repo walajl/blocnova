@@ -114,7 +114,7 @@ function InterventionCard({
 
         <Text variant="labelSm" tone="onSurfaceVariant">
           {intervention.patient.mrn}
-          {age ? `  ·  ${age}` : ''}
+          {age !== null ? `  ·  ${t('interPatientAge', { age })}` : ''}
           {intervention.score_asa ? `  ·  ${t('interAsa')} ${intervention.score_asa}` : ''}
         </Text>
       </Card>

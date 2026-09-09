@@ -23,7 +23,17 @@ export function createQueryClient(): QueryClient {
         // Survives a full shift plus handover, so a phone that has been in a
         // pocket overnight still opens with usable content.
         gcTime: 24 * 60 * 60 * 1000,
-        retry: 2,
+        // Une lecture peut être rejouée sans conséquence, y compris quand la
+        // passerelle a répondu 502/503/504 : relire ne change rien à l'état.
+        // C'est l'inverse d'une écriture, voir le commentaire des mutations.
+        retry: (failureCount, error) => {
+          const status =
+            error && typeof error === 'object' && 'status' in error
+              ? (error as { status?: number }).status
+              : undefined;
+          const passerelle = status === 502 || status === 503 || status === 504;
+          return failureCount < (passerelle ? 3 : 2);
+        },
         refetchOnReconnect: true,
       },
       mutations: {
@@ -61,11 +71,15 @@ export function createQueryClient(): QueryClient {
             /network request failed|failed to fetch|load failed|networkerror|timeout|aborted/i.test(
               message,
             );
-          const isProxyError = 
-            error && typeof error === 'object' && 'status' in error && 
-            [502, 503, 504].includes((error as any).status);
-          
-          return (neverArrived || !!isProxyError) && failureCount < 3;
+          // Une réponse 502/503/504 a été délibérément écartée d'ici. Elle vient
+          // d'une passerelle, pas de la base : elle ne prouve pas que la requête
+          // n'est jamais arrivée. Un 504 signifie même le plus souvent l'inverse
+          // — la requête a été transmise et exécutée, seule la réponse s'est
+          // perdue. Rejouer une clôture dans ce cas, c'est exactement l'incident
+          // décrit plus haut : une intervention close plus tard, sur des données
+          // qui avaient changé entre-temps. Les lectures, elles, réessaient bien
+          // sur ces codes.
+          return neverArrived && failureCount < 3;
         },
       },
     },

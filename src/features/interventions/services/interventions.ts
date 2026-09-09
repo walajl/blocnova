@@ -33,33 +33,29 @@ export async function listInterventionsDuJour(
   client: BlocNovaClient,
   day: Date = new Date(),
 ): Promise<Intervention[]> {
-  const start = new Date(day);
-  start.setHours(0, 0, 0, 0);
-  const end = new Date(start);
-  end.setDate(end.getDate() + 1);
-
-  // BUG-04: On utilise la construction locale de la date pour les deux chemins.
-  // toISOString() décale la journée pour les fuseaux à l'est de Greenwich.
-  const iso = [
-    start.getFullYear(),
-    String(start.getMonth() + 1).padStart(2, '0'),
-    String(start.getDate()).padStart(2, '0'),
-  ].join('-');
+  const { dateLocale, debut, fin } = bornesDuJour(day);
 
   if (usingSpring()) {
-    return api.get<Intervention[]>(`/api/interventions?date=${iso}`);
+    // Le service attend une date de calendrier. `toISOString()` donnerait ici la
+    // date UTC, c'est-à-dire la veille dès qu'il est minuit passé à l'est de
+    // Greenwich : à 00h35 le 9 septembre à Tunis, le bloc demanderait le
+    // programme du 8 — vide, sans rien pour l'expliquer.
+    return api.get<Intervention[]>(`/api/interventions?date=${dateLocale}`);
   }
 
   return unwrap(
     await client
       .from('interventions')
       .select(INTERVENTION_SELECT)
-      .gte('date_prevue', iso)
-      .lt('date_prevue', [
-        end.getFullYear(),
-        String(end.getMonth() + 1).padStart(2, '0'),
-        String(end.getDate()).padStart(2, '0'),
-      ].join('-'))
+      // Ici, à l'inverse, on compare des instants à une colonne `timestamptz`,
+      // et `toISOString()` est exactement ce qu'il faut : il exprime minuit
+      // *local* dans le fuseau du serveur. Passer la chaîne « 2026-09-09 »
+      // paraissait plus cohérent avec la ligne au-dessus, mais PostgreSQL la
+      // convertit selon le fuseau de la base — UTC ici, vérifié — soit une heure
+      // après minuit à Tunis. La journée affichée glissait alors d'une heure :
+      // une intervention de 00h30 disparaissait du programme.
+      .gte('date_prevue', debut.toISOString())
+      .lt('date_prevue', fin.toISOString())
       .order('date_prevue'),
   ) as unknown as Intervention[];
 }
@@ -360,4 +356,36 @@ export async function journaliserSuggestion(
     p_accepted: input.accepted,
   });
   if (error) throw new Error(error.message);
+}
+
+/**
+ * Les bornes d'une journée de bloc, dans les deux formes dont l'application a besoin.
+ *
+ * Les deux back-ends n'attendent pas la même chose, et les confondre a déjà
+ * produit un défaut dans chaque sens :
+ *
+ *   • `dateLocale` est la date du calendrier telle que la lit le personnel,
+ *     pour le paramètre `?date=` du service Spring ;
+ *   • `debut` et `fin` sont les instants de minuit local, à comparer à une
+ *     colonne `timestamptz`.
+ *
+ * Extrait ici pour être vérifiable : la règle est trop facile à retourner.
+ */
+export function bornesDuJour(day: Date = new Date()): {
+  dateLocale: string;
+  debut: Date;
+  fin: Date;
+} {
+  const debut = new Date(day);
+  debut.setHours(0, 0, 0, 0);
+  const fin = new Date(debut);
+  fin.setDate(fin.getDate() + 1);
+
+  const dateLocale = [
+    debut.getFullYear(),
+    String(debut.getMonth() + 1).padStart(2, '0'),
+    String(debut.getDate()).padStart(2, '0'),
+  ].join('-');
+
+  return { dateLocale, debut, fin };
 }

@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -24,6 +24,13 @@ export default function ServerSetupScreen() {
   const [value, setValue] = useState(serverUrl);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  // BUG-06: serverUrl is read asynchronously from secure storage by AuthProvider.
+  // If the user navigates here instantly, serverUrl is '' initially, and useState
+  // locks that empty string in. We must sync the state when the async read finishes.
+  useEffect(() => {
+    setValue(serverUrl);
+  }, [serverUrl]);
 
   async function save() {
     if (!isValidServerUrl(value)) {
