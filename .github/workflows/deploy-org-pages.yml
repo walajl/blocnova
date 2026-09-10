@@ -1,0 +1,80 @@
+# Publie le build web vers le site d'organisation https://blocnova.github.io/
+#
+# Pourquoi un second workflow plutôt qu'une modification du premier : les deux
+# adresses ne se servent pas de la même façon.
+#
+#   • Un site de PROJET vit sous https://<compte>.github.io/<dépôt>/ — les
+#     ressources se résolvent donc depuis /<dépôt>, d'où EXPO_BASE_URL dans
+#     deploy-web.yml.
+#   • Un site d'ORGANISATION vit à la RACINE de https://blocnova.github.io/.
+#     Y poser une base URL casserait tout : le bundle chercherait ses fichiers
+#     sous /blocnova.github.io/_expo/... qui n'existe pas, et la page resterait
+#     blanche sans la moindre erreur visible. C'est le piège de cette migration,
+#     et c'est pour cela que la variable est absente ici plutôt qu'ajustée.
+#
+# Le dépôt source reste privé ; seul le build compilé est publié, exactement
+# comme aujourd'hui. La clé publiable est dans le bundle par conception : c'est
+# RLS qui tient la frontière, pas le secret de cette clé.
+#
+# Prérequis, à faire une seule fois :
+#   1. Créer l'organisation « blocnova » (github.com/organizations/plan) —
+#      impossible par l'API, GitHub ne l'expose pas.
+#   2. Y créer le dépôt PUBLIC « blocnova.github.io ».
+#   3. Créer un jeton à portée `repo` sur ce dépôt et l'enregistrer ici comme
+#      secret ORG_PAGES_TOKEN.
+name: deploy-org-pages
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+
+concurrency:
+  group: org-pages
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+
+      - name: Export the web build for the site root
+        env:
+          # Volontairement pas de EXPO_BASE_URL : voir l'en-tête.
+          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: npx expo export --platform web --clear
+
+      - name: Add the client-routing fallback
+        # GitHub Pages n'a pas de règle de réécriture : il sert 404.html pour
+        # tout chemin inconnu. En faire une copie de la coquille laisse le
+        # routeur reprendre la main, sans quoi rafraîchir /interventions renvoie
+        # une page 404.
+        run: cp dist/index.html dist/404.html
+
+      - name: Guard against an empty or mis-based build
+        # Un build vide ou basé au mauvais endroit se publie sans erreur et
+        # donne une page blanche. Mieux vaut échouer ici.
+        run: |
+          test -f dist/index.html || { echo "dist/index.html manquant"; exit 1; }
+          if grep -q '"/blocnova' dist/index.html; then
+            echo "Le build porte une base URL : il serait introuvable à la racine."
+            exit 1
+          fi
+          echo "build à la racine, $(find dist -type f | wc -l) fichiers"
+
+      - name: Publish to blocnova/blocnova.github.io
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          personal_token: ${{ secrets.ORG_PAGES_TOKEN }}
+          external_repository: blocnova/blocnova.github.io
+          publish_branch: main
+          publish_dir: dist
+          # Le dépôt de publication ne contient que le build : on remplace tout
+          # à chaque fois plutôt que d'accumuler des fichiers orphelins.
+          force_orphan: true
+          commit_message: "Publie le build web depuis walajl/blocnova"
