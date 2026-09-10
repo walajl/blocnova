@@ -82,8 +82,26 @@ public class DashboardController {
   public Map<String, Object> acquitter(@AuthenticationPrincipal CurrentUser user,
       @PathVariable String id) {
     return rls.asUser(user, j -> {
-      j.update("update public.alertes set acquittee_at = now() "
+      int touchees = j.update("update public.alertes set acquittee_at = now() "
           + "where id = ?::uuid and acquittee_at is null", id);
+
+      // Le nombre de lignes touchees etait ignore. Si RLS ecarte la ligne en
+      // ecriture tout en la laissant lisible — ce qui etait exactement le cas de
+      // l'agent de sterilisation avant la politique d'acquittement — la mise a
+      // jour ne faisait rien, la relecture reussissait, et l'API repondait 200
+      // avec une alerte toujours ouverte. Un acquittement qui n'acquitte pas ne
+      // doit pas ressembler a un succes.
+      if (touchees == 0) {
+        Map<String, Object> deja = j.queryForMap(
+            "select id::text, acquittee_at from public.alertes where id = ?::uuid", id);
+        if (deja.get("acquittee_at") == null) {
+          throw new org.springframework.dao.PermissionDeniedDataAccessException(
+              "Acquittement refuse pour cette alerte.", null);
+        }
+        // Deja acquittee : l'operation est idempotente, on rend l'etat courant.
+        return deja;
+      }
+
       return j.queryForMap("select id::text, acquittee_at from public.alertes where id = ?::uuid", id);
     });
   }

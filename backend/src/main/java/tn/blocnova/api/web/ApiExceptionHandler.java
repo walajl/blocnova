@@ -6,6 +6,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.EmptyResultDataAccessException;
+import org.springframework.dao.PermissionDeniedDataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -66,6 +67,19 @@ public class ApiExceptionHandler {
     }
 
     return ResponseEntity.status(status).body(Map.of("message", message));
+  }
+
+  /**
+   * Un refus explicite du service, distinct d'une erreur de base.
+   *
+   * <p>Sans ce gestionnaire l'exception retomberait dans {@code onDataAccess},
+   * ou son sqlstate est nul, donc en 500 : un refus legitime prendrait
+   * l'apparence d'une panne du serveur.
+   */
+  @ExceptionHandler(PermissionDeniedDataAccessException.class)
+  public ResponseEntity<Map<String, String>> onDenied(PermissionDeniedDataAccessException e) {
+    return ResponseEntity.status(HttpStatus.FORBIDDEN)
+        .body(Map.of("message", e.getMessage() == null ? "Operation refusee." : e.getMessage()));
   }
 
   @ExceptionHandler(EmptyResultDataAccessException.class)
