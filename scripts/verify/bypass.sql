@@ -534,19 +534,46 @@ begin
 
   -- CONTRÔLE POSITIF : un cas annulé accepte encore ses comptes, parce que du
   -- matériel a pu être ouvert avant l'annulation.
-  update public.interventions set statut = 'annulee' where id = v_case;
+  --
+  -- Le cas est annulé depuis « en_cours », et non depuis « terminee » : rouvrir
+  -- un dossier clos est désormais refusé, et cette assertion visait par erreur
+  -- ce chemin-là. Elle éprouvait donc la mauvaise chose.
+  declare v_annule uuid;
+  begin
+    insert into public.interventions (patient_id, acte_id, chirurgien_id, panseur_id,
+                                      date_prevue, statut, is_synthetic)
+    select i.patient_id, i.acte_id, i.chirurgien_id, i.panseur_id, now(), 'en_cours', true
+      from public.interventions i where i.id = v_case
+    returning id into v_annule;
+    insert into public.intervention_consommables
+      (intervention_id, consommable_id, quantite_initiale, quantite_restante)
+    values (v_annule, v_cons, 5, null);
+    update public.interventions set statut = 'annulee' where id = v_annule;
+
+    perform set_config('request.jwt.claims',
+      json_build_object('sub', v_pans, 'role','authenticated')::text, true);
+    execute 'set local role authenticated';
+    v_msg := null;
+    begin
+      insert into public.intervention_consommations
+        (intervention_id, consommable_id, quantite, enregistre_par, client_event_id)
+      values (v_annule, v_cons, 1, v_pans, gen_random_uuid());
+    exception when others then v_msg := sqlerrm; end;
+    execute 'reset role';
+  end;
+  perform pg_temp.assert(v_msg is null,
+    'POSITIVE CONTROL: a cancelled case can still record what was actually opened');
+
+  -- Et rouvrir un dossier clos reste refusé.
   perform set_config('request.jwt.claims',
     json_build_object('sub', v_pans, 'role','authenticated')::text, true);
   execute 'set local role authenticated';
   v_msg := null;
-  begin
-    insert into public.intervention_consommations
-      (intervention_id, consommable_id, quantite, enregistre_par, client_event_id)
-    values (v_case, v_cons, 1, v_pans, gen_random_uuid());
+  begin update public.interventions set statut = 'en_cours' where id = v_case;
   exception when others then v_msg := sqlerrm; end;
   execute 'reset role';
-  perform pg_temp.assert(v_msg is null,
-    'POSITIVE CONTROL: a cancelled case can still record what was actually opened');
+  perform pg_temp.assert(v_msg is not null,
+    'A closed case cannot be reopened to switch the immutability guard back off');
 
   perform set_config('request.jwt.claims', '', true);
 end;

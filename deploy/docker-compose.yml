@@ -94,10 +94,21 @@ services:
       KONG_DECLARATIVE_CONFIG: /home/kong/kong.yml
       KONG_DNS_ORDER: LAST,A,CNAME
       KONG_PLUGINS: request-transformer,cors,key-auth
+      # kong.yml nomme $SUPABASE_ANON_KEY et $SUPABASE_SERVICE_KEY. Kong ne
+      # substitue pas les variables d'environnement dans sa configuration
+      # déclarative : sans les deux lignes ci-dessous et l'entrypoint qui
+      # développe le gabarit, la passerelle démarrait avec les noms de variables
+      # comme clés d'API. Constaté au premier démarrage réel de la pile.
+      SUPABASE_ANON_KEY: ${ANON_KEY}
+      SUPABASE_SERVICE_KEY: ${SERVICE_ROLE_KEY}
     ports:
       - "${KONG_HTTP_PORT}:8000"
     volumes:
-      - ./kong/kong.yml:/home/kong/kong.yml:ro
+      # Monté comme gabarit ; l'entrypoint écrit la configuration finale.
+      - ./kong/kong.yml:/home/kong/template.yml:ro
+    entrypoint: >
+      bash -c 'eval "echo \"$$(cat /home/kong/template.yml)\"" > /home/kong/kong.yml
+      && /docker-entrypoint.sh kong docker-start'
 
   nginx:
     image: nginx:1.27-alpine
