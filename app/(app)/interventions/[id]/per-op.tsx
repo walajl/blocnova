@@ -21,6 +21,7 @@ import {
   useInterventionConsommables,
 } from '@/features/interventions/hooks/useInterventions';
 import { useTranslation } from '@/i18n';
+import { uuidV4 } from '@/lib/uuid';
 import { color, radius, space } from '@/theme/tokens';
 
 /**
@@ -57,9 +58,11 @@ export default function PerOpScreen() {
     ajouter.mutate({
       consommableId,
       quantite,
-      clientEventId:
-        globalThis.crypto?.randomUUID?.() ??
-        `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+      // `crypto.randomUUID` exige un contexte sécurisé, donc absent en HTTP
+      // clair — c'est-à-dire sur le réseau hospitalier. Le repli qui vivait ici
+      // fabriquait une chaîne que la colonne `uuid` refusait, et chaque appui
+      // échouait. Voir src/lib/uuid.ts.
+      clientEventId: uuidV4(),
     });
   }
 
@@ -94,6 +97,19 @@ export default function PerOpScreen() {
         mrn={intervention.patient.mrn}
         allergies={intervention.patient.allergies}
       />
+
+      {/* Un appui qui n'atteint pas le serveur doit se voir.
+          `onError` annule bien l'ajout optimiste — c'est le bon geste, une
+          compresse comptée à l'écran sans l'être en base est exactement ce que
+          ce module existe pour empêcher. Mais l'annulation était muette : le
+          total montait, redescendait, et rien ne l'expliquait. L'opérateur
+          n'avait aucun moyen de distinguer « pas encore appuyé » de « appuyé,
+          perdu ». */}
+      {ajouter.isError ? (
+        <Card accent="error">
+          <Text variant="bodyMd" tone="onSurface">{t('perOpNotLogged')}</Text>
+        </Card>
+      ) : null}
 
       <Row style={styles.headerRow}>
         <Text variant="headlineMd" tone="onSurface" style={styles.flex}>

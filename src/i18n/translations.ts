@@ -167,6 +167,7 @@ export const fr = {
   perOpRecent: 'Derniers enregistrements',
   perOpUndo: 'Corriger (-1)',
   perOpOpen: "Suivi per-opératoire",
+  perOpNotLogged: "Cet appui n'a pas été enregistré. Le total affiché ne le compte pas — réessayez.",
 
   // Closure
   closureTitle: "Fin d'intervention",
@@ -422,6 +423,7 @@ export const ar: Record<TranslationKey, string> = {
   perOpRecent: 'آخر التسجيلات',
   perOpUndo: 'تصحيح (-1)',
   perOpOpen: 'المتابعة أثناء العملية',
+  perOpNotLogged: 'لم يُسجَّل هذا الضغط. المجموع المعروض لا يحتسبه — أعد المحاولة.',
 
   closureTitle: 'نهاية العملية',
   closureOpen: 'الإقفال',
