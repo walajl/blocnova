@@ -1,0 +1,94 @@
+# Garde l'application prête, sans qu'aucune machine reste allumée.
+#
+# Deux problèmes, une seule tâche quotidienne.
+#
+#   1. Un projet Supabase du palier gratuit est mis en pause après environ sept
+#      jours sans activité. La base s'endort, et tous les clients — site, APK,
+#      téléphone — affichent une erreur de connexion jusqu'à ce que quelqu'un la
+#      réveille depuis le tableau de bord. Découvrir cela le matin d'une
+#      soutenance coûte dix minutes que personne n'a.
+#
+#   2. Les six cas de démonstration portent la date du jour. Passé minuit ils
+#      sortent du programme et l'écran affiche « Aucune intervention programmée
+#      aujourd'hui », sans rien pour l'expliquer. Constaté deux fois pendant le
+#      développement, à chaque fois en ouvrant l'application le lendemain.
+#
+# Rejouer `reset.sql` chaque matin règle les deux : l'appel réveille le projet,
+# et la journée est remise en place avant que quiconque ouvre l'application.
+#
+# Le contrôle de santé qui suit n'est pas décoratif. Il se connecte comme un vrai
+# utilisateur et relit une intervention : une panne d'authentification, une
+# politique RLS cassée ou une base injoignable font échouer la tâche et
+# apparaître une notification, au lieu d'être découvertes par un soignant.
+name: keepalive
+
+on:
+  schedule:
+    # 05h00 UTC, soit 06h00 à Tunis : la journée est prête avant la première
+    # équipe. GitHub ne garantit pas la minute exacte, ce qui n'a pas
+    # d'importance ici.
+    - cron: '0 5 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: keepalive
+  cancel-in-progress: false
+
+jobs:
+  reveiller:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the PostgreSQL client
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+
+      - name: Restage the demonstration day
+        env:
+          PGCLIENTENCODING: UTF8
+        run: |
+          psql "${{ secrets.SUPABASE_DB_URL }}" -v ON_ERROR_STOP=1 -f scripts/demo/reset.sql
+
+      - name: Health check through the real API
+        env:
+          URL: ${{ secrets.SUPABASE_URL }}
+          KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          set -euo pipefail
+
+          # On se connecte comme le chef de service, exactement comme le ferait
+          # l'application : cela éprouve GoTrue, le jeton, puis PostgREST et les
+          # politiques RLS — pas seulement la présence d'un serveur web.
+          token=$(curl -sf --max-time 30 -X POST "$URL/auth/v1/token?grant_type=password" \
+            -H "apikey: $KEY" -H "Content-Type: application/json" \
+            -d '{"email":"bn-10001@blocnova.local","password":"BlocNova2026!"}' \
+            | python3 -c 'import sys,json; print(json.load(sys.stdin).get("access_token",""))')
+
+          if [ -z "$token" ]; then
+            echo "::error::Connexion impossible — GoTrue ou la base ne répondent pas."
+            exit 1
+          fi
+
+          jour=$(curl -sf --max-time 30 -X POST "$URL/rest/v1/rpc/tableau_de_bord" \
+            -H "apikey: $KEY" -H "Authorization: Bearer $token" \
+            -H "Content-Type: application/json" -d '{}' \
+            | python3 -c 'import sys,json; print(json.load(sys.stdin)[0]["interventions_jour"])')
+
+          echo "Interventions programmées aujourd'hui : $jour"
+
+          # Zéro signifie que la remise en scène n'a pas pris : la base répond,
+          # mais l'application s'ouvrirait sur un programme vide. C'est un échec,
+          # même si rien n'a levé d'erreur jusqu'ici.
+          if [ "$jour" -lt 1 ]; then
+            echo "::error::Le programme du jour est vide après la remise en scène."
+            exit 1
+          fi
+
+      - name: Check the hosted app answers
+        run: |
+          set -euo pipefail
+          for url in https://blocnova.vercel.app https://blocnova.vercel.app/alertes; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "$url")
+            echo "$code  $url"
+            [ "$code" = "200" ] || { echo "::error::$url a répondu $code"; exit 1; }
+          done
