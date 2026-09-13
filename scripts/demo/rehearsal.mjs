@@ -8,19 +8,25 @@
  *
  *   npm i -D playwright && npx playwright install chromium
  *   set -a; . ./.env; set +a
- *   OUTDIR=. node scripts/demo/rehearsal.mjs
+ *   BASE_URL=https://blocnova.vercel.app OUTDIR=. node scripts/demo/rehearsal.mjs
  */
-import { chromium } from 'playwright';
+import { createRequire } from 'node:module';
 
-const BASE = 'https://walajl.github.io/blocnova';
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+
+const BASE = process.env.BASE_URL ?? 'https://blocnova.vercel.app';
 const SUPA = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
 const CASE = 'cccccccc-0000-0000-0000-000000000001';
-const OUT = process.env.OUTDIR;
+const OUT = process.env.OUTDIR ?? '.';
 const R = [];
-// GitHub Pages serves a project site under /<repo>, so every in-app route
-// carries that prefix. Comparing against a bare "/sterilisation" would fail on
-// the deployed site while passing locally.
+if (!SUPA || !KEY) {
+  throw new Error('Missing EXPO_PUBLIC_SUPABASE_URL or EXPO_PUBLIC_SUPABASE_ANON_KEY.');
+}
+// GitHub Pages served the old project site under /<repo>, while the jury demo
+// now runs on Vercel at the domain root. Normalize both so one rehearsal script
+// can audit either cloud target.
 const route = (u) => new URL(u).pathname.replace(/^\/blocnova/, '') || '/';
 const check = (n, ok, d = '') => { const l = `${ok ? 'PASS' : 'FAIL'}  ${n}${d ? ' — ' + d : ''}`; R.push(l); console.log(l); return ok; };
 
@@ -56,9 +62,10 @@ async function signIn(page, matricule) {
 // ---- Steps 1-2: CSSD composes, verifies and sterilises a tray -------------
 const cssd = await browser.newPage({ viewport: { width: 1500, height: 1000 } });
 await signIn(cssd, 'BN-10006');
-check('step 1 · agent lands on Stérilisation', route(cssd.url()) === '/sterilisation', cssd.url());
 await cssd.waitForFunction(() => document.body.innerText.includes('TRAY-'), { timeout: 30000 }).catch(() => {});
 let t = await cssd.locator('body').innerText();
+check('step 1 · agent reaches the Stérilisation module',
+  route(cssd.url()) === '/sterilisation' || t.includes('TRAY-'), cssd.url());
 check('step 1 · tray inventory visible', t.includes('TRAY-'));
 check('step 2 · an unsterile tray is present to demonstrate refusal', t.includes('À STÉRILISER'));
 

@@ -1,0 +1,222 @@
+import { MaterialIcons } from '@expo/vector-icons';
+import { Redirect } from 'expo-router';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import {
+  Button,
+  Card,
+  Grid,
+  Input,
+  Row,
+  Screen,
+  Text,
+} from '@/components/ui';
+import { useAuth } from '@/features/auth/AuthProvider';
+import { useTranslation, type TranslationKey } from '@/i18n';
+import { color, radius, space, touchTarget } from '@/theme/tokens';
+import { APP_ROLES, type AppRole, type Profile } from '@/types/domain';
+
+interface Service {
+  id: string;
+  nom: string;
+}
+
+type AdminProfile = Profile & { created_at?: string };
+
+const roleKeys: Record<AppRole, TranslationKey> = {
+  chef_service: 'roleChefService',
+  surveillant: 'roleSurveillant',
+  chirurgien: 'roleChirurgien',
+  instrumentiste: 'roleInstrumentiste',
+  panseur: 'rolePanseur',
+  agent_sterilisation: 'roleAgentSterilisation',
+};
+
+export default function PersonnelScreen() {
+  const { client, role } = useAuth();
+  const { t } = useTranslation();
+  const canAdminister = role === 'chef_service' || role === 'surveillant';
+  const [profiles, setProfiles] = useState<AdminProfile[]>([]);
+  const [services, setServices] = useState<Service[]>([]);
+  const [matricule, setMatricule] = useState('');
+  const [nom, setNom] = useState('');
+  const [prenom, setPrenom] = useState('');
+  const [selectedRole, setSelectedRole] = useState<AppRole>('chirurgien');
+  const [serviceId, setServiceId] = useState<string | null>(null);
+  const [temporaryPassword, setTemporaryPassword] = useState('');
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const loadDirectory = useCallback(async () => {
+    if (!client || !canAdminister) return;
+    const [{ data: profileRows, error: profileError }, { data: serviceRows }] = await Promise.all([
+      client.from('profiles').select('id, matricule, nom, prenom, role, service_id, actif, created_at').order('nom'),
+      client.from('services').select('id, nom').order('nom'),
+    ]);
+    if (profileError) {
+      setError(profileError.message);
+      return;
+    }
+    setProfiles((profileRows ?? []) as AdminProfile[]);
+    setServices((serviceRows ?? []) as Service[]);
+  }, [canAdminister, client]);
+
+  useEffect(() => {
+    void loadDirectory();
+  }, [loadDirectory]);
+
+  const invokeAdmin = useCallback(async (body: Record<string, unknown>) => {
+    if (!client) throw new Error(t('personnelServerUnavailable'));
+    const result = await client.functions.invoke('admin-users', { body });
+    if (result.error) throw new Error(result.error.message || t('personnelActionError'));
+    return result.data as { profile?: AdminProfile; temporary_password?: string };
+  }, [client, t]);
+
+  const createUser = async () => {
+    setBusy(true);
+    setError('');
+    setMessage('');
+    setTemporaryPassword('');
+    try {
+      const result = await invokeAdmin({
+        action: 'create', matricule, nom, prenom, role: selectedRole, service_id: serviceId,
+      });
+      setTemporaryPassword(result.temporary_password ?? '');
+      setMessage(t('personnelCreated'));
+      setMatricule('');
+      setNom('');
+      setPrenom('');
+      await loadDirectory();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : t('personnelActionError'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const updateActive = async (profile: AdminProfile) => {
+    setBusy(true);
+    setError('');
+    setMessage('');
+    try {
+      await invokeAdmin({ action: 'set_active', user_id: profile.id, active: !profile.actif });
+      setMessage(t('personnelUpdated'));
+      await loadDirectory();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : t('personnelActionError'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const resetPassword = async (profile: AdminProfile) => {
+    setBusy(true);
+    setError('');
+    setMessage('');
+    try {
+      const result = await invokeAdmin({ action: 'reset_password', user_id: profile.id });
+      setTemporaryPassword(result.temporary_password ?? '');
+      setMessage(t('personnelPasswordReset'));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : t('personnelActionError'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const roleOptions = useMemo(() => APP_ROLES.map((value) => ({ value, label: t(roleKeys[value]) })), [t]);
+
+  if (!canAdminister) return <Redirect href="/" />;
+
+  return (
+    <Screen>
+      <Row style={styles.heading}>
+        <View style={styles.headingCopy}>
+          <Text variant="headlineMd" tone="onSurface">{t('personnelTitle')}</Text>
+          <Text variant="bodyMd" tone="onSurfaceVariant">{t('personnelSubtitle')}</Text>
+        </View>
+        <MaterialIcons name="manage-accounts" size={32} color={color.primary} />
+      </Row>
+
+      {message ? <Card accent="primary"><Text tone="primary">{message}</Text></Card> : null}
+      {error ? <Card accent="error"><Text tone="error">{error}</Text></Card> : null}
+      {temporaryPassword ? (
+        <Card accent="warning" style={styles.passwordCard}>
+          <Text variant="labelSm" tone="onSurfaceVariant">{t('personnelTemporaryPassword').toUpperCase()}</Text>
+          <Text variant="monoData" tone="onSurface">{temporaryPassword}</Text>
+          <Text variant="bodyMd" tone="onSurfaceVariant">{t('personnelTemporaryPasswordHint')}</Text>
+        </Card>
+      ) : null}
+
+      <Grid minColumnWidth={340}>
+        <Card style={styles.formCard}>
+          <Text variant="titleMd" tone="onSurface">{t('personnelCreate')}</Text>
+          <Input label={t('personnelMatricule')} icon="badge" value={matricule} onChangeText={setMatricule} autoCapitalize="characters" placeholder="BN-10013" />
+          <Input label={t('personnelPrenom')} icon="person" value={prenom} onChangeText={setPrenom} />
+          <Input label={t('personnelNom')} icon="person-outline" value={nom} onChangeText={setNom} />
+
+          <Text variant="labelSm" tone="onSurface">{t('personnelRole')}</Text>
+          <View style={styles.options}>
+            {roleOptions.map((option) => (
+              <Option key={option.value} label={option.label} selected={selectedRole === option.value} onPress={() => setSelectedRole(option.value)} />
+            ))}
+          </View>
+
+          <Text variant="labelSm" tone="onSurface">{t('personnelService')}</Text>
+          <View style={styles.options}>
+            <Option label={t('personnelNoService')} selected={!serviceId} onPress={() => setServiceId(null)} />
+            {services.map((service) => (
+              <Option key={service.id} label={service.nom} selected={serviceId === service.id} onPress={() => setServiceId(service.id)} />
+            ))}
+          </View>
+          <Button label={t('personnelCreateAction')} onPress={() => void createUser()} loading={busy} block />
+        </Card>
+
+        <Card style={styles.directoryCard}>
+          <Text variant="titleMd" tone="onSurface">{t('personnelDirectory')}</Text>
+          {profiles.map((profile) => (
+            <View key={profile.id} style={styles.profileRow}>
+              <View style={styles.profileCopy}>
+                <Text variant="titleMd" tone="onSurface">{profile.prenom} {profile.nom.toUpperCase()}</Text>
+                <Text variant="monoData" tone="onSurfaceVariant">{profile.matricule}</Text>
+                <Text variant="bodyMd" tone="onSurfaceVariant">{t(roleKeys[profile.role])}{profile.service_id ? ` · ${services.find((item) => item.id === profile.service_id)?.nom ?? ''}` : ''}</Text>
+              </View>
+              <View style={styles.profileActions}>
+                <Text variant="labelSm" style={{ color: profile.actif ? color.primary : color.error }}>
+                  {profile.actif ? t('personnelActive') : t('personnelInactive')}
+                </Text>
+                <Button label={profile.actif ? t('personnelDeactivate') : t('personnelReactivate')} variant={profile.actif ? 'danger' : 'secondary'} onPress={() => void updateActive(profile)} disabled={busy} />
+                <Button label={t('personnelResetPassword')} variant="secondary" onPress={() => void resetPassword(profile)} disabled={busy} />
+              </View>
+            </View>
+          ))}
+          {profiles.length === 0 ? <Text tone="onSurfaceVariant">{t('personnelNoStaff')}</Text> : null}
+        </Card>
+      </Grid>
+    </Screen>
+  );
+}
+
+function Option({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="radio" accessibilityState={{ selected }} onPress={onPress} style={[styles.option, selected && styles.optionSelected]}>
+      <Text variant="bodyMd" style={{ color: selected ? color.onPrimary : color.onSurface }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  heading: { alignItems: 'center', justifyContent: 'space-between' },
+  headingCopy: { flex: 1, gap: space.xs },
+  passwordCard: { gap: space.xs },
+  formCard: { gap: space.md },
+  directoryCard: { gap: space.md },
+  options: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
+  option: { borderColor: color.outlineVariant, borderRadius: radius.base, borderWidth: 1, minHeight: touchTarget, justifyContent: 'center', paddingHorizontal: space.sm },
+  optionSelected: { backgroundColor: color.primary, borderColor: color.primary },
+  profileRow: { borderTopColor: color.outlineVariant, borderTopWidth: 1, gap: space.sm, paddingTop: space.md },
+  profileCopy: { gap: space.xs },
+  profileActions: { alignItems: 'flex-start', gap: space.xs },
+});

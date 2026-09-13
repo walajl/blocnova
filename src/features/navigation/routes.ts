@@ -18,6 +18,7 @@ const SUPERVISION: NavItem = { href: '/supervision', labelKey: 'navSupervision',
 const TRACABILITE: NavItem = { href: '/tracabilite', labelKey: 'recallTitle', icon: 'fact-check' };
 const ALERTES: NavItem = { href: '/alertes', labelKey: 'navAlertes', icon: 'notifications' };
 const SETTINGS: NavItem = { href: '/settings', labelKey: 'navSettings', icon: 'settings' };
+const PERSONNEL: NavItem = { href: '/personnel', labelKey: 'navPersonnel', icon: 'manage-accounts' };
 
 /**
  * What each role sees.
@@ -30,8 +31,8 @@ const SETTINGS: NavItem = { href: '/settings', labelKey: 'navSettings', icon: 's
  * confidentiality bug.
  */
 const NAV_BY_ROLE: Record<AppRole, NavItem[]> = {
-  chef_service: [DASHBOARD, SUPERVISION, INTERVENTIONS, STERILISATION, TRACABILITE, ALERTES, SETTINGS],
-  surveillant: [DASHBOARD, SUPERVISION, INTERVENTIONS, STERILISATION, TRACABILITE, ALERTES, SETTINGS],
+  chef_service: [DASHBOARD, SUPERVISION, INTERVENTIONS, STERILISATION, TRACABILITE, ALERTES, PERSONNEL, SETTINGS],
+  surveillant: [DASHBOARD, SUPERVISION, INTERVENTIONS, STERILISATION, TRACABILITE, ALERTES, PERSONNEL, SETTINGS],
   chirurgien: [AGENDA, INTERVENTIONS, ALERTES, SETTINGS],
   instrumentiste: [INTERVENTIONS, STERILISATION, ALERTES, SETTINGS],
   panseur: [INTERVENTIONS, ALERTES, SETTINGS],

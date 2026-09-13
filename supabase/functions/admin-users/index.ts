@@ -1,0 +1,173 @@
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.112.4';
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+
+const roles = new Set([
+  'chef_service',
+  'surveillant',
+  'chirurgien',
+  'instrumentiste',
+  'panseur',
+  'agent_sterilisation',
+]);
+
+const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
+const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+const anonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? serviceRoleKey;
+
+const admin = createClient(supabaseUrl, serviceRoleKey, {
+  auth: { autoRefreshToken: false, persistSession: false },
+});
+
+function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  });
+}
+
+function temporaryPassword(): string {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%';
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (value) => alphabet[value % alphabet.length]).join('');
+}
+
+function matriculeToEmail(matricule: string): string {
+  return `${matricule.trim().toLowerCase()}@blocnova.local`;
+}
+
+function cleanText(value: unknown, maxLength: number): string {
+  return typeof value === 'string' ? value.trim().slice(0, maxLength) : '';
+}
+
+async function audit(actorId: string, action: string, recordId: string, data: unknown): Promise<void> {
+  await admin.from('audit_logs').insert({
+    actor_id: actorId,
+    action,
+    table_name: 'profiles',
+    record_id: recordId,
+    new_data: data,
+  });
+}
+
+Deno.serve(async (request) => {
+  if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  if (request.method !== 'POST') return json({ message: 'Méthode non autorisée.' }, 405);
+
+  try {
+    const authorization = request.headers.get('Authorization');
+    if (!authorization?.startsWith('Bearer ')) {
+      return json({ message: 'Session requise.' }, 401);
+    }
+
+    const caller = createClient(supabaseUrl, anonKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+      global: { headers: { Authorization: authorization } },
+    });
+    const { data: userData, error: userError } = await caller.auth.getUser();
+    if (userError || !userData.user) return json({ message: 'Session invalide.' }, 401);
+
+    const { data: actor, error: actorError } = await admin
+      .from('profiles')
+      .select('id, role, actif')
+      .eq('id', userData.user.id)
+      .single();
+    if (actorError || !actor?.actif || !['chef_service', 'surveillant'].includes(actor.role)) {
+      return json({ message: 'Droits administrateur requis.' }, 403);
+    }
+
+    const body = await request.json() as Record<string, unknown>;
+    const action = body.action;
+
+    if (action === 'create') {
+      const matricule = cleanText(body.matricule, 32).toUpperCase();
+      const nom = cleanText(body.nom, 80);
+      const prenom = cleanText(body.prenom, 80);
+      const role = cleanText(body.role, 32);
+      const serviceId = cleanText(body.service_id, 64) || null;
+
+      if (!/^[A-Z0-9-]{2,32}$/.test(matricule) || !nom || !prenom || !roles.has(role)) {
+        return json({ message: 'Matricule, nom, prénom et rôle sont obligatoires.' }, 400);
+      }
+
+      const password = temporaryPassword();
+      const { data: created, error: createError } = await admin.auth.admin.createUser({
+        email: matriculeToEmail(matricule),
+        password,
+        email_confirm: true,
+        user_metadata: { matricule, nom, prenom, role },
+      });
+      if (createError || !created.user) {
+        return json({ message: createError?.message ?? 'Création du compte impossible.' }, 409);
+      }
+
+      const { data: profile, error: profileError } = await admin
+        .from('profiles')
+        .insert({
+          id: created.user.id,
+          matricule,
+          nom,
+          prenom,
+          role,
+          service_id: serviceId,
+          actif: true,
+        })
+        .select('id, matricule, nom, prenom, role, service_id, actif')
+        .single();
+
+      if (profileError || !profile) {
+        await admin.auth.admin.deleteUser(created.user.id);
+        return json({ message: profileError?.message ?? 'Profil impossible à créer.' }, 409);
+      }
+
+      await audit(userData.user.id, 'ADMIN_CREATE', profile.id, profile);
+      return json({ profile, temporary_password: password });
+    }
+
+    if (action === 'set_active') {
+      const userId = cleanText(body.user_id, 64);
+      const active = body.active === true;
+      if (!userId || userId === userData.user.id) {
+        return json({ message: 'Action impossible sur ce compte.' }, 400);
+      }
+
+      const { error: authError } = await admin.auth.admin.updateUserById(userId, {
+        ban_duration: active ? 'none' : '876000h',
+      });
+      if (authError) return json({ message: authError.message }, 409);
+
+      const { data: profile, error: profileError } = await admin
+        .from('profiles')
+        .update({ actif: active })
+        .eq('id', userId)
+        .select('id, matricule, nom, prenom, role, service_id, actif')
+        .single();
+      if (profileError || !profile) {
+        await admin.auth.admin.updateUserById(userId, { ban_duration: active ? '876000h' : 'none' });
+        return json({ message: profileError?.message ?? 'Mise à jour impossible.' }, 409);
+      }
+
+      await audit(userData.user.id, active ? 'ADMIN_ACTIVATE' : 'ADMIN_DEACTIVATE', userId, profile);
+      return json({ profile });
+    }
+
+    if (action === 'reset_password') {
+      const userId = cleanText(body.user_id, 64);
+      if (!userId) return json({ message: 'Compte manquant.' }, 400);
+      const password = temporaryPassword();
+      const { error } = await admin.auth.admin.updateUserById(userId, { password });
+      if (error) return json({ message: error.message }, 409);
+      await audit(userData.user.id, 'ADMIN_RESET_PASSWORD', userId, { id: userId });
+      return json({ temporary_password: password });
+    }
+
+    return json({ message: 'Action inconnue.' }, 400);
+  } catch (error) {
+    return json({ message: error instanceof Error ? error.message : 'Erreur serveur.' }, 500);
+  }
+});

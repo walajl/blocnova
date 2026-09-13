@@ -1,4 +1,5 @@
 node_modules/
+.npm-cache/
 .expo/
 dist/
 web-build/
@@ -51,3 +52,6 @@ backend/target/
 
 .vercel
 .env*
+
+# Local E2E evidence
+work/e2e/

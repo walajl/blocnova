@@ -43,6 +43,7 @@ export const fr = {
   navAgenda: 'Programme',
   navSupervision: 'Supervision',
   navSettings: 'Paramètres',
+  navPersonnel: 'Personnel',
 
   // Connectivity — staff must always know whether their data has actually been saved.
   syncConnected: 'Système connecté',
@@ -279,6 +280,32 @@ export const fr = {
   settingsLanguage: 'Langue',
   settingsServerAddress: 'Adresse du serveur',
   settingsServerHint: 'ex : http://192.168.1.50:8000',
+
+  // Personnel administration
+  personnelTitle: 'Gestion du personnel',
+  personnelSubtitle: 'Créer, désactiver et réinitialiser les comptes du bloc.',
+  personnelCreate: 'Nouveau compte',
+  personnelDirectory: 'Annuaire du personnel',
+  personnelMatricule: 'Matricule',
+  personnelNom: 'Nom',
+  personnelPrenom: 'Prénom',
+  personnelRole: 'Rôle',
+  personnelService: 'Service',
+  personnelNoService: 'Aucun service',
+  personnelCreateAction: 'Créer le compte',
+  personnelActive: 'Actif',
+  personnelInactive: 'Désactivé',
+  personnelDeactivate: 'Désactiver',
+  personnelReactivate: 'Réactiver',
+  personnelResetPassword: 'Nouveau code',
+  personnelTemporaryPassword: 'Code temporaire à transmettre',
+  personnelTemporaryPasswordHint: 'Le code est affiché une seule fois. Transmettez-le au membre du personnel.',
+  personnelCreated: 'Compte créé.',
+  personnelPasswordReset: 'Nouveau code généré.',
+  personnelUpdated: 'Compte mis à jour.',
+  personnelActionError: 'Action impossible.',
+  personnelServerUnavailable: 'Serveur indisponible.',
+  personnelNoStaff: 'Aucun membre du personnel.',
 } as const;
 
 export type TranslationKey = keyof typeof fr;
@@ -312,6 +339,7 @@ export const ar: Record<TranslationKey, string> = {
   navAgenda: 'البرنامج',
   navSupervision: 'الإشراف',
   navSettings: 'الإعدادات',
+  navPersonnel: 'الموظفون',
 
   syncConnected: 'النظام متصل',
   syncOffline: 'غير متصل',
@@ -525,6 +553,31 @@ export const ar: Record<TranslationKey, string> = {
   settingsLanguage: 'اللغة',
   settingsServerAddress: 'عنوان الخادم',
   settingsServerHint: 'مثال: http://192.168.1.50:8000',
+
+  personnelTitle: 'إدارة الموظفين',
+  personnelSubtitle: 'إنشاء وتعطيل وإعادة تعيين حسابات الجناح.',
+  personnelCreate: 'حساب جديد',
+  personnelDirectory: 'دليل الموظفين',
+  personnelMatricule: 'الرقم المهني',
+  personnelNom: 'اللقب',
+  personnelPrenom: 'الاسم',
+  personnelRole: 'الدور',
+  personnelService: 'القسم',
+  personnelNoService: 'بدون قسم',
+  personnelCreateAction: 'إنشاء الحساب',
+  personnelActive: 'نشط',
+  personnelInactive: 'معطل',
+  personnelDeactivate: 'تعطيل',
+  personnelReactivate: 'إعادة التفعيل',
+  personnelResetPassword: 'رمز جديد',
+  personnelTemporaryPassword: 'الرمز المؤقت للتسليم',
+  personnelTemporaryPasswordHint: 'يظهر الرمز مرة واحدة. سلمه إلى الموظف.',
+  personnelCreated: 'تم إنشاء الحساب.',
+  personnelPasswordReset: 'تم إنشاء رمز جديد.',
+  personnelUpdated: 'تم تحديث الحساب.',
+  personnelActionError: 'تعذر تنفيذ العملية.',
+  personnelServerUnavailable: 'الخادم غير متاح.',
+  personnelNoStaff: 'لا يوجد موظفون.',
 };
 
 export const translations = { fr, ar } as const;

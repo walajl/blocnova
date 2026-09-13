@@ -384,6 +384,12 @@ inspector_port = 8083
 # The Deno major version to use.
 deno_version = 2
 
+# The function validates the caller's bearer token and administrator role itself.
+# Gateway verification is disabled so browser CORS preflight requests can reach
+# the function without a bearer token.
+[functions.admin-users]
+verify_jwt = false
+
 # [edge_runtime.secrets]
 # secret_key = "env(SECRET_VALUE)"
 
