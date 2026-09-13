@@ -5,19 +5,38 @@ import {
   Inter_700Bold,
 } from '@expo-google-fonts/inter';
 import { JetBrainsMono_500Medium } from '@expo-google-fonts/jetbrains-mono';
-import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { Stack, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { Button } from '@/components/ui/Button';
+import { Text } from '@/components/ui/Text';
 import { AuthProvider } from '@/features/auth/AuthProvider';
 import { I18nProvider } from '@/i18n';
-import { createQueryClient, queryPersister } from '@/lib/query-client';
+import { createQueryClient } from '@/lib/query-client';
 import { color } from '@/theme/tokens';
 
 void SplashScreen.preventAutoHideAsync();
+
+/** Keeps a route failure recoverable during a live case or demonstration. */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  return (
+    <SafeAreaProvider>
+      <View style={styles.errorScreen}>
+        <Text variant="headlineMd">BlocNova</Text>
+        <Text variant="bodyLg" style={styles.errorMessage}>
+          Une erreur inattendue est survenue. Réessayez pour reprendre.
+        </Text>
+        <Button label="Réessayer" onPress={() => void retry()} />
+        {__DEV__ ? <Text variant="bodyMd">{error.message}</Text> : null}
+      </View>
+    </SafeAreaProvider>
+  );
+}
 
 /**
  * Le sens de lecture n'est pas posé ici, et c'est un choix corrigé.
@@ -70,10 +89,7 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <I18nProvider>
-        <PersistQueryClientProvider
-          client={queryClient}
-          persistOptions={{ persister: queryPersister, maxAge: 24 * 60 * 60 * 1000 }}
-        >
+        <QueryClientProvider client={queryClient}>
           <AuthProvider>
             <Stack
               screenOptions={{
@@ -82,8 +98,23 @@ export default function RootLayout() {
               }}
             />
           </AuthProvider>
-        </PersistQueryClientProvider>
+        </QueryClientProvider>
       </I18nProvider>
     </SafeAreaProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  errorScreen: {
+    alignItems: 'center',
+    backgroundColor: color.background,
+    flex: 1,
+    gap: 16,
+    justifyContent: 'center',
+    padding: 24,
+  },
+  errorMessage: {
+    maxWidth: 480,
+    textAlign: 'center',
+  },
+});

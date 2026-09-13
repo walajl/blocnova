@@ -34,6 +34,11 @@ const chunkKey = (key: string, index: number) => `${key}.${index}`;
 
 const isWeb = Platform.OS === 'web';
 
+// A browser cannot provide the same hardware-backed guarantee as SecureStore.
+// Keep the session only for the lifetime of this tab instead of writing a
+// bearer token containing access to patient data into localStorage.
+const webMemory = new Map<string, string>();
+
 function splitIntoChunks(value: string): string[] {
   const chunks: string[] = [];
   for (let offset = 0; offset < value.length; offset += CHUNK_SIZE) {
@@ -61,12 +66,7 @@ async function clearChunks(key: string, from: number, to: number): Promise<void>
 export const secureStorage = {
   async getItem(key: string): Promise<string | null> {
     if (isWeb) {
-      try {
-        return globalThis.localStorage?.getItem(key) ?? null;
-      } catch {
-        // Private browsing and blocked site data both throw on access.
-        return null;
-      }
+      return webMemory.get(key) ?? null;
     }
 
     const count = await readChunkCount(key);
@@ -89,11 +89,7 @@ export const secureStorage = {
 
   async setItem(key: string, value: string): Promise<void> {
     if (isWeb) {
-      try {
-        globalThis.localStorage?.setItem(key, value);
-      } catch {
-        // Storage full or blocked; the session simply will not persist.
-      }
+      webMemory.set(key, value);
       return;
     }
 
@@ -114,11 +110,7 @@ export const secureStorage = {
 
   async removeItem(key: string): Promise<void> {
     if (isWeb) {
-      try {
-        globalThis.localStorage?.removeItem(key);
-      } catch {
-        // Nothing to do; the value was unreachable anyway.
-      }
+      webMemory.delete(key);
       return;
     }
 

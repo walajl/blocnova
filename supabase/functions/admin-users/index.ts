@@ -1,10 +1,12 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.112.4';
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
+const defaultOrigin = 'https://blocnova.vercel.app';
+const allowedOrigins = new Set(
+  (Deno.env.get('ALLOWED_ORIGINS') ?? defaultOrigin)
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean),
+);
 
 const roles = new Set([
   'chef_service',
@@ -23,10 +25,19 @@ const admin = createClient(supabaseUrl, serviceRoleKey, {
   auth: { autoRefreshToken: false, persistSession: false },
 });
 
-function json(body: unknown, status = 200): Response {
+function corsHeaders(origin: string): Record<string, string> {
+  return {
+    'Access-Control-Allow-Origin': allowedOrigins.has(origin) ? origin : defaultOrigin,
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    Vary: 'Origin',
+  };
+}
+
+function json(body: unknown, status = 200, origin = defaultOrigin): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    headers: { ...corsHeaders(origin), 'Content-Type': 'application/json' },
   });
 }
 
@@ -56,13 +67,17 @@ async function audit(actorId: string, action: string, recordId: string, data: un
 }
 
 Deno.serve(async (request) => {
-  if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
-  if (request.method !== 'POST') return json({ message: 'Méthode non autorisée.' }, 405);
+  const requestOrigin = request.headers.get('Origin') ?? defaultOrigin;
+  const responseOrigin = allowedOrigins.has(requestOrigin) ? requestOrigin : defaultOrigin;
+  const respond = (body: unknown, status = 200): Response => json(body, status, responseOrigin);
+
+  if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders(responseOrigin) });
+  if (request.method !== 'POST') return respond({ message: 'Méthode non autorisée.' }, 405);
 
   try {
     const authorization = request.headers.get('Authorization');
     if (!authorization?.startsWith('Bearer ')) {
-      return json({ message: 'Session requise.' }, 401);
+      return respond({ message: 'Session requise.' }, 401);
     }
 
     const caller = createClient(supabaseUrl, anonKey, {
@@ -70,7 +85,7 @@ Deno.serve(async (request) => {
       global: { headers: { Authorization: authorization } },
     });
     const { data: userData, error: userError } = await caller.auth.getUser();
-    if (userError || !userData.user) return json({ message: 'Session invalide.' }, 401);
+    if (userError || !userData.user) return respond({ message: 'Session invalide.' }, 401);
 
     const { data: actor, error: actorError } = await admin
       .from('profiles')
@@ -78,7 +93,7 @@ Deno.serve(async (request) => {
       .eq('id', userData.user.id)
       .single();
     if (actorError || !actor?.actif || !['chef_service', 'surveillant'].includes(actor.role)) {
-      return json({ message: 'Droits administrateur requis.' }, 403);
+      return respond({ message: 'Droits administrateur requis.' }, 403);
     }
 
     const body = await request.json() as Record<string, unknown>;
@@ -92,7 +107,7 @@ Deno.serve(async (request) => {
       const serviceId = cleanText(body.service_id, 64) || null;
 
       if (!/^[A-Z0-9-]{2,32}$/.test(matricule) || !nom || !prenom || !roles.has(role)) {
-        return json({ message: 'Matricule, nom, prénom et rôle sont obligatoires.' }, 400);
+        return respond({ message: 'Matricule, nom, prénom et rôle sont obligatoires.' }, 400);
       }
 
       const password = temporaryPassword();
@@ -103,7 +118,7 @@ Deno.serve(async (request) => {
         user_metadata: { matricule, nom, prenom, role },
       });
       if (createError || !created.user) {
-        return json({ message: createError?.message ?? 'Création du compte impossible.' }, 409);
+        return respond({ message: createError?.message ?? 'Création du compte impossible.' }, 409);
       }
 
       const { data: profile, error: profileError } = await admin
@@ -122,24 +137,24 @@ Deno.serve(async (request) => {
 
       if (profileError || !profile) {
         await admin.auth.admin.deleteUser(created.user.id);
-        return json({ message: profileError?.message ?? 'Profil impossible à créer.' }, 409);
+        return respond({ message: profileError?.message ?? 'Profil impossible à créer.' }, 409);
       }
 
       await audit(userData.user.id, 'ADMIN_CREATE', profile.id, profile);
-      return json({ profile, temporary_password: password });
+      return respond({ profile, temporary_password: password });
     }
 
     if (action === 'set_active') {
       const userId = cleanText(body.user_id, 64);
       const active = body.active === true;
       if (!userId || userId === userData.user.id) {
-        return json({ message: 'Action impossible sur ce compte.' }, 400);
+        return respond({ message: 'Action impossible sur ce compte.' }, 400);
       }
 
       const { error: authError } = await admin.auth.admin.updateUserById(userId, {
         ban_duration: active ? 'none' : '876000h',
       });
-      if (authError) return json({ message: authError.message }, 409);
+      if (authError) return respond({ message: authError.message }, 409);
 
       const { data: profile, error: profileError } = await admin
         .from('profiles')
@@ -149,25 +164,25 @@ Deno.serve(async (request) => {
         .single();
       if (profileError || !profile) {
         await admin.auth.admin.updateUserById(userId, { ban_duration: active ? '876000h' : 'none' });
-        return json({ message: profileError?.message ?? 'Mise à jour impossible.' }, 409);
+        return respond({ message: profileError?.message ?? 'Mise à jour impossible.' }, 409);
       }
 
       await audit(userData.user.id, active ? 'ADMIN_ACTIVATE' : 'ADMIN_DEACTIVATE', userId, profile);
-      return json({ profile });
+      return respond({ profile });
     }
 
     if (action === 'reset_password') {
       const userId = cleanText(body.user_id, 64);
-      if (!userId) return json({ message: 'Compte manquant.' }, 400);
+      if (!userId) return respond({ message: 'Compte manquant.' }, 400);
       const password = temporaryPassword();
       const { error } = await admin.auth.admin.updateUserById(userId, { password });
-      if (error) return json({ message: error.message }, 409);
+      if (error) return respond({ message: error.message }, 409);
       await audit(userData.user.id, 'ADMIN_RESET_PASSWORD', userId, { id: userId });
-      return json({ temporary_password: password });
+      return respond({ temporary_password: password });
     }
 
-    return json({ message: 'Action inconnue.' }, 400);
+    return respond({ message: 'Action inconnue.' }, 400);
   } catch (error) {
-    return json({ message: error instanceof Error ? error.message : 'Erreur serveur.' }, 500);
+    return respond({ message: error instanceof Error ? error.message : 'Erreur serveur.' }, 500);
   }
 });

@@ -1,0 +1,47 @@
+name: production-health
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-health
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the hosted web app
+        run: |
+          set -euo pipefail
+          for url in https://blocnova.vercel.app https://blocnova.vercel.app/alertes; do
+            code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 "$url")
+            echo "$code  $url"
+            [ "$code" = "200" ] || { echo "::error::$url answered $code"; exit 1; }
+          done
+
+      - name: Check Supabase Auth without reading clinical data
+        env:
+          URL: ${{ secrets.SUPABASE_URL }}
+          KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$URL"
+          test -n "$KEY"
+          code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 \
+            -H "apikey: $KEY" "$URL/auth/v1/health")
+          echo "$code  $URL/auth/v1/health"
+          [ "$code" = "200" ] || { echo "::error::Supabase Auth health endpoint answered $code"; exit 1; }
+
+      - name: Check security headers
+        run: |
+          set -euo pipefail
+          headers=$(curl -sSI --max-time 30 https://blocnova.vercel.app)
+          echo "$headers"
+          grep -qi '^strict-transport-security:' <<< "$headers"
+          grep -qi '^x-content-type-options: nosniff' <<< "$headers"

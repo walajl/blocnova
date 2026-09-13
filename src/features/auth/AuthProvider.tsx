@@ -1,4 +1,5 @@
 import type { Session } from '@supabase/supabase-js';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   createContext,
   useCallback,
@@ -34,10 +35,11 @@ export interface AuthValue {
 
 const AuthContext = createContext<AuthValue | null>(null);
 
-/** Où la session Spring est conservée entre deux lancements. */
+/** Session Spring: SecureStore on device, memory-only for the browser tab. */
 const SPRING_SESSION_KEY = 'blocnova.spring.session';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
   const [client, setClient] = useState<BlocNovaClient | null>(null);
   const [serverUrl, setServerUrlState] = useState('');
   const [session, setSession] = useState<Session | null>(null);
@@ -47,6 +49,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Guards against a late async result overwriting newer state after the
   // server address changes or the component unmounts.
   const generation = useRef(0);
+
+  const clearSensitiveCache = useCallback(() => {
+    queryClient.clear();
+  }, [queryClient]);
 
   // Restaure une session Spring au démarrage.
   //
@@ -141,12 +147,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(next);
       if (!next) {
         setProfile(null);
+        clearSensitiveCache();
         setInitialising(false);
       }
     });
 
     return () => sub.subscription.unsubscribe();
-  }, [client]);
+  }, [client, clearSensitiveCache]);
 
   // Load the staff profile behind the session.
   useEffect(() => {
@@ -176,6 +183,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // rien pour lui dire pourquoi. On le renvoie à la connexion.
       if (!error && !data) {
         await client.auth.signOut();
+        clearSensitiveCache();
         setSession(null);
         setProfile(null);
         setInitialising(false);
@@ -189,7 +197,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [client, session]);
+  }, [client, session, clearSensitiveCache]);
 
   const signIn = useCallback(
     async (matricule: string, password: string) => {
@@ -241,6 +249,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setApiToken(null);
       setSession(null);
       setProfile(null);
+      clearSensitiveCache();
       await secureStorage.removeItem(SPRING_SESSION_KEY);
       return;
     }
@@ -248,7 +257,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await client.auth.signOut();
     setSession(null);
     setProfile(null);
-  }, [client]);
+    clearSensitiveCache();
+  }, [client, clearSensitiveCache]);
 
   const changeServerUrl = useCallback(async (url: string) => {
     await persistServerUrl(url);
@@ -257,10 +267,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     generation.current += 1;
     setSession(null);
     setProfile(null);
+    clearSensitiveCache();
     setInitialising(true);
     setServerUrlState(url);
     setClient(createBlocNovaClient(url, ANON_KEY));
-  }, []);
+  }, [clearSensitiveCache]);
 
   const value = useMemo<AuthValue>(
     () => ({

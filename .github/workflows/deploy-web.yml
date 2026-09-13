@@ -1,9 +1,8 @@
-# Builds the web app and publishes it to GitHub Pages.
-name: deploy-web
+# Legacy GitHub Pages export. Production is served by Vercel; keep this manual
+# only so it cannot create a second, accidentally divergent public deployment.
+name: deploy-pages-manual
 
 on:
-  push:
-    branches: [master, main]
   workflow_dispatch:
 
 permissions:
