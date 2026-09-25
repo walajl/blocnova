@@ -13,12 +13,12 @@ insert into public.services (id, nom) values
 
 -- ------------------------------- Salles -------------------------------------
 insert into public.salles (code, nom, statut, service_id) values
-  ('Bloc 01', 'Orthopédie',        'libre',    '11111111-1111-1111-1111-111111111111'),
-  ('Bloc 02', 'Chirurgie viscérale','libre',   '11111111-1111-1111-1111-111111111111'),
-  ('Bloc 03', 'Urologie',          'libre',    '11111111-1111-1111-1111-111111111111'),
-  ('Bloc 04', 'Chirurgie cardiaque','occupee', '11111111-1111-1111-1111-111111111111'),
-  ('Bloc 05', 'Gynécologie',       'libre',    '11111111-1111-1111-1111-111111111111'),
-  ('Bloc 06', 'Chirurgie générale','nettoyage','11111111-1111-1111-1111-111111111111');
+  ('Salle 01', 'Orthopédie',        'libre',    '11111111-1111-1111-1111-111111111111'),
+  ('Salle 02', 'Chirurgie viscérale','libre',   '11111111-1111-1111-1111-111111111111'),
+  ('Salle 03', 'Urologie',          'libre',    '11111111-1111-1111-1111-111111111111'),
+  ('Salle 04', 'Chirurgie cardiaque','occupee', '11111111-1111-1111-1111-111111111111'),
+  ('Salle 05', 'Gynécologie',       'libre',    '11111111-1111-1111-1111-111111111111'),
+  ('Salle 06', 'Chirurgie générale','nettoyage','11111111-1111-1111-1111-111111111111');
 
 -- ------------------------------- Actes --------------------------------------
 -- duree_estimee_min is the human baseline the duration model is measured against.

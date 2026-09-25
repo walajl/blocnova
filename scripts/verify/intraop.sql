@@ -124,6 +124,12 @@ begin
   values ('dddddddd-0000-0000-0000-000000000001', 'apres_intervention',
           (select id from public.profiles where role = 'panseur' limit 1), true)
   on conflict do nothing;
+  -- La clôture exige désormais le Sign Out OMS complet (carnet du 19/09). Ce
+  -- bloc tourne sous l'identité du panseur : il passe donc par la fonction,
+  -- exactement comme l'application — l'écriture directe lui est refusée.
+  perform public.enregistrer_checklist_oms('dddddddd-0000-0000-0000-000000000001', 'sign_out',
+    '{"intervention_enregistree":true,"comptage_correct":true,"prelevements_etiquetes":true,
+      "problemes_materiel":true,"consignes_postop":true}'::jsonb);
 
   perform pg_temp.assert(
     (select anormal from public.evaluer_comptage('dddddddd-0000-0000-0000-000000000001')

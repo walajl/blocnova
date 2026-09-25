@@ -31,7 +31,7 @@ alter table public.services
 
 create table public.salles (
   id          uuid primary key default gen_random_uuid(),
-  code        text not null unique,          -- e.g. 'Bloc 04'
+  code        text not null unique,          -- e.g. 'Salle 4' ; le bloc est le service
   nom         text,
   statut      public.room_status not null default 'libre',
   service_id  uuid references public.services(id) on delete set null,

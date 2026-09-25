@@ -57,7 +57,23 @@ select pg_temp.assert(
 select pg_temp.assert((select count(*) from public.patients)      > 0, 'Seed created patients');
 select pg_temp.assert((select count(*) from public.interventions) > 0, 'Seed created interventions');
 select pg_temp.assert((select count(*) from public.boites)        > 0, 'Seed created instrument trays');
-select pg_temp.assert((select count(*) from public.profiles)      = 12, 'Seed created 12 staff profiles');
+-- Les douze comptes du seed doivent exister et être actifs. On les nomme plutôt
+-- que de les compter : un décompte exact se casse dès qu'un compte est ajouté
+-- légitimement — ce qui est arrivé, et ce que l'écran Personnel fera en usage
+-- réel. Nommer les matricules reste plus fort qu'un total, puisqu'un compte
+-- manquant ne peut plus être masqué par un compte de test qui traîne.
+select pg_temp.assert(
+  (select count(*) from public.profiles
+    where matricule in ('BN-10001','BN-10002','BN-10003','BN-10004','BN-10005','BN-10006',
+                        'BN-10007','BN-10008','BN-10009','BN-10010','BN-10011','BN-10012')
+      and actif) = 12,
+  'The twelve seeded staff accounts all exist and are active');
+
+-- Et chaque rôle est représenté : un seed qui aurait perdu son agent de
+-- stérilisation passerait le contrôle ci-dessus si un autre rôle doublait.
+select pg_temp.assert(
+  (select count(distinct role) from public.profiles where actif) = 6,
+  'All six roles are represented among active staff');
 -- At least 2000, not exactly: the seed also stages the demonstration cases for
 -- today, and pinning an exact total makes this assertion fail every time the
 -- demo changes. What matters for training is that the history is large enough.
@@ -150,6 +166,10 @@ begin
   values ('aaaaaaaa-0000-0000-0000-000000000002', v_compresse, 5, v_panseur, gen_random_uuid());
   insert into public.checklists_securite (intervention_id, phase, created_by, rien_a_signaler)
   values ('aaaaaaaa-0000-0000-0000-000000000002', 'apres_intervention', v_panseur, true);
+-- La clôture exige désormais le Sign Out OMS complet (carnet du 19/09).
+insert into public.checklist_oms (intervention_id, moment, items, complete)
+values ('aaaaaaaa-0000-0000-0000-000000000002', 'sign_out', '{"comptage_correct": true}'::jsonb, true)
+on conflict (intervention_id, moment) do update set complete = true;
 
   -- (C) Everything reconciles: 7 declared, 4 + 3 logged, checklist present.
   insert into public.interventions (id, patient_id, acte_id, date_prevue, heure_debut, statut)
@@ -161,6 +181,10 @@ begin
          ('aaaaaaaa-0000-0000-0000-000000000003', v_compresse, 3, v_panseur, gen_random_uuid());
   insert into public.checklists_securite (intervention_id, phase, created_by, rien_a_signaler)
   values ('aaaaaaaa-0000-0000-0000-000000000003', 'apres_intervention', v_panseur, true);
+-- La clôture exige désormais le Sign Out OMS complet (carnet du 19/09).
+insert into public.checklist_oms (intervention_id, moment, items, complete)
+values ('aaaaaaaa-0000-0000-0000-000000000003', 'sign_out', '{"comptage_correct": true}'::jsonb, true)
+on conflict (intervention_id, moment) do update set complete = true;
 
   -- (D) Reconciles, but the closing checklist was never completed.
   insert into public.interventions (id, patient_id, acte_id, date_prevue, heure_debut, statut)

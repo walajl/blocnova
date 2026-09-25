@@ -78,6 +78,10 @@ from generate_series(1, 2);
 insert into public.checklists_securite
   (intervention_id, phase, rien_a_signaler, created_by)
 values ('dddddddd-0000-0000-0000-000000000002', 'apres_intervention', true, :'pans_id');
+-- La clôture exige désormais le Sign Out OMS complet (carnet du 19/09).
+insert into public.checklist_oms (intervention_id, moment, items, complete)
+values ('dddddddd-0000-0000-0000-000000000002', 'sign_out', '{"comptage_correct": true}'::jsonb, true)
+on conflict (intervention_id, moment) do update set complete = true;
 
 select set_config('request.jwt.claims',
   json_build_object('sub', :'chir_id', 'role', 'authenticated', 'user_role', 'chirurgien')::text,
@@ -273,12 +277,21 @@ declare v_res public.interventions; v_cr public.comptes_rendus;
 begin
   -- If the guards were merely blunt, this would fail too, and the seven
   -- refusals above would mean nothing.
+  -- Carnet du 19/09 : la clôture revient au panseur (il compte), la signature
+  -- au chirurgien de l'acte. Deux identités, dans cet ordre.
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', (select id from public.profiles where role = 'panseur' limit 1),
+                      'role', 'authenticated', 'user_role', 'panseur')::text, true);
   v_res := public.close_intervention('dddddddd-0000-0000-0000-000000000002');
   perform pg_temp.assert(v_res.statut = 'terminee',
     'POSITIVE CONTROL: a reconciled case still closes');
   perform pg_temp.assert(v_res.heure_fin is not null,
     'POSITIVE CONTROL: closure stamps the end time');
 
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', (select chirurgien_id from public.interventions
+                               where id = 'dddddddd-0000-0000-0000-000000000002'),
+                      'role', 'authenticated', 'user_role', 'chirurgien')::text, true);
   v_cr := public.valider_compte_rendu('dddddddd-0000-0000-0000-000000000002', '{}'::jsonb);
   perform pg_temp.assert(v_cr.valide_par = (select auth.uid()),
     'POSITIVE CONTROL: the report is signed, in the signer''s own name');
@@ -412,6 +425,10 @@ begin
   insert into public.checklists_securite (intervention_id, phase, created_by, rien_a_signaler)
   values (v_case, 'apres_intervention', v_pans, true)
   on conflict do nothing;
+-- La clôture exige désormais le Sign Out OMS complet (carnet du 19/09).
+insert into public.checklist_oms (intervention_id, moment, items, complete)
+values (v_case, 'sign_out', '{"comptage_correct": true}'::jsonb, true)
+on conflict (intervention_id, moment) do update set complete = true;
   v_msg := null;
   begin perform public.verifier_cloture(v_case);
   exception when others then v_msg := sqlerrm; end;
@@ -486,6 +503,10 @@ begin
   values (v_case, v_cons, 4, v_pans, gen_random_uuid());
   insert into public.checklists_securite (intervention_id, phase, created_by, rien_a_signaler)
   values (v_case, 'apres_intervention', v_pans, true);
+-- La clôture exige désormais le Sign Out OMS complet (carnet du 19/09).
+insert into public.checklist_oms (intervention_id, moment, items, complete)
+values (v_case, 'sign_out', '{"comptage_correct": true}'::jsonb, true)
+on conflict (intervention_id, moment) do update set complete = true;
 
   perform set_config('request.jwt.claims',
     json_build_object('sub', v_pans, 'role','authenticated')::text, true);
