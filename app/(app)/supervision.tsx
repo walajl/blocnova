@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Card, Grid, Row, SkeletonList, StatusChip, Text } from '@/components/ui';
+import { SallePropreButton, VigilancesCard } from '@/features/interventions/components/Carnet';
 import { useInterventionsDuJour } from '@/features/interventions/hooks/useInterventions';
 import type { Intervention } from '@/features/interventions/types';
 import { useSalles, type RoomStatus } from '@/features/supervision/hooks/useSupervision';
@@ -54,6 +55,8 @@ export default function SupervisionScreen() {
         <Metric label={t('supDone')} value={queue.done.length} tone="success" />
       </Grid>
 
+      <VigilancesCard />
+
       <Text variant="titleMd" tone="onSurface">{t('supRooms')}</Text>
       {sallesPending ? (
         <SkeletonList rows={2} />
@@ -87,6 +90,9 @@ export default function SupervisionScreen() {
                     ? `${occupant.patient.nom.toUpperCase()} · ${occupant.acte.code}`
                     : t('supNoCase')}
                 </Text>
+                {effective === 'nettoyage' ? (
+                  <SallePropreButton salleId={salle.id} code={salle.code} />
+                ) : null}
               </Card>
             );
           })}

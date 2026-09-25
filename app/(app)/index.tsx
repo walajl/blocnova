@@ -13,6 +13,9 @@ import {
 } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useStatistiques, useTelemetry } from '@/features/dashboard/hooks/useDashboard';
+import { RemarqueCard, VigilancesCard } from '@/features/interventions/components/Carnet';
+import { ProgrammeDuJour } from '@/features/interventions/components/ProgrammeDuJour';
+import { useInterventionsDuJour } from '@/features/interventions/hooks/useInterventions';
 import { landingRouteForRole } from '@/features/navigation/routes';
 import { useTranslation, type TranslationKey } from '@/i18n';
 import { color, space } from '@/theme/tokens';
@@ -23,6 +26,7 @@ export default function DashboardScreen() {
   const router = useRouter();
   const { data, isPending } = useTelemetry();
   const { data: stats } = useStatistiques();
+  const { data: programme } = useInterventionsDuJour();
 
   // Wait for the profile before routing. Deciding while role is still null
   // sends everyone to the fallback destination regardless of who they are.
@@ -58,6 +62,7 @@ export default function DashboardScreen() {
   return (
     <Screen>
       <Text variant="headlineMd" tone="onSurface">{t('navDashboard')}</Text>
+      <VigilancesCard />
 
       {isPending ? (
         <SkeletonList rows={3} />
@@ -84,6 +89,11 @@ export default function DashboardScreen() {
           ))}
         </Grid>
       )}
+
+      {/* Carnet du 19/09 : le chef de service et le surveillant voient tout le
+          programme — acte, heure, salle, chirurgien, instrumentiste. */}
+      <Text variant="labelSm" tone="onSurfaceVariant">{t('dashProgramme').toUpperCase()}</Text>
+      {programme ? <ProgrammeDuJour interventions={programme} /> : <SkeletonList rows={3} />}
 
       {/* Counters say what is happening now. These two say whether the block is
           running well and whether the duration model is worth trusting — the
@@ -129,6 +139,9 @@ export default function DashboardScreen() {
           </Card>
         </Grid>
       ) : null}
+
+      {/* Passation : l'équipe sortante laisse ses remarques à la suivante. */}
+      <RemarqueCard interventionId={null} />
 
       <Row style={styles.actions}>
         <Button

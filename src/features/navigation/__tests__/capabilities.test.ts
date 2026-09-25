@@ -1,0 +1,42 @@
+/// <reference types="node" />
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { CAPACITES, type Capability } from '../capabilities';
+
+/**
+ * `scripts/verify/capacites.sql` compare le contrat aux gardes `has_role(...)`
+ * de la base. Ce test compare le même contrat à `capabilities.ts` : les deux
+ * moitiés ensemble ferment la boucle écran ↔ base.
+ */
+const FONCTION_VERS_CAPACITE: Record<string, Capability> = {
+  planifier_intervention: 'planifier',
+  scanner_boite_intervention: 'scanner',
+  declarer_consommables: 'declarer',
+  enregistrer_consommation: 'compter',
+  enregistrer_comptage_final: 'compter',
+  enregistrer_checklist: 'checklist',
+  enregistrer_checklist_oms: 'oms',
+  close_intervention: 'cloturer',
+  valider_compte_rendu: 'signer',
+  demarrer_cycle: 'steriliser',
+  verifier_boite: 'steriliser',
+  creer_boite: 'composer',
+  cloturer_cycle: 'composer',
+  prendre_poste: 'poste',
+  declarer_salle_propre: 'nettoyer',
+};
+
+describe('capabilities.ts suit le contrat de capacites.sql', () => {
+  const sql = readFileSync(join(__dirname, '../../../../scripts/verify/capacites.sql'), 'utf8');
+  const contrat = [...sql.matchAll(/'([a-z_]+)',\s+'([a-z_,]+)'/g)].map((m) => [m[1], m[2]]);
+
+  it('lit toutes les fonctions du contrat', () => {
+    expect(contrat.map(([f]) => f).sort()).toEqual(Object.keys(FONCTION_VERS_CAPACITE).sort());
+  });
+
+  it.each(contrat)('%s', (fonction, roles) => {
+    const capacite = FONCTION_VERS_CAPACITE[fonction];
+    expect([...CAPACITES[capacite]].sort().join(',')).toBe(roles);
+  });
+});

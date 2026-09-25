@@ -15,6 +15,8 @@ const AGENDA: NavItem = { href: '/agenda', labelKey: 'navAgenda', icon: 'event-n
 const INTERVENTIONS: NavItem = { href: '/interventions', labelKey: 'navInterventions', icon: 'medical-services' };
 const STERILISATION: NavItem = { href: '/sterilisation', labelKey: 'navSterilisation', icon: 'sanitizer' };
 const SUPERVISION: NavItem = { href: '/supervision', labelKey: 'navSupervision', icon: 'grid-view' };
+// Composer le programme est le premier geste du circuit, et il n'existait pas.
+const PROGRAMME: NavItem = { href: '/programme', labelKey: 'navProgramme', icon: 'edit-calendar' };
 const TRACABILITE: NavItem = { href: '/tracabilite', labelKey: 'recallTitle', icon: 'fact-check' };
 const ALERTES: NavItem = { href: '/alertes', labelKey: 'navAlertes', icon: 'notifications' };
 const SETTINGS: NavItem = { href: '/settings', labelKey: 'navSettings', icon: 'settings' };
@@ -31,8 +33,8 @@ const PERSONNEL: NavItem = { href: '/personnel', labelKey: 'navPersonnel', icon:
  * confidentiality bug.
  */
 const NAV_BY_ROLE: Record<AppRole, NavItem[]> = {
-  chef_service: [DASHBOARD, SUPERVISION, INTERVENTIONS, STERILISATION, TRACABILITE, ALERTES, PERSONNEL, SETTINGS],
-  surveillant: [DASHBOARD, SUPERVISION, INTERVENTIONS, STERILISATION, TRACABILITE, ALERTES, PERSONNEL, SETTINGS],
+  chef_service: [DASHBOARD, PROGRAMME, SUPERVISION, INTERVENTIONS, STERILISATION, TRACABILITE, ALERTES, PERSONNEL, SETTINGS],
+  surveillant: [DASHBOARD, PROGRAMME, SUPERVISION, INTERVENTIONS, STERILISATION, TRACABILITE, ALERTES, PERSONNEL, SETTINGS],
   chirurgien: [AGENDA, INTERVENTIONS, ALERTES, SETTINGS],
   instrumentiste: [INTERVENTIONS, STERILISATION, ALERTES, SETTINGS],
   panseur: [INTERVENTIONS, ALERTES, SETTINGS],

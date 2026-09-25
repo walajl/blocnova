@@ -43,10 +43,13 @@ async function api(path, body, token) {
 const login = (m) => api('/auth/v1/token?grant_type=password',
   { email: `${m.toLowerCase()}@blocnova.local`, password: 'BlocNova2026!' });
 
-const browser = await chromium.launch();
+const browser = await chromium.launch(process.env.PW_CHROME ? { executablePath: process.env.PW_CHROME } : {});
 
 async function signIn(page, matricule) {
-  await page.goto(BASE, { waitUntil: 'networkidle', timeout: 60000 });
+  // 'load', not 'networkidle': the realtime socket and a slow link can keep the
+  // network busy indefinitely. The form field is what actually matters.
+  await page.goto(BASE, { waitUntil: 'load', timeout: 90000 });
+  await page.waitForSelector("input[type='password']", { timeout: 90000 });
   await page.locator("input[placeholder*='BN-10492']").fill(matricule);
   await page.locator("input[type='password']").fill('BlocNova2026!');
   await page.locator('button:has-text("Vérification")').click();
@@ -57,6 +60,18 @@ async function signIn(page, matricule) {
     { timeout: 45000 },
   ).catch(() => {});
   await page.waitForTimeout(3500);
+}
+
+// The web session lives in memory only (a bearer token to patient data is not
+// written to localStorage), so a page.goto() reload signs the user out. Move
+// through the app the way a user does: change the URL in place and let the
+// router pick it up.
+async function go(page, path) {
+  await page.evaluate((p) => {
+    window.history.pushState({}, '', p);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  }, new URL(BASE).pathname.replace(/\/$/, '') + path);
+  await page.waitForLoadState('networkidle').catch(() => {});
 }
 
 // ---- Steps 1-2: CSSD composes, verifies and sterilises a tray -------------
@@ -72,9 +87,14 @@ check('step 2 · an unsterile tray is present to demonstrate refusal', t.include
 // ---- Step 3: instrumentiste scans ----------------------------------------
 const instru = await browser.newPage({ viewport: { width: 1500, height: 1000 } });
 await signIn(instru, 'BN-10004');
-await instru.goto(`${BASE}/interventions/${CASE}`, { waitUntil: 'networkidle', timeout: 60000 });
+t = await instru.locator('body').innerText();
+check('carnet · the instrumentiste sees « Mon programme » first', /MON PROGRAMME/.test(t));
+await go(instru, `/interventions/${CASE}`);
 await instru.waitForTimeout(4000);
 t = await instru.locator('body').innerText();
+check('carnet · team shown, and the poste can be chosen before the act',
+  t.includes('ÉQUIPE') && t.includes("Je suis l'instrumentiste"));
+check('carnet · WHO Sign In and Time Out offered', /SIGN IN/i.test(t) && /TIME OUT/i.test(t));
 check('step 3 · pre-op screen opens with identity pinned', t.includes("VÉRIFICATION D'IDENTITÉ"));
 check('step 3 · no tray scanned yet (clean start)', t.includes('Aucun plateau scanné'));
 
@@ -112,14 +132,14 @@ if (arrived) await surgeon.screenshot({ path: `${OUT}/rehearsal-alert.png` });
 const CASE4 = 'cccccccc-0000-0000-0000-000000000004';
 const state = async () => {
   const h = { apikey: KEY, Authorization: 'Bearer ' + (await login('BN-10001')).access_token };
-  const i = await fetch(`${SUPA}/rest/v1/interventions?id=eq.${CASE4}&select=statut`, { headers: h }).then((r) => r.json());
+  const i = await fetch(`${SUPA}/rest/v1/interventions?id=eq.${CASE4}&select=statut,salle:salles(statut)`, { headers: h }).then((r) => r.json());
   const c = await fetch(`${SUPA}/rest/v1/comptes_rendus?intervention_id=eq.${CASE4}&select=valide_par`, { headers: h }).then((r) => r.json());
-  return { statut: i[0]?.statut, signed: !!c[0]?.valide_par };
+  return { statut: i[0]?.statut, salle: i[0]?.salle?.statut, signed: !!c[0]?.valide_par };
 };
 
 const pans = await browser.newPage({ viewport: { width: 1400, height: 1000 } });
 await signIn(pans, 'BN-10005');
-await pans.goto(`${BASE}/interventions/${CASE4}/cloture`, { waitUntil: 'networkidle', timeout: 60000 });
+await go(pans, `/interventions/${CASE4}/cloture`);
 await pans.waitForTimeout(6000);
 
 
@@ -145,12 +165,35 @@ check('step 6 · the counts reconcile once the tray is counted back', (await use
 await pans.getByRole('button').filter({ hasText: 'Enregistrer le comptage' }).click();
 await pans.waitForTimeout(5000);
 const closeBtn = pans.getByRole('button').filter({ hasText: "Clôturer l'intervention" });
-if (await closeBtn.count()) { await closeBtn.click(); await pans.waitForTimeout(7000); }
+
+// A reconciled count is not enough on its own: the WHO Sign Out attests it.
+await closeBtn.click();
+await pans.waitForTimeout(3000);
+check('step 6 · closure then waits for the WHO Sign Out',
+  /Sign Out\) incomplète/.test(await pans.locator('body').innerText()));
+for (const box of await pans.getByRole('checkbox').all()) {
+  if ((await box.getAttribute('aria-checked')) !== 'true') await box.click();
+}
+await pans.getByRole('button').filter({ hasText: 'Enregistrer la checklist' }).click();
+await pans.waitForTimeout(4000);
+check('step 6 · the Sign Out is recorded complete',
+  (await pans.locator('body').innerText()).includes('COMPLET'));
+
+await closeBtn.click();
+await pans.waitForTimeout(7000);
 check('step 6 · a reconciled case closes', (await state()).statut === 'terminee');
+
+// Acte terminé : la salle passe en nettoyage d'elle-même, l'équipe la déclare propre.
+check('carnet · the closed room goes into cleaning by itself', (await state()).salle === 'nettoyage');
+const propre = pans.getByRole('button').filter({ hasText: 'déclarer la salle propre' });
+if (await propre.count()) { await propre.first().click(); await pans.waitForTimeout(4000); }
+check('carnet · the team declares the room clean', (await state()).salle === 'libre');
 
 const chir = await browser.newPage({ viewport: { width: 1400, height: 1000 } });
 await signIn(chir, 'BN-10003');
-await chir.goto(`${BASE}/interventions/${CASE4}/compte-rendu`, { waitUntil: 'networkidle', timeout: 60000 });
+check('carnet · the surgeon sees his own programme',
+  /MON PROGRAMME/.test(await chir.locator('body').innerText()));
+await go(chir, `/interventions/${CASE4}/compte-rendu`);
 await chir.waitForTimeout(6000);
 
 // The alert from step 5 is addressed to this surgeon and is still open, so it
@@ -174,7 +217,15 @@ check('step 7 · the surgeon signs it', (await state()).signed);
 const chef = await browser.newPage({ viewport: { width: 1500, height: 1000 } });
 await signIn(chef, 'BN-10001');
 check('step 8 · chef lands on the dashboard', route(chef.url()) === '/', chef.url());
-await chef.goto(`${BASE}/tracabilite`, { waitUntil: 'networkidle', timeout: 60000 });
+await chef.waitForFunction(() => document.body.innerText.includes('Salle 0'), { timeout: 30000 }).catch(() => {});
+t = await chef.locator('body').innerText();
+check("carnet · the chef dashboard carries the day's programme",
+  t.includes('PROGRAMME OPÉRATOIRE DU JOUR') && /Salle 0\d/.test(t));
+await go(chef, '/sterilisation');
+await chef.waitForFunction(() => document.body.innerText.includes('TRAY-'), { timeout: 30000 }).catch(() => {});
+check('carnet · the chef sees tray status without composing',
+  !(await chef.locator('body').innerText()).includes('Nouvelle boîte'));
+await go(chef, '/tracabilite');
 await chef.waitForTimeout(4500);
 t = await chef.locator('body').innerText();
 check('step 8 · exactly one non-conforming cycle is shown', (t.match(/NON CONFORME/g) || []).length === 1);

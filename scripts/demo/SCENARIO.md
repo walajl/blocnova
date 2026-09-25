@@ -7,7 +7,7 @@ All accounts use the password `BlocNova2026!`.
 
 **Before presenting**, run `scripts/demo/reset.sql`, then
 `scripts/demo/rehearsal.mjs` — it walks all eight beats against the live site,
-twenty checks, so a broken step surfaces beforehand rather than in front of a
+thirty checks, so a broken step surfaces beforehand rather than in front of a
 jury. Run the reset again afterwards: the rehearsal raises a real alert, closes
 the hysterectomy and signs its report, exactly as the demonstration does.
 
@@ -17,12 +17,27 @@ the hysterectomy and signs its report, exactly as the demonstration does.
 | 3 | `BN-10004` | Instrumentiste |
 | 4, 6 | `BN-10005` | Panseur |
 | 5, 7 | `BN-10003` | Chirurgien |
-| 8 | `BN-10001` | Chef de service |
+| 0, 8 | `BN-10001` | Chef de service |
 
 Two browser windows side by side make step 5 land: the surgeon in one, the
 panseur in the other.
 
+The rooms are **Salle 01 … Salle 06**; the block is the service that contains
+them.
+
 ---
+
+## 0 · The programme · `BN-10001` · Tableau de bord, then Programme opératoire
+
+The dashboard carries the whole day: acte, time, room, surgeon, instrumentiste.
+Then **Programme opératoire**: search a patient, pick the acte, the room, the
+time and the team, and schedule it.
+
+> Put two cases in the same room at the same time: the database refuses and
+> names the case already there. Two planners on two PCs see the same conflict.
+
+Each clinician then finds only their own cases under **Mon programme**; the
+surgeon's agenda shows patient, room, time and instrumentiste.
 
 ## 1 · Compose a tray  · `BN-10006` · Stérilisation → Nouvelle boîte
 
@@ -47,7 +62,12 @@ indicators conforming. The tray reaches the réserve stérile.
 
 ## 3 · Before the operation · `BN-10004` · Interventions → first case
 
-Patient identity is pinned at the top, allergies in red.
+Patient identity is pinned at the top, allergies in red. Under **Équipe**, the
+instrumentiste confirms the poste they take for this case — press *Je suis le
+panseur* to show that a poste held by a colleague is refused by name.
+
+The WHO checklist **Sign In** and **Time Out** are here, filled by the
+instrumentiste or the panseur.
 
 **Scan a tray that is not sterile** — paste the QR of `TRAY-1104-ORT`:
 
@@ -57,6 +77,10 @@ Then scan a sterile one. It is accepted, and that row is what a recall reads
 later to find exposed patients.
 
 ## 4 · Consumables and checklist · `BN-10005`
+
+**Mémoire du bloc** shows what this acte usually takes, from the closed cases;
+*Reprendre l'habituel* pre-fills it. Nothing is declared until the panseur
+presses *Déclarer*.
 
 Declare what was opened. Then the checklist: tick **Problème** and **Alerte
 chirurgien**, add a comment such as *Saignement inattendu*, and save.
@@ -88,11 +112,27 @@ arithmetic caught that fifteen were never logged.
 > The AI would have let this through. That is why the arithmetic blocks and the
 > statistics only advise.
 
-Correct the count until both agree, then close.
+Correct the count until both agree, save it, and press close again. It is
+refused a second time — **the WHO Sign Out is not done.** Tick its five items
+(the count item is accepted now that the count is right; ticked earlier, the
+database would have refused it with the discrepancy) and save. Now it closes.
+
+> « Si le compte des compresses est bon → fermeture. » The Sign Out is the
+> human attestation, and the database will not let it contradict the arithmetic.
+
+The trays of this case turn *contaminé* on their own, and Salle 05 goes into
+cleaning: press **Salle 05 : déclarer la salle propre**. Left in cleaning twenty
+minutes, it appears in the surveillant's **Vigilances**.
 
 ## 7 · The operative report · `BN-10003`
 
-Compte-rendu → validate and sign → export.
+Compte-rendu → validate and sign → export. Only the surgeon of this case can
+sign it.
+
+A **Remarque à l'équipe** card on every case lets the surgeon leave a note —
+patient position, material — to the roles they choose; it lands in their
+Alertes. The chef's dashboard carries the same card as the **passation** to the
+next team.
 
 > Assembled from what was recorded: trays with their sterilisation dates and lot
 > numbers, the reconciled counts, the incidents. Nothing is retyped, and the same

@@ -10,9 +10,11 @@ import {
   StatusChip,
   Text,
 } from '@/components/ui';
+import { useAuth } from '@/features/auth/AuthProvider';
+import { VigilancesCard } from '@/features/interventions/components/Carnet';
 import { InterventionStatusChip } from '@/features/interventions/components/InterventionStatusChip';
 import { useInterventionsDuJour } from '@/features/interventions/hooks/useInterventions';
-import { formatPatientAge, type Intervention } from '@/features/interventions/types';
+import { formatPatientAge, nomCourt, type Intervention } from '@/features/interventions/types';
 import { durationModelMetrics, predictDuration } from '@/features/scheduling/duration';
 import { useTranslation } from '@/i18n';
 import { space } from '@/theme/tokens';
@@ -32,7 +34,13 @@ export default function AgendaScreen() {
   const router = useRouter();
   const { data, isPending, isError, refetch, isRefetching } = useInterventionsDuJour();
 
-  const upcoming = (data ?? []).filter((i) => i.statut !== 'annulee');
+  const { profile } = useAuth();
+
+  // Carnet du 19/09 : le chirurgien voit SON programme — patient, salle, heure,
+  // instrumentiste. Les actes de ses confrères n'ont rien à faire sur son écran.
+  const upcoming = (data ?? []).filter(
+    (i) => i.statut !== 'annulee' && (!profile || i.chirurgien_id === profile.id),
+  );
 
   return (
     <ScrollView
@@ -41,6 +49,8 @@ export default function AgendaScreen() {
       refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} />}
     >
       <Text variant="headlineMd" tone="onSurface">{t('navAgenda')}</Text>
+      <VigilancesCard />
+      <Text variant="labelSm" tone="onSurfaceVariant">{t('interMonProgramme').toUpperCase()}</Text>
 
       <Card style={styles.quality}>
         <Text variant="labelSm" tone="onSurfaceVariant">{t('agendaAdvisory')}</Text>
@@ -117,6 +127,10 @@ function AgendaCard({
       </Text>
       <Text variant="bodyMd" tone="onSurfaceVariant" numberOfLines={2}>
         {intervention.acte.libelle}
+      </Text>
+      <Text variant="labelSm" tone="onSurfaceVariant" numberOfLines={1}>
+        {t('roleInstrumentiste')} {nomCourt(intervention.instrumentiste)} · {t('rolePanseur')}{' '}
+        {nomCourt(intervention.panseur)}
       </Text>
 
       <Row style={styles.metaRow}>

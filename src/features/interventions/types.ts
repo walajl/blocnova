@@ -27,6 +27,17 @@ export interface Acte {
 export interface SalleRef {
   id: string;
   code: string;
+  statut?: 'libre' | 'occupee' | 'nettoyage' | 'maintenance';
+}
+
+export interface Personne {
+  nom: string;
+  prenom: string;
+}
+
+/** « K. GHARBI » — assez pour reconnaître un collègue sur une ligne de programme. */
+export function nomCourt(p: Personne | null | undefined): string {
+  return p ? `${p.prenom.charAt(0)}. ${p.nom.toUpperCase()}` : '—';
 }
 
 export interface Intervention {
@@ -41,6 +52,12 @@ export interface Intervention {
   instruments_supplementaires: string[];
   /** Feeds the per-surgeon factor in the duration model. */
   chirurgien_id: string | null;
+  // L'équipe désignée. Optionnelle : le service Spring ne la renvoie pas encore.
+  instrumentiste_id?: string | null;
+  panseur_id?: string | null;
+  chirurgien?: Personne | null;
+  instrumentiste?: Personne | null;
+  panseur?: Personne | null;
   patient: Patient;
   acte: Acte;
   salle: SalleRef | null;

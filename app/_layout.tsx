@@ -31,7 +31,11 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
         <Text variant="bodyLg" style={styles.errorMessage}>
           Une erreur inattendue est survenue. Réessayez pour reprendre.
         </Text>
-        <Button label="Réessayer" onPress={() => void retry()} />
+        {/* Hors du fournisseur de langue : les deux langues, toujours. */}
+        <Text variant="bodyLg" style={styles.errorMessage}>
+          حدث خطأ غير متوقع. أعد المحاولة للمتابعة.
+        </Text>
+        <Button label="Réessayer · إعادة المحاولة" onPress={() => void retry()} />
         {__DEV__ ? <Text variant="bodyMd">{error.message}</Text> : null}
       </View>
     </SafeAreaProvider>

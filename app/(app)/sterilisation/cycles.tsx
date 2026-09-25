@@ -23,10 +23,13 @@ import {
   useDemarrerCycle,
 } from '@/features/sterilisation/hooks/useSterilisation';
 import type { CycleAutoclave } from '@/features/sterilisation/types';
+import { useAuth } from '@/features/auth/AuthProvider';
+import { peut } from '@/features/navigation/capabilities';
 import { useTranslation } from '@/i18n';
 import { color, space, touchTarget } from '@/theme/tokens';
 
 export default function CyclesScreen() {
+  const { role } = useAuth();
   const rowDirection = useRowDirection();
   const { t } = useTranslation();
   const router = useRouter();
@@ -209,17 +212,19 @@ export default function CyclesScreen() {
       {/* A running cycle spans the full width above the split: it is the thing
           demanding attention, and its two indicator toggles are the only action
           that matters while a load is in the autoclave. */}
+      {/* Le chef de service suit les cycles sans les conduire : il voit un cycle
+          en cours, l'historique, et aucun geste que la base lui refuserait. */}
       {running.map((cycle) => (
-        <RunningCycle key={cycle.id} cycle={cycle} />
+        <RunningCycle key={cycle.id} cycle={cycle} canClose={peut(role, 'composer')} />
       ))}
 
-      <SplitView primary={startPanel} secondary={history} />
+      {peut(role, 'steriliser') ? <SplitView primary={startPanel} secondary={history} /> : history}
     </Screen>
   );
 }
 
 /** A cycle awaiting its two releases. */
-function RunningCycle({ cycle }: { cycle: CycleAutoclave }) {
+function RunningCycle({ cycle, canClose }: { cycle: CycleAutoclave; canClose: boolean }) {
   const { t } = useTranslation();
   const cloturer = useCloturerCycle();
   const [physico, setPhysico] = useState(false);
@@ -252,8 +257,12 @@ function RunningCycle({ cycle }: { cycle: CycleAutoclave }) {
         {t('sterilIndicatorHelp')}
       </Text>
 
-      <Toggle label={t('sterilIndicatorPhysico')} value={physico} onToggle={() => setPhysico((v) => !v)} />
-      <Toggle label={t('sterilIndicatorBio')} value={bio} onToggle={() => setBio((v) => !v)} />
+      {canClose ? (
+        <>
+          <Toggle label={t('sterilIndicatorPhysico')} value={physico} onToggle={() => setPhysico((v) => !v)} />
+          <Toggle label={t('sterilIndicatorBio')} value={bio} onToggle={() => setBio((v) => !v)} />
+        </>
+      ) : null}
 
       {error ? (
         <Text variant="bodyMd" tone="error">
@@ -264,13 +273,15 @@ function RunningCycle({ cycle }: { cycle: CycleAutoclave }) {
       {/* Deliberately enabled even when an indicator failed: recording a failure
           is a required action, not an error state. The database decides what
           the result means for the trays. */}
-      <Button
-        label={t('sterilCloseCycle')}
-        block
-        variant={physico && bio ? 'primary' : 'danger'}
-        loading={cloturer.isPending}
-        onPress={() => void close()}
-      />
+      {canClose ? (
+        <Button
+          label={t('sterilCloseCycle')}
+          block
+          variant={physico && bio ? 'primary' : 'danger'}
+          loading={cloturer.isPending}
+          onPress={() => void close()}
+        />
+      ) : null}
     </Card>
   );
 }

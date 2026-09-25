@@ -66,9 +66,16 @@ bash scripts/verify/run.sh     # same checks against stock PostgreSQL, no Docker
 
 `scripts/verify/run.sh` builds a throwaway `blocnova_verify` database, applies a
 Supabase compatibility shim, then every migration, the seed, the schema
-assertions and all five domain suites — `sterilisation`, `preop`, `intraop`,
-`recall` and `bypass`. It requires a Postgres reachable as `postgres@127.0.0.1`
-without a password prompt.
+assertions and every domain suite — `sterilisation`, `preop`, `intraop`,
+`recall`, `alertes`, `programme`, `carnet`, `vigilances`, `capacites` and
+`bypass`. It requires a Postgres reachable as `postgres@127.0.0.1` without a
+password prompt (or `BLOCNOVA_VERIFY_URL`). Each suite also runs directly
+against the hosted project, since every one rolls back.
+
+`capacites.sql` pins which roles each gated function admits, and
+`src/features/navigation/__tests__/capabilities.test.ts` checks
+`capabilities.ts` against that same contract: change a `has_role(...)` guard and
+both sides must follow.
 
 `bypass.sql` is the one to run after touching any RLS policy. It attacks each
 safety invariant from the position of a clinician holding a valid token rather

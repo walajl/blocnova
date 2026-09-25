@@ -18,9 +18,13 @@ function unwrap<T>(result: { data: T | null; error: { message: string } | null }
 const INTERVENTION_SELECT = `
   id, date_prevue, heure_debut, heure_fin, statut, urgence, score_asa,
   position_patient, instruments_supplementaires, chirurgien_id,
+  instrumentiste_id, panseur_id,
+  chirurgien:chirurgien_id(nom, prenom),
+  instrumentiste:instrumentiste_id(nom, prenom),
+  panseur:panseur_id(nom, prenom),
   patient:patients(id, mrn, nom, prenom, date_naissance, allergies),
   acte:actes(id, code, libelle, duree_estimee_min),
-  salle:salles(id, code)
+  salle:salles(id, code, statut)
 `;
 
 /**
@@ -388,4 +392,130 @@ export function bornesDuJour(day: Date = new Date()): {
   ].join('-');
 
   return { dateLocale, debut, fin };
+}
+
+// ---------------------------------------------------------------------------
+// Carnet du 19/09 : checklist OMS, poste, remarques.
+//
+// Le service Spring ne les expose pas encore ; on le dit plutôt que d'échouer
+// avec un 404 que personne ne saurait lire.
+// ---------------------------------------------------------------------------
+const SPRING_ABSENT = "Cette fonction n'est pas encore disponible sur le back-end Spring.";
+
+export type MomentOms = 'sign_in' | 'time_out' | 'sign_out';
+
+export interface ItemOms {
+  moment: MomentOms;
+  cle: string;
+  ordre: number;
+  libelle_fr: string;
+  libelle_ar: string;
+}
+
+export interface ChecklistOms {
+  moment: MomentOms;
+  items: Record<string, boolean>;
+  complete: boolean;
+  valide_at: string | null;
+}
+
+export async function listItemsOms(client: BlocNovaClient): Promise<ItemOms[]> {
+  if (usingSpring()) throw new Error(SPRING_ABSENT);
+  return unwrap(
+    await client
+      .from('checklist_oms_items')
+      .select('moment, cle, ordre, libelle_fr, libelle_ar')
+      .order('ordre'),
+  ) as ItemOms[];
+}
+
+export async function listChecklistOms(
+  client: BlocNovaClient,
+  interventionId: string,
+): Promise<ChecklistOms[]> {
+  if (usingSpring()) throw new Error(SPRING_ABSENT);
+  return unwrap(
+    await client
+      .from('checklist_oms')
+      .select('moment, items, complete, valide_at')
+      .eq('intervention_id', interventionId),
+  ) as ChecklistOms[];
+}
+
+/** `complete` est calculé par la base, jamais envoyé : cocher tout est la seule voie. */
+export async function enregistrerChecklistOms(
+  client: BlocNovaClient,
+  input: { interventionId: string; moment: MomentOms; items: Record<string, boolean> },
+): Promise<void> {
+  if (usingSpring()) throw new Error(SPRING_ABSENT);
+  const { error } = await client.rpc('enregistrer_checklist_oms', {
+    p_intervention_id: input.interventionId,
+    p_moment: input.moment,
+    p_items: input.items,
+  });
+  if (error) throw new Error(error.message);
+}
+
+export async function prendrePoste(
+  client: BlocNovaClient,
+  input: { interventionId: string; poste: 'instrumentiste' | 'panseur' },
+): Promise<void> {
+  if (usingSpring()) throw new Error(SPRING_ABSENT);
+  const { error } = await client.rpc('prendre_poste', {
+    p_intervention_id: input.interventionId,
+    p_poste: input.poste,
+  });
+  if (error) throw new Error(error.message);
+}
+
+export async function envoyerRemarque(
+  client: BlocNovaClient,
+  input: { interventionId: string; destinataires: string[]; message: string },
+): Promise<void> {
+  if (usingSpring()) throw new Error(SPRING_ABSENT);
+  const { error } = await client.rpc('envoyer_remarque', {
+    p_intervention_id: input.interventionId,
+    p_destinataires: input.destinataires,
+    p_message: input.message,
+  });
+  if (error) throw new Error(error.message);
+}
+
+/** Une vigilance calculée par la base à l'instant de la lecture. */
+export interface Vigilance {
+  genre: 'intervention_proche' | 'plateau_en_sterilisation' | 'salle_non_nettoyee';
+  severite: 'info' | 'warning' | 'critique';
+  message: string;
+  intervention_id: string | null;
+  salle_id: string | null;
+  echeance: string | null;
+}
+
+export async function listVigilances(client: BlocNovaClient): Promise<Vigilance[]> {
+  if (usingSpring()) return [];
+  return unwrap(await client.rpc('vigilances')) as Vigilance[];
+}
+
+export async function declarerSallePropre(client: BlocNovaClient, salleId: string): Promise<void> {
+  if (usingSpring()) throw new Error(SPRING_ABSENT);
+  const { error } = await client.rpc('declarer_salle_propre', { p_salle_id: salleId });
+  if (error) throw new Error(error.message);
+}
+
+/** Ce que cet acte consomme d'habitude (médiane et 3e quartile des cas clos). */
+export interface Habitude {
+  consommable_id: string;
+  mediane: number;
+  q3: number;
+  observations: number;
+}
+
+export async function listHabitudes(client: BlocNovaClient, acteId: string): Promise<Habitude[]> {
+  if (usingSpring()) return [];
+  return unwrap(
+    await client
+      .from('consommation_baseline')
+      .select('consommable_id, mediane, q3, observations')
+      .eq('acte_id', acteId),
+  ) as Habitude[];
 }

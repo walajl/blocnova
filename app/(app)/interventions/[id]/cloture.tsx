@@ -15,6 +15,8 @@ import {
   Text,
   useRowDirection,
 } from '@/components/ui';
+import { useAuth } from '@/features/auth/AuthProvider';
+import { ChecklistOmsCard, SallePropreButton } from '@/features/interventions/components/Carnet';
 import {
   useCloseIntervention,
   useComptageFinal,
@@ -24,11 +26,13 @@ import {
   useInterventionConsommables,
   useJournaliserSuggestion,
 } from '@/features/interventions/hooks/useInterventions';
+import { peut } from '@/features/navigation/capabilities';
 import { useTranslation } from '@/i18n';
 import { color, radius, space, touchTarget } from '@/theme/tokens';
 
 export default function ClotureScreen() {
   const rowDirection = useRowDirection();
+  const { role } = useAuth();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useTranslation();
   const router = useRouter();
@@ -194,6 +198,14 @@ export default function ClotureScreen() {
         ))}
       </Card>
 
+      {/* « Si le compte des compresses est bon → fermeture » : le Sign Out OMS
+          atteste le compte, et la base refuse la clôture sans lui. */}
+      <ChecklistOmsCard
+        interventionId={id}
+        moment="sign_out"
+        close={closed || intervention.statut === 'terminee' || intervention.statut === 'annulee'}
+      />
+
       {error ? (
         <Card style={styles.errCard}>
           <Row style={styles.row}>
@@ -222,8 +234,11 @@ export default function ClotureScreen() {
             block
             onPress={() => router.push(`/interventions/${id}/compte-rendu` as never)}
           />
+          {intervention.salle ? (
+            <SallePropreButton salleId={intervention.salle.id} code={intervention.salle.code} />
+          ) : null}
         </>
-      ) : (
+      ) : peut(role, 'cloturer') ? (
         // Deliberately not disabled by the advisory flag. An unusual but
         // internally consistent count must stay closable by the team; only the
         // database's arithmetic check may refuse.
@@ -233,7 +248,7 @@ export default function ClotureScreen() {
           loading={cloturer.isPending}
           onPress={() => void close()}
         />
-      )}
+      ) : null}
     </>
   );
 

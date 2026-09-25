@@ -19,6 +19,13 @@ delete from public.intervention_boites where boite_id in
   (select id from public.boites where code like 'TRAY-DEMO-%');
 delete from public.boites where code like 'TRAY-DEMO-%';
 
+-- Test fixtures that once leaked into the demonstration project. Unreferenced,
+-- but they appeared in the tray inventory in front of the jury.
+delete from public.boites b
+ where b.code like 'ZZPM-%'
+   and not exists (select 1 from public.intervention_boites ib where ib.boite_id = b.id)
+   and not exists (select 1 from public.cycle_boites cb where cb.boite_id = b.id);
+
 -- 2. Today's list back to its opening state.
 --
 -- date_prevue is moved to the current date, keeping each case's time of day.
@@ -43,6 +50,32 @@ update public.interventions
        heure_fin = null
  where id::text like 'cccccccc-%';
 
+-- The demonstration team, so each role finds its own cases under « Mon
+-- programme » (carnet du 19/09): BN-10003 operates cases 1 and 4, BN-10004
+-- instruments them, BN-10005 circulates. The seed spread the six cases across
+-- the whole staff, which left the demonstration accounts looking at someone
+-- else's list.
+update public.interventions i
+   set chirurgien_id     = (select id from public.profiles where matricule = 'BN-10003'),
+       instrumentiste_id = (select id from public.profiles where matricule = 'BN-10004'),
+       panseur_id        = (select id from public.profiles where matricule = 'BN-10005')
+ where i.id in ('cccccccc-0000-0000-0000-000000000001',
+                'cccccccc-0000-0000-0000-000000000004');
+
+-- WHO checklist. Case 4 is forty minutes into surgery, so its Sign In and Time
+-- Out were done before induction and incision; its Sign Out is what the
+-- closure step completes on screen, and closure is refused without it. Every
+-- other demonstration case starts with nothing ticked.
+delete from public.checklist_oms where intervention_id::text like 'cccccccc-%';
+insert into public.checklist_oms (intervention_id, moment, items, complete, valide_par, valide_at)
+select 'cccccccc-0000-0000-0000-000000000004', i.moment,
+       jsonb_object_agg(i.cle, true), true,
+       (select id from public.profiles where matricule = 'BN-10005'),
+       now() - interval '45 minutes'
+  from public.checklist_oms_items i
+ where i.moment in ('sign_in', 'time_out')
+ group by i.moment;
+
 -- The demonstration case starts clean: no trays scanned, no counts, no
 -- checklist. Consumption events are append-only by policy, so the parent rows
 -- are removed and the log goes with them.
@@ -63,9 +96,33 @@ delete from public.comptes_rendus
 -- looked sufficient until a rehearsal actually closed this case: the count
 -- stayed wherever the last run left it, and the mismatch — the whole point of
 -- the step — silently disappeared on every subsequent run.
-update public.intervention_consommables
-   set quantite_restante = 0
+--
+-- Resetting quantite_restante alone was not enough either: the fixture itself
+-- had drifted (2 compresses and 10 drapes declared, events appended by earlier
+-- runs), and nothing here rebuilt it. It is now rebuilt from scratch — one line,
+-- 20 compresses opened and none returned, and five compresses logged one by one
+-- during the operation, as the panseur would have tapped them.
+delete from public.intervention_consommations
  where intervention_id = 'cccccccc-0000-0000-0000-000000000004';
+delete from public.intervention_consommables
+ where intervention_id = 'cccccccc-0000-0000-0000-000000000004';
+
+insert into public.intervention_consommables
+  (intervention_id, consommable_id, quantite_initiale, quantite_restante)
+select 'cccccccc-0000-0000-0000-000000000004', id, 20, 0
+  from public.consommables where code = 'CMP-10';
+
+insert into public.intervention_consommations
+  (intervention_id, consommable_id, quantite, enregistre_par, enregistre_at, client_event_id)
+select 'cccccccc-0000-0000-0000-000000000004', c.id, 1,
+       (select id from public.profiles where matricule = 'BN-10005'),
+       now() - make_interval(mins => 6 * n), gen_random_uuid()
+  from public.consommables c, generate_series(1, 5) n
+ where c.code = 'CMP-10';
+
+-- Every room clean and free: case 4's closure is what puts Salle 05 into
+-- cleaning during the demonstration.
+update public.salles set statut = 'libre' where statut = 'nettoyage';
 
 -- 3. No alert on screen when the surgeon signs in; the demonstration raises one.
 update public.alertes set acquittee_at = now() where acquittee_at is null;
@@ -108,6 +165,19 @@ update public.boites
        date_expiration = now() + interval '28 days'
  where code in ('TRAY-1101-ORT', 'TRAY-1102-ORT', 'TRAY-1201-VIS');
 
+-- Sterile trays expire in real time, so a few days between rehearsals turned
+-- most of the inventory « périmé » on the dashboard. Every sterile tray is
+-- brought back into date, except one kept expired on purpose: the CSSD tile
+-- exists to surface exactly that, and one is enough to show it.
+update public.boites
+   set date_sterilisation = now() - interval '3 days',
+       date_expiration = now() + interval '27 days'
+ where statut = 'sterile' and code like 'TRAY-%' and code <> 'TRAY-1602-GEN';
+update public.boites
+   set date_sterilisation = now() - interval '40 days',
+       date_expiration = now() - interval '10 days'
+ where code = 'TRAY-1602-GEN';
+
 update public.boites
    set statut = 'a_steriliser', date_sterilisation = null, date_expiration = null
  where code = 'TRAY-1104-ORT';
@@ -134,5 +204,12 @@ select 'trays sterile'   as item, count(*)::text from public.boites where statut
 union all select 'trays awaiting', count(*)::text from public.boites where statut = 'a_steriliser'
 union all select 'cases today',    count(*)::text from public.interventions
     where date_prevue >= date_trunc('day', now()) and date_prevue < date_trunc('day', now()) + interval '1 day'
+union all select 'case 4 declared used / logged',
+    (select sum(quantite_utilisee)::text from public.intervention_consommables
+      where intervention_id = 'cccccccc-0000-0000-0000-000000000004') || ' / ' ||
+    (select sum(quantite)::text from public.intervention_consommations
+      where intervention_id = 'cccccccc-0000-0000-0000-000000000004')
+union all select 'case 4 WHO moments done', count(*)::text from public.checklist_oms
+    where intervention_id = 'cccccccc-0000-0000-0000-000000000004' and complete
 union all select 'open alerts',    count(*)::text from public.alertes where acquittee_at is null
 union all select 'failed cycle exposes', coalesce((select cas_exposes::text from public.cycles_non_conformes() limit 1), '0');

@@ -97,17 +97,17 @@ export default function CompteRenduScreen() {
 
       <Card style={styles.gap}>
         <Text variant="labelSm" tone="onSurfaceVariant">{t('reportPreview').toUpperCase()}</Text>
-        <Ligne label="Patient" value={`${data.patient.nom.toUpperCase()} ${data.patient.prenom}`} />
-        <Ligne label="Dossier" value={data.patient.mrn} mono />
-        <Ligne label="Acte" value={`${data.acte.libelle} (${data.acte.code})`} />
+        <Ligne label={t('reportPatient')} value={`${data.patient.nom.toUpperCase()} ${data.patient.prenom}`} />
+        <Ligne label={t('reportDossier')} value={data.patient.mrn} mono />
+        <Ligne label={t('reportActe')} value={`${data.acte.libelle} (${data.acte.code})`} />
         <Ligne
-          label="Durée"
+          label={t('reportDuree')}
           value={data.intervention.duree_min ? `${data.intervention.duree_min} min` : '—'}
           mono
         />
         <Ligne label={t('preopTrays')} value={String(data.plateaux.length)} mono />
         <Ligne label={t('preopConsumables')} value={String(data.consommables.length)} mono />
-        <Ligne label="Incidents" value={String(data.alertes.length)} mono />
+        <Ligne label={t('reportIncidents')} value={String(data.alertes.length)} mono />
       </Card>
 
       {error ? (

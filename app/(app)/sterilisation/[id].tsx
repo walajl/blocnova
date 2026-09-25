@@ -20,6 +20,8 @@ import {
   useVerifierBoite,
 } from '@/features/sterilisation/hooks/useSterilisation';
 import type { CompositionLine } from '@/features/sterilisation/types';
+import { useAuth } from '@/features/auth/AuthProvider';
+import { peut } from '@/features/navigation/capabilities';
 import { useTranslation } from '@/i18n';
 import { color, radius, space, touchTarget } from '@/theme/tokens';
 
@@ -45,7 +47,10 @@ export default function BoiteDetailScreen() {
     [lines, observed],
   );
 
-  const canVerify = boite?.statut === 'en_composition' || boite?.statut === 'a_steriliser';
+  const { role } = useAuth();
+  const canVerify =
+    peut(role, 'steriliser') &&
+    (boite?.statut === 'en_composition' || boite?.statut === 'a_steriliser');
 
   function toggle(line: CompositionLine) {
     setError(null);

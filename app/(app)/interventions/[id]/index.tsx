@@ -14,12 +14,20 @@ import {
   Text,
   useRowDirection,
 } from '@/components/ui';
+import { useAuth } from '@/features/auth/AuthProvider';
+import {
+  ChecklistOmsCard,
+  EquipeCard,
+  RemarqueCard,
+  SallePropreButton,
+} from '@/features/interventions/components/Carnet';
 import { InterventionStatusChip } from '@/features/interventions/components/InterventionStatusChip';
 import { QrScanner } from '@/features/interventions/components/QrScanner';
 import {
   useConsommablesCatalogue,
   useDeclarerConsommables,
   useEnregistrerChecklist,
+  useHabitudes,
   useIntervention,
   useInterventionBoites,
   useInterventionConsommables,
@@ -32,6 +40,7 @@ import {
   reconcileChecklist,
   type ChecklistFlags,
 } from '@/features/interventions/types';
+import { peut } from '@/features/navigation/capabilities';
 import { useTranslation, type TranslationKey } from '@/i18n';
 import { color, radius, space, touchTarget } from '@/theme/tokens';
 
@@ -46,6 +55,10 @@ const CHECKLIST_ITEMS: { key: keyof ChecklistFlags; labelKey: TranslationKey; da
 ];
 
 export default function InterventionDetailScreen() {
+  // L'écran ne proposait aucun geste en fonction du rôle : le chirurgien voyait
+  // le scan des plateaux, la déclaration des consommables et le compteur — trois
+  // gestes que la base lui refuse. Il découvrait le refus en appuyant.
+  const { role } = useAuth();
   const rowDirection = useRowDirection();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useTranslation();
@@ -55,6 +68,7 @@ export default function InterventionDetailScreen() {
   const { data: boites } = useInterventionBoites(id);
   const { data: declared } = useInterventionConsommables(id);
   const { data: catalogue } = useConsommablesCatalogue();
+  const { data: habitudes } = useHabitudes(intervention?.acte.id);
 
   const scanner = useScannerBoite(id);
   const checklist = useEnregistrerChecklist(id);
@@ -121,6 +135,7 @@ export default function InterventionDetailScreen() {
   }
 
   const age = formatPatientAge(intervention.patient.date_naissance);
+  const clos = intervention.statut === 'terminee' || intervention.statut === 'annulee';
 
   const identityAndTrays = (
     <>
@@ -139,7 +154,7 @@ export default function InterventionDetailScreen() {
         <Text variant="monoData" tone="onSurfaceVariant">
           {intervention.acte.code}
           {age !== null ? '  ·  ' + t('interPatientAge', { age }) : ''}
-          {intervention.salle ? '  ·  ' + t('interRoom') + ' ' + intervention.salle.code : ''}
+          {intervention.salle ? '  ·  ' + intervention.salle.code : ''}
         </Text>
         <Row style={styles.row}>
           <InterventionStatusChip statut={intervention.statut} />
@@ -147,11 +162,19 @@ export default function InterventionDetailScreen() {
         <Text variant="bodyMd" tone="onSurfaceVariant">{t('preopIdentityIntro')}</Text>
       </Card>
 
-      <Card style={styles.gap}>
-        <Text variant="labelSm" tone="onSurfaceVariant">{t('preopScan').toUpperCase()}</Text>
-        <QrScanner onScan={(p) => void handleScan(p)} busy={scanner.isPending} />
-      </Card>
+      <EquipeCard intervention={intervention} />
 
+      {/* Scanner un plateau est le geste de l'instrumentiste. Le chirurgien
+          voyait le lecteur et recevait « Rôle non autorisé » en s'en servant. */}
+      {peut(role, 'scanner') ? (
+        <Card style={styles.gap}>
+          <Text variant="labelSm" tone="onSurfaceVariant">{t('preopScan').toUpperCase()}</Text>
+          <QrScanner onScan={(p) => void handleScan(p)} busy={scanner.isPending} />
+        </Card>
+      ) : null}
+
+      {/* La liste des plateaux, elle, reste visible de tous : le chirurgien doit
+          pouvoir vérifier ce qui a été monté pour son patient. */}
       <Card style={styles.gap}>
         <Text variant="labelSm" tone="onSurfaceVariant">{t('preopTrays').toUpperCase()}</Text>
         {(boites ?? []).length === 0 ? (
@@ -176,6 +199,36 @@ export default function InterventionDetailScreen() {
       <Card style={styles.gap}>
         <Text variant="labelSm" tone="onSurfaceVariant">{t('preopConsumables').toUpperCase()}</Text>
         <Text variant="bodyMd" tone="onSurfaceVariant">{t('preopConsumablesIntro')}</Text>
+
+        {/* Mémoire du bloc : ce que cet acte a consommé dans les cas clos. Une
+            proposition — rien n'est déclaré tant que l'équipe n'a pas validé. */}
+        {(habitudes ?? []).length > 0 && (declared ?? []).length === 0 ? (
+          <View style={styles.memoire}>
+            <Text variant="labelSm" tone="onSurfaceVariant">
+              {t('memoireTitre', { n: habitudes![0].observations }).toUpperCase()}
+            </Text>
+            <Text variant="bodyMd" tone="onSurface">
+              {habitudes!
+                .map((h) => {
+                  const c = (catalogue ?? []).find((x) => x.id === h.consommable_id);
+                  return c ? `${c.libelle} ≈ ${Math.round(h.mediane)}` : null;
+                })
+                .filter(Boolean)
+                .join(' · ')}
+            </Text>
+            <Button
+              label={t('memoireReprendre')}
+              variant="secondary"
+              onPress={() =>
+                // Le 3e quartile, pas la médiane : on ouvre de quoi couvrir un cas
+                // un peu plus long que d'habitude, le reste revient au comptage.
+                setQuantities(
+                  Object.fromEntries(habitudes!.map((h) => [h.consommable_id, Math.ceil(h.q3)])),
+                )
+              }
+            />
+          </View>
+        ) : null}
 
         {(declared ?? []).map((d) => (
           <Row key={d.id} style={styles.itemRow}>
@@ -211,6 +264,15 @@ export default function InterventionDetailScreen() {
           onPress={() => void saveConsommables()}
         />
       </Card>
+
+      {/* Checklist OMS : Sign In avant l'induction, Time Out avant l'incision.
+          Le Sign Out est sur l'écran de clôture, là où il conditionne la fin. */}
+      {peut(role, 'oms') ? (
+        <>
+          <ChecklistOmsCard interventionId={id} moment="sign_in" close={clos} />
+          <ChecklistOmsCard interventionId={id} moment="time_out" close={clos} />
+        </>
+      ) : null}
 
       <Card style={styles.gap}>
         <Text variant="labelSm" tone="onSurfaceVariant">{t('preopChecklist').toUpperCase()}</Text>
@@ -256,6 +318,14 @@ export default function InterventionDetailScreen() {
             onPress={() => router.push(`/interventions/${id}/per-op` as never)}
           />
         ) : null}
+        {intervention.statut === 'en_cours' && peut(role, 'cloturer') ? (
+          <Button
+            label={t('closureTitle')}
+            variant="secondary"
+            block
+            onPress={() => router.push(`/interventions/${id}/cloture` as never)}
+          />
+        ) : null}
       </View>
     </>
   );
@@ -285,7 +355,36 @@ export default function InterventionDetailScreen() {
         </Card>
       ) : null}
 
-      <SplitView primary={identityAndTrays} secondary={panseurWork} />
+      {/* La colonne de droite porte la déclaration des consommables, la
+          checklist et les bascules de statut — les gestes du panseur et de
+          l'instrumentiste, tous refusés au chirurgien par la base. On ne la lui
+          propose donc pas ; il garde l'identité, les plateaux et, ci-dessous,
+          ce qui relève de lui. */}
+      {peut(role, 'declarer') || peut(role, 'checklist') ? (
+        <SplitView primary={identityAndTrays} secondary={panseurWork} />
+      ) : (
+        identityAndTrays
+      )}
+
+      {/* Carnet : le chirurgien laisse une remarque à la surveillante, à
+          l'instrumentiste (position, matériel…) ; toute l'équipe le peut. */}
+      <RemarqueCard interventionId={id} />
+
+      {/* Acte terminé : la salle est passée en nettoyage d'elle-même. */}
+      {intervention.salle?.statut === 'nettoyage' ? (
+        <SallePropreButton salleId={intervention.salle.id} code={intervention.salle.code} />
+      ) : null}
+
+      {/* Le chirurgien ouvre le compte-rendu depuis ici : c'est son geste, et le
+          chercher ailleurs en fin d'intervention fait perdre du temps. */}
+      {peut(role, 'signer') ? (
+        <Button
+          label={t('reportTitle')}
+          variant="secondary"
+          block
+          onPress={() => router.push(`/interventions/${id}/compte-rendu` as never)}
+        />
+      ) : null}
     </Screen>
   );
 }
@@ -335,6 +434,12 @@ function Toggle({
 const styles = StyleSheet.create({
   gap: { gap: space.sm },
   flex: { flex: 1 },
+  memoire: {
+    backgroundColor: color.surfaceContainerHigh,
+    borderRadius: radius.base,
+    gap: space.xs,
+    padding: space.sm,
+  },
   back: { alignItems: 'center', flexDirection: 'row', gap: space.xs },
   row: { alignItems: 'center', flexDirection: 'row', gap: space.sm },
   itemRow: { alignItems: 'center', flexDirection: 'row', gap: space.sm, minHeight: touchTarget },

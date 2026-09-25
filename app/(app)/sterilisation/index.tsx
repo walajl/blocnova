@@ -4,6 +4,9 @@ import { useMemo } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button, Card, Grid, Row, SkeletonList, Text } from '@/components/ui';
+import { useAuth } from '@/features/auth/AuthProvider';
+import { peut } from '@/features/navigation/capabilities';
+import { VigilancesCard } from '@/features/interventions/components/Carnet';
 import { BoiteStatusChip } from '@/features/sterilisation/components/BoiteStatusChip';
 import { useBoites } from '@/features/sterilisation/hooks/useSterilisation';
 import type { Boite } from '@/features/sterilisation/types';
@@ -29,6 +32,7 @@ export default function SterilisationListScreen() {
   const { t } = useTranslation();
   const { gutter } = useTheme();
   const router = useRouter();
+  const { role } = useAuth();
   const { data: boites, isPending, isError, refetch, isRefetching } = useBoites();
 
   const ordered = useMemo(
@@ -57,12 +61,17 @@ export default function SterilisationListScreen() {
             variant="secondary"
             onPress={() => router.push('/sterilisation/cycles' as never)}
           />
-          <Button
-            label={t('sterilNewTray')}
-            onPress={() => router.push('/sterilisation/nouveau' as never)}
-          />
+          {/* Le chef de service consulte l'état des boîtes ; il ne compose pas. */}
+          {peut(role, 'composer') ? (
+            <Button
+              label={t('sterilNewTray')}
+              onPress={() => router.push('/sterilisation/nouveau' as never)}
+            />
+          ) : null}
         </Row>
       </View>
+
+      <VigilancesCard />
 
       {isPending ? (
         <SkeletonList rows={4} />

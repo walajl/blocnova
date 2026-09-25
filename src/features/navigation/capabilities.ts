@@ -1,0 +1,71 @@
+import type { AppRole } from '@/types/domain';
+
+/**
+ * Qui fait quoi, côté écran.
+ *
+ * Ce fichier ne protège rien : la base refuse déjà chaque geste au mauvais rôle,
+ * et c'est elle qui fait autorité. Il sert à ne pas PROPOSER un geste que la
+ * base refusera — ce qui est une question de métier, pas de sécurité.
+ *
+ * L'écran d'intervention n'avait aucune notion de rôle. Il montrait donc au
+ * chirurgien le scan des plateaux, la déclaration des consommables, le compteur
+ * per-opératoire et « patient prêt » : quatre gestes qui appartiennent à
+ * l'instrumentiste et au panseur. Le chirurgien qui en touchait un recevait
+ * « Rôle non autorisé à … » — un refus exact, au plus mauvais moment, pour une
+ * action qu'on n'aurait jamais dû lui montrer.
+ *
+ * Les listes ci-dessous recopient exactement les `has_role(...)` des fonctions
+ * correspondantes. `scripts/verify/capacites.sql` compare les deux et échoue si
+ * elles divergent : une copie qui dérive en silence serait pire que pas de copie
+ * du tout.
+ */
+export type Capability =
+  | 'planifier'        // planifier_intervention
+  | 'scanner'          // scanner_boite
+  | 'declarer'         // declarer_consommables
+  | 'compter'          // enregistrer_consommation, enregistrer_comptage_final
+  | 'checklist'        // enregistrer_checklist
+  | 'cloturer'         // close_intervention
+  | 'signer'           // valider_compte_rendu
+  | 'steriliser'       // demarrer_cycle, verifier_boite
+  | 'composer'         // creer_boite, cloturer_cycle
+  | 'oms'              // enregistrer_checklist_oms
+  | 'remarquer'        // envoyer_remarque
+  | 'poste'            // prendre_poste
+  | 'nettoyer';        // declarer_salle_propre
+
+const PAR_CAPACITE: Record<Capability, readonly AppRole[]> = {
+  planifier:  ['chef_service', 'surveillant'],
+  // Carnet du 19/09 : le panseur peut tenir le poste d'instrumentiste pour un
+  // acte, il scanne donc aussi. Le chef de service ne manipule plus de plateau.
+  scanner:    ['instrumentiste', 'panseur', 'surveillant'],
+  // Le chef de service ne compte pas les compresses : il n'est plus ici.
+  declarer:   ['panseur', 'instrumentiste', 'surveillant'],
+  compter:    ['panseur', 'instrumentiste', 'surveillant'],
+  // Checklist d'incidents (problème, alerte chirurgien, acte annulé).
+  checklist:  ['panseur', 'instrumentiste', 'surveillant'],
+  // Checklist OMS : le panseur et l'instrumentiste, eux seuls.
+  oms:        ['panseur', 'instrumentiste'],
+  // « Si le compte des compresses est bon → fermeture » : ceux qui comptent.
+  cloturer:   ['panseur', 'instrumentiste', 'surveillant'],
+  // Le chirurgien signe son acte — la base vérifie en plus que c'est le sien.
+  signer:     ['chirurgien'],
+  // Le chef de service consulte l'état des boîtes, il ne stérilise pas.
+  steriliser: ['agent_sterilisation', 'instrumentiste', 'surveillant'],
+  composer:   ['agent_sterilisation', 'surveillant'],
+  // Remarques et passation : toute l'équipe soignante.
+  remarquer:  ['chirurgien', 'instrumentiste', 'panseur', 'surveillant', 'chef_service'],
+  // Choisir son poste avant l'acte.
+  poste:      ['instrumentiste', 'panseur'],
+  // Ceux qui sont en salle déclarent qu'elle est propre après l'acte.
+  nettoyer:   ['panseur', 'instrumentiste', 'surveillant'],
+};
+
+/** Ce rôle peut-il faire ce geste ? Sans rôle résolu, non — jamais « peut-être ». */
+export function peut(role: AppRole | null, capacite: Capability): boolean {
+  if (!role) return false;
+  return PAR_CAPACITE[capacite].includes(role);
+}
+
+/** Exposé pour la suite de vérification, qui le confronte aux gardes SQL. */
+export const CAPACITES = PAR_CAPACITE;

@@ -22,7 +22,7 @@ const base: CompteRenduData = {
     allergies: ['Pénicilline'],
   },
   acte: { code: 'ORT-PTH', libelle: 'Prothèse totale de hanche', specialite: 'Orthopédie' },
-  salle: 'Bloc 01',
+  salle: 'Salle 1',
   equipe: { chirurgien: 'Gharbi Karim', instrumentiste: 'Jelassi Sonia', panseur: 'Mansouri Ahmed', anesthesiste: null },
   plateaux: [{ code: 'TRAY-1101-ORT', libelle: 'Plateau orthopédie', sterilise_le: '2026-03-08T06:00:00Z', lot: 'LOT-2026-0007', scanne_le: '2026-03-09T08:02:00Z' }],
   consommables: [{ libelle: 'Compresse stérile 10x10', initial: 20, restant: 6, utilise: 14 }],

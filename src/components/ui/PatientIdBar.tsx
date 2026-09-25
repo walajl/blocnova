@@ -2,6 +2,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { StyleSheet } from 'react-native';
 
 import { Row } from './Layout';
+import { useTranslation } from '@/i18n';
 import { color, radius, space } from '@/theme/tokens';
 
 import { Text } from './Text';
@@ -25,6 +26,7 @@ export interface PatientIdBarProps {
  * the field most likely to be scanned in a hurry.
  */
 export function PatientIdBar({ nom, prenom, mrn, allergies = [] }: PatientIdBarProps) {
+  const { t } = useTranslation();
   const hasAllergies = allergies.length > 0;
 
   return (
@@ -47,9 +49,9 @@ export function PatientIdBar({ nom, prenom, mrn, allergies = [] }: PatientIdBarP
         <Text
           variant="labelSm"
           numberOfLines={2}
-          style={{ color: hasAllergies ? color.tertiaryFixedDim : color.primaryFixedDim }}
+          style={[styles.shrink, { color: hasAllergies ? color.tertiaryFixedDim : color.primaryFixedDim }]}
         >
-          {hasAllergies ? allergies.join(' · ').toUpperCase() : 'AUCUNE ALLERGIE CONNUE'}
+          {(hasAllergies ? allergies.join(' · ') : t('patientNoAllergy')).toUpperCase()}
         </Text>
       </Row>
     </Row>
@@ -57,7 +59,11 @@ export function PatientIdBar({ nom, prenom, mrn, allergies = [] }: PatientIdBarP
 }
 
 const styles = StyleSheet.create({
+  // Wraps rather than overflows: on a phone the allergy line used to run off
+  // the screen edge — the one field that must never be cut off.
   bar: {
+    alignItems: 'center',
+    flexWrap: 'wrap',
     backgroundColor: color.inverseSurface,
     borderRadius: radius.base,
     gap: space.xs,
@@ -75,6 +81,8 @@ const styles = StyleSheet.create({
   allergies: {
     alignItems: 'center',
     flexDirection: 'row',
+    flexShrink: 1,
     gap: space.xs,
   },
+  shrink: { flexShrink: 1 },
 });

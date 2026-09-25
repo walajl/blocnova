@@ -229,3 +229,94 @@ export function useJournaliserSuggestion(interventionId: string) {
     }) => api.journaliserSuggestion(client!, { interventionId, ...input }),
   });
 }
+
+export const carnetKeys = {
+  itemsOms: () => [...interventionKeys.all, 'oms-items'] as const,
+  oms: (id: string) => [...interventionKeys.all, 'oms', id] as const,
+};
+
+export function useItemsOms() {
+  const { client } = useAuth();
+  return useQuery({
+    queryKey: carnetKeys.itemsOms(),
+    queryFn: () => api.listItemsOms(client!),
+    enabled: !!client,
+    staleTime: 60 * 60 * 1000,
+  });
+}
+
+export function useChecklistOms(id: string | undefined) {
+  const { client } = useAuth();
+  return useQuery({
+    queryKey: carnetKeys.oms(id ?? ''),
+    queryFn: () => api.listChecklistOms(client!, id!),
+    enabled: !!client && !!id,
+  });
+}
+
+export function useEnregistrerChecklistOms(interventionId: string) {
+  const { client } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { moment: api.MomentOms; items: Record<string, boolean> }) =>
+      api.enregistrerChecklistOms(client!, { interventionId, ...input }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: carnetKeys.oms(interventionId) }),
+  });
+}
+
+export function usePrendrePoste(interventionId: string) {
+  const { client } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (poste: 'instrumentiste' | 'panseur') =>
+      api.prendrePoste(client!, { interventionId, poste }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: interventionKeys.all }),
+  });
+}
+
+export function useEnvoyerRemarque(interventionId: string | null) {
+  const { client } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { destinataires: string[]; message: string }) =>
+      api.envoyerRemarque(client!, { interventionId: interventionId as string, ...input }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['alertes'] }),
+  });
+}
+
+/**
+ * Les vigilances dépendent de l'heure : aucun changement de ligne ne les
+ * annonce, donc on relit chaque minute plutôt que d'attendre un événement.
+ */
+export function useVigilances() {
+  const { client } = useAuth();
+  return useQuery({
+    queryKey: [...interventionKeys.all, 'vigilances'],
+    queryFn: () => api.listVigilances(client!),
+    enabled: !!client,
+    refetchInterval: 60_000,
+  });
+}
+
+export function useDeclarerSallePropre() {
+  const { client } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (salleId: string) => api.declarerSallePropre(client!, salleId),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: interventionKeys.all });
+      void qc.invalidateQueries({ queryKey: ['supervision'] });
+    },
+  });
+}
+
+/** La mémoire du bloc : ce que cet acte consomme d'ordinaire. */
+export function useHabitudes(acteId: string | undefined) {
+  const { client } = useAuth();
+  return useQuery({
+    queryKey: [...interventionKeys.all, 'habitudes', acteId ?? ''],
+    queryFn: () => api.listHabitudes(client!, acteId!),
+    enabled: !!client && !!acteId,
+    staleTime: 60 * 60 * 1000,
+  });
+}
