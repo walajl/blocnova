@@ -495,7 +495,7 @@ export async function listEquipes(client: BlocNovaClient): Promise<Equipe[]> {
 
 /** Une vigilance calculée par la base à l'instant de la lecture. */
 export interface Vigilance {
-  genre: 'intervention_proche' | 'plateau_en_sterilisation' | 'salle_non_nettoyee';
+  genre: 'intervention_proche' | 'plateau_en_sterilisation' | 'salle_non_nettoyee' | 'anomalie_ouverte';
   severite: 'info' | 'warning' | 'critique';
   message: string;
   intervention_id: string | null;
@@ -530,4 +530,65 @@ export async function listHabitudes(client: BlocNovaClient, acteId: string): Pro
       .select('consommable_id, mediane, q3, observations')
       .eq('acte_id', acteId),
   ) as Habitude[];
+}
+
+/** Carnet, point 13 : début ou fin de l'acte, maintenant ou à une heure corrigée. */
+export async function enregistrerTempsOperatoire(
+  client: BlocNovaClient,
+  input: { interventionId: string; moment: 'debut' | 'fin'; heure?: Date | null },
+): Promise<void> {
+  if (usingSpring()) throw new Error(SPRING_ABSENT);
+  const { error } = await client.rpc('enregistrer_temps_operatoire', {
+    p_intervention_id: input.interventionId,
+    p_moment: input.moment,
+    p_heure: input.heure ? input.heure.toISOString() : null,
+  });
+  if (error) throw new Error(error.message);
+}
+
+export type CategorieAnomalie = 'materiel' | 'sterilite' | 'patient' | 'comptage' | 'autre';
+
+export interface Anomalie {
+  id: string;
+  categorie: CategorieAnomalie;
+  description: string;
+  declaree_at: string;
+  resolution: string | null;
+  resolue_at: string | null;
+}
+
+export async function listAnomalies(client: BlocNovaClient, interventionId: string): Promise<Anomalie[]> {
+  if (usingSpring()) return [];
+  return unwrap(
+    await client
+      .from('anomalies')
+      .select('id, categorie, description, declaree_at, resolution, resolue_at')
+      .eq('intervention_id', interventionId)
+      .order('declaree_at', { ascending: false }),
+  ) as Anomalie[];
+}
+
+export async function declarerAnomalie(
+  client: BlocNovaClient,
+  input: { interventionId: string; categorie: CategorieAnomalie; description: string },
+): Promise<void> {
+  if (usingSpring()) throw new Error(SPRING_ABSENT);
+  const { error } = await client.rpc('declarer_anomalie', {
+    p_intervention_id: input.interventionId,
+    p_categorie: input.categorie,
+    p_description: input.description,
+  });
+  if (error) throw new Error(error.message);
+}
+
+export async function resoudreAnomalie(
+  client: BlocNovaClient,
+  input: { anomalieId: string; resolution: string },
+): Promise<void> {
+  if (usingSpring()) throw new Error(SPRING_ABSENT);
+  const { error } = await client.rpc('resoudre_anomalie', {
+    p_anomalie_id: input.anomalieId,
+    p_resolution: input.resolution,
+  });
+  if (error) throw new Error(error.message);
 }

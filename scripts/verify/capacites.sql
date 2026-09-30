@@ -38,7 +38,10 @@ declare
     'creer_boite',                 'agent_sterilisation,surveillant',
     'cloturer_cycle',              'agent_sterilisation,surveillant',
     'prendre_poste',               'instrumentiste,panseur',
-    'declarer_salle_propre',       'instrumentiste,panseur,surveillant'
+    'declarer_salle_propre',       'instrumentiste,panseur,surveillant',
+    'enregistrer_temps_operatoire', 'chirurgien,instrumentiste',
+    'declarer_anomalie',           'instrumentiste,panseur',
+    'resoudre_anomalie',           'instrumentiste,panseur,surveillant'
   );
   v_nom     text;
   v_def     text;

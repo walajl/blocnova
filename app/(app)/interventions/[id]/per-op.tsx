@@ -20,6 +20,7 @@ import {
   useIntervention,
   useInterventionConsommables,
 } from '@/features/interventions/hooks/useInterventions';
+import { AnomaliesCard, TempsOperatoireCard } from '@/features/interventions/components/Carnet';
 import { useTranslation } from '@/i18n';
 import { uuidV4 } from '@/lib/uuid';
 import { color, radius, space } from '@/theme/tokens';
@@ -97,6 +98,10 @@ export default function PerOpScreen() {
         mrn={intervention.patient.mrn}
         allergies={intervention.patient.allergies}
       />
+
+      {/* Pendant l'acte : le temps opératoire et les anomalies, là où l'équipe est. */}
+      <TempsOperatoireCard intervention={intervention} />
+      <AnomaliesCard intervention={intervention} />
 
       {/* Un appui qui n'atteint pas le serveur doit se voir.
           `onError` annule bien l'ajout optimiste — c'est le bon geste, une

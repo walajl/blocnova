@@ -32,7 +32,10 @@ export type Capability =
   | 'oms'              // enregistrer_checklist_oms
   | 'remarquer'        // envoyer_remarque
   | 'poste'            // prendre_poste
-  | 'nettoyer';        // declarer_salle_propre
+  | 'nettoyer'         // declarer_salle_propre
+  | 'temps'            // enregistrer_temps_operatoire
+  | 'anomalie'         // declarer_anomalie
+  | 'resoudre';        // resoudre_anomalie
 
 const PAR_CAPACITE: Record<Capability, readonly AppRole[]> = {
   planifier:  ['chef_service', 'surveillant'],
@@ -59,6 +62,12 @@ const PAR_CAPACITE: Record<Capability, readonly AppRole[]> = {
   poste:      ['instrumentiste', 'panseur'],
   // Ceux qui sont en salle déclarent qu'elle est propre après l'acte.
   nettoyer:   ['panseur', 'instrumentiste', 'surveillant'],
+  // Carnet, point 13 : le temps d'opération est mis par l'instrumentiste et le
+  // chirurgien (la base vérifie en plus que c'est l'acte de ce chirurgien).
+  temps:      ['chirurgien', 'instrumentiste'],
+  // Point 10 : le panseur et l'instrumentiste déclarent et gèrent l'anomalie.
+  anomalie:   ['panseur', 'instrumentiste'],
+  resoudre:   ['panseur', 'instrumentiste', 'surveillant'],
 };
 
 /** Ce rôle peut-il faire ce geste ? Sans rôle résolu, non — jamais « peut-être ». */

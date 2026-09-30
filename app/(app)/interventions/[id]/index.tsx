@@ -16,10 +16,12 @@ import {
 } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
 import {
+  AnomaliesCard,
   ChecklistOmsCard,
   EquipeCard,
   RemarqueCard,
   SallePropreButton,
+  TempsOperatoireCard,
 } from '@/features/interventions/components/Carnet';
 import { InterventionStatusChip } from '@/features/interventions/components/InterventionStatusChip';
 import { QrScanner } from '@/features/interventions/components/QrScanner';
@@ -164,6 +166,8 @@ export default function InterventionDetailScreen() {
       </Card>
 
       <EquipeCard intervention={intervention} />
+      <TempsOperatoireCard intervention={intervention} />
+      <AnomaliesCard intervention={intervention} />
 
       {/* Scanner un plateau est le geste de l'instrumentiste. Le chirurgien
           voyait le lecteur et recevait « Rôle non autorisé » en s'en servant. */}

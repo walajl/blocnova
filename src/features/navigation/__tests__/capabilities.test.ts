@@ -25,6 +25,9 @@ const FONCTION_VERS_CAPACITE: Record<string, Capability> = {
   cloturer_cycle: 'composer',
   prendre_poste: 'poste',
   declarer_salle_propre: 'nettoyer',
+  enregistrer_temps_operatoire: 'temps',
+  declarer_anomalie: 'anomalie',
+  resoudre_anomalie: 'resoudre',
 };
 
 describe('capabilities.ts suit le contrat de capacites.sql', () => {

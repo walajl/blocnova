@@ -1,6 +1,6 @@
 import { MaterialIcons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Avatar, Button, Card, Input, Row, StatusChip, Text, useRowDirection } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
@@ -9,8 +9,12 @@ import { useTranslation, type TranslationKey } from '@/i18n';
 import { color, space, touchTarget } from '@/theme/tokens';
 
 import {
+  useAnomalies,
   useChecklistOms,
+  useDeclarerAnomalie,
   useDeclarerSallePropre,
+  useEnregistrerTemps,
+  useResoudreAnomalie,
   useEnregistrerChecklistOms,
   useEnvoyerRemarque,
   useEquipes,
@@ -18,7 +22,7 @@ import {
   usePrendrePoste,
   useVigilances,
 } from '../hooks/useInterventions';
-import type { MomentOms, Vigilance } from '../services/interventions';
+import type { CategorieAnomalie, MomentOms, Vigilance } from '../services/interventions';
 import { nomCourt, type Intervention } from '../types';
 
 const TITRE_MOMENT: Record<MomentOms, TranslationKey> = {
@@ -358,6 +362,7 @@ const ICONE_VIGILANCE: Record<Vigilance['genre'], keyof typeof MaterialIcons.gly
   intervention_proche: 'schedule',
   plateau_en_sterilisation: 'sanitizer',
   salle_non_nettoyee: 'cleaning-services',
+  anomalie_ouverte: 'report-problem',
 };
 
 /** Déclarer la salle propre après l'acte — ceux qui sont en salle. */
@@ -384,5 +389,217 @@ export function SallePropreButton({ salleId, code }: { salleId: string; code: st
       />
       {erreur ? <Text variant="bodyMd" tone="error">{erreur}</Text> : null}
     </>
+  );
+}
+
+const hhmm = (iso: string | null | undefined) =>
+  iso ? new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '--:--';
+
+/** « 08:42 » aujourd'hui, ou null si la saisie est vide ; undefined si illisible. */
+function lireHeure(texte: string): Date | null | undefined {
+  const brut = texte.trim();
+  if (!brut) return null;
+  const m = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(brut);
+  if (!m) return undefined;
+  const d = new Date();
+  d.setHours(Number(m[1]), Number(m[2]), 0, 0);
+  return d;
+}
+
+/**
+ * Carnet, point 13 : le temps d'opération, mis par l'instrumentiste et par le
+ * chirurgien de l'acte. Tout le monde le lit ; la base décide qui l'écrit et
+ * refuse une heure future ou une fin avant le début.
+ */
+export function TempsOperatoireCard({ intervention }: { intervention: Intervention }) {
+  const { role, profile } = useAuth();
+  const { t } = useTranslation();
+  const enregistrer = useEnregistrerTemps(intervention.id);
+  const [heure, setHeure] = useState('');
+  const [retour, setRetour] = useState<{ ok: boolean; texte: string } | null>(null);
+
+  const monActe = role !== 'chirurgien' || intervention.chirurgien_id === profile?.id;
+  const peutEcrire = peut(role, 'temps') && monActe;
+  const duree =
+    intervention.heure_debut && intervention.heure_fin
+      ? Math.round((new Date(intervention.heure_fin).getTime() - new Date(intervention.heure_debut).getTime()) / 60000)
+      : null;
+
+  async function noter(moment: 'debut' | 'fin') {
+    setRetour(null);
+    const h = lireHeure(heure);
+    if (h === undefined) {
+      setRetour({ ok: false, texte: t('progHeureInvalide') });
+      return;
+    }
+    try {
+      await enregistrer.mutateAsync({ moment, heure: h });
+      setHeure('');
+      setRetour({ ok: true, texte: t('tempsEnregistre') });
+    } catch (e) {
+      setRetour({ ok: false, texte: e instanceof Error ? e.message : t('stateError') });
+    }
+  }
+
+  return (
+    <Card style={styles.gap}>
+      <Text variant="labelSm" tone="onSurfaceVariant">{t('tempsTitre').toUpperCase()}</Text>
+      <Row style={styles.choix}>
+        <Text variant="monoData" tone="onSurface">{t('tempsDebut')} {hhmm(intervention.heure_debut)}</Text>
+        <Text variant="monoData" tone="onSurface">{t('tempsFin')} {hhmm(intervention.heure_fin)}</Text>
+        {duree !== null ? (
+          <Text variant="monoData" tone="onSurface">{t('tempsDuree')} {duree} min</Text>
+        ) : null}
+      </Row>
+      {peutEcrire && ['patient_pret', 'en_cours'].includes(intervention.statut) ? (
+        <>
+          <Input
+            label={t('tempsCorrection')}
+            placeholder="08:42"
+            icon="schedule"
+            mono
+            value={heure}
+            onChangeText={setHeure}
+          />
+          <Row style={styles.choix}>
+            <Button
+              label={t('tempsNoterDebut')}
+              variant="secondary"
+              loading={enregistrer.isPending && enregistrer.variables?.moment === 'debut'}
+              onPress={() => void noter('debut')}
+            />
+            {intervention.statut === 'en_cours' ? (
+              <Button
+                label={t('tempsNoterFin')}
+                loading={enregistrer.isPending && enregistrer.variables?.moment === 'fin'}
+                onPress={() => void noter('fin')}
+              />
+            ) : null}
+          </Row>
+        </>
+      ) : null}
+      {retour ? <Text variant="bodyMd" tone={retour.ok ? 'primary' : 'error'}>{retour.texte}</Text> : null}
+    </Card>
+  );
+}
+
+const CATEGORIES: { cle: CategorieAnomalie; label: TranslationKey }[] = [
+  { cle: 'materiel', label: 'anomalieMateriel' },
+  { cle: 'sterilite', label: 'anomalieSterilite' },
+  { cle: 'patient', label: 'anomaliePatient' },
+  { cle: 'comptage', label: 'anomalieComptage' },
+  { cle: 'autre', label: 'anomalieAutre' },
+];
+
+/**
+ * Carnet, point 10 : une anomalie pendant l'acte, déclarée et gérée par le
+ * panseur et l'instrumentiste. La surveillante et le chirurgien sont prévenus ;
+ * elle reste visible jusqu'à sa résolution, écrite.
+ */
+export function AnomaliesCard({ intervention }: { intervention: Intervention }) {
+  const { role } = useAuth();
+  const { t } = useTranslation();
+  const { data: anomalies } = useAnomalies(intervention.id);
+  const declarer = useDeclarerAnomalie(intervention.id);
+  const resoudre = useResoudreAnomalie();
+  const [categorie, setCategorie] = useState<CategorieAnomalie>('materiel');
+  const [description, setDescription] = useState('');
+  const [resolutions, setResolutions] = useState<Record<string, string>>({});
+  const [retour, setRetour] = useState<{ ok: boolean; texte: string } | null>(null);
+
+  const enCours = ['patient_pret', 'en_cours'].includes(intervention.statut);
+  const peutDeclarer = peut(role, 'anomalie') && enCours;
+  const peutResoudre = peut(role, 'resoudre');
+  const liste = anomalies ?? [];
+  if (!peutDeclarer && liste.length === 0) return null;
+
+  async function envoyer() {
+    setRetour(null);
+    try {
+      await declarer.mutateAsync({ categorie, description });
+      setDescription('');
+      setRetour({ ok: true, texte: t('anomalieDeclaree') });
+    } catch (e) {
+      setRetour({ ok: false, texte: e instanceof Error ? e.message : t('stateError') });
+    }
+  }
+
+  async function clore(id: string) {
+    setRetour(null);
+    try {
+      await resoudre.mutateAsync({ anomalieId: id, resolution: resolutions[id] ?? '' });
+      setResolutions((r) => ({ ...r, [id]: '' }));
+    } catch (e) {
+      setRetour({ ok: false, texte: e instanceof Error ? e.message : t('stateError') });
+    }
+  }
+
+  return (
+    <Card style={styles.gap}>
+      <Text variant="labelSm" tone="onSurfaceVariant">{t('anomalieTitre').toUpperCase()}</Text>
+      {liste.map((a) => (
+        <View key={a.id} style={styles.gap}>
+          <Row style={styles.entete}>
+            <StatusChip
+              label={t(CATEGORIES.find((c) => c.cle === a.categorie)?.label ?? 'anomalieAutre')}
+              tone={a.resolue_at ? 'success' : 'warning'}
+              glyph={a.resolue_at ? '✓' : '!'}
+            />
+            <Text variant="monoData" tone="onSurfaceVariant">{hhmm(a.declaree_at)}</Text>
+          </Row>
+          <Text variant="bodyMd" tone="onSurface">{a.description}</Text>
+          {a.resolue_at ? (
+            <Text variant="bodyMd" tone="onSurfaceVariant">
+              {t('anomalieResolue')} {hhmm(a.resolue_at)} : {a.resolution}
+            </Text>
+          ) : peutResoudre ? (
+            <>
+              <Input
+                label={t('anomalieResolution')}
+                value={resolutions[a.id] ?? ''}
+                onChangeText={(v) => setResolutions((r) => ({ ...r, [a.id]: v }))}
+              />
+              <Button
+                label={t('anomalieResoudre')}
+                variant="secondary"
+                disabled={!(resolutions[a.id] ?? '').trim()}
+                loading={resoudre.isPending && resoudre.variables?.anomalieId === a.id}
+                onPress={() => void clore(a.id)}
+              />
+            </>
+          ) : null}
+        </View>
+      ))}
+      {peutDeclarer ? (
+        <>
+          <Row style={styles.choix}>
+            {CATEGORIES.map((c) => (
+              <Button
+                key={c.cle}
+                label={t(c.label)}
+                variant={categorie === c.cle ? 'primary' : 'secondary'}
+                onPress={() => setCategorie(c.cle)}
+              />
+            ))}
+          </Row>
+          <Input
+            label={t('anomalieDescription')}
+            placeholder={t('anomaliePlaceholder')}
+            value={description}
+            onChangeText={setDescription}
+            multiline
+            maxLength={1000}
+          />
+          <Button
+            label={t('anomalieDeclarer')}
+            block
+            disabled={!description.trim()}
+            loading={declarer.isPending}
+            onPress={() => void envoyer()}
+          />
+        </>
+      ) : null}
+      {retour ? <Text variant="bodyMd" tone={retour.ok ? 'primary' : 'error'}>{retour.texte}</Text> : null}
+    </Card>
   );
 }

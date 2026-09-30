@@ -330,3 +330,44 @@ export function useHabitudes(acteId: string | undefined) {
     staleTime: 60 * 60 * 1000,
   });
 }
+
+export function useEnregistrerTemps(interventionId: string) {
+  const { client } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { moment: 'debut' | 'fin'; heure?: Date | null }) =>
+      api.enregistrerTempsOperatoire(client!, { interventionId, ...input }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: interventionKeys.all }),
+  });
+}
+
+export function useAnomalies(interventionId: string | undefined) {
+  const { client } = useAuth();
+  return useQuery({
+    queryKey: [...interventionKeys.all, 'anomalies', interventionId ?? ''],
+    queryFn: () => api.listAnomalies(client!, interventionId!),
+    enabled: !!client && !!interventionId,
+  });
+}
+
+export function useDeclarerAnomalie(interventionId: string) {
+  const { client } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { categorie: api.CategorieAnomalie; description: string }) =>
+      api.declarerAnomalie(client!, { interventionId, ...input }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: interventionKeys.all });
+      void qc.invalidateQueries({ queryKey: ['alertes'] });
+    },
+  });
+}
+
+export function useResoudreAnomalie() {
+  const { client } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { anomalieId: string; resolution: string }) => api.resoudreAnomalie(client!, input),
+    onSuccess: () => qc.invalidateQueries({ queryKey: interventionKeys.all }),
+  });
+}
