@@ -65,15 +65,21 @@ select pg_temp.assert((select count(*) from public.boites)        > 0, 'Seed cre
 select pg_temp.assert(
   (select count(*) from public.profiles
     where matricule in ('BN-10001','BN-10002','BN-10003','BN-10004','BN-10005','BN-10006',
-                        'BN-10007','BN-10008','BN-10009','BN-10010','BN-10011','BN-10012')
-      and actif) = 12,
-  'The twelve seeded staff accounts all exist and are active');
+                        'BN-10007','BN-10008','BN-10009','BN-10010','BN-10011','BN-10012',
+                        'BN-10013')
+      and actif) = 13,
+  'The thirteen seeded staff accounts all exist and are active');
 
 -- Et chaque rôle est représenté : un seed qui aurait perdu son agent de
 -- stérilisation passerait le contrôle ci-dessus si un autre rôle doublait.
 select pg_temp.assert(
-  (select count(distinct role) from public.profiles where actif) = 6,
-  'All six roles are represented among active staff');
+  (select count(distinct role) from public.profiles where actif) = 7,
+  'All seven roles are represented among active staff');
+
+-- Un bloc est composé de salles (carnet) : aucune salle hors d'un bloc.
+select pg_temp.assert(
+  not exists (select 1 from public.salles where bloc_id is null),
+  'Every room belongs to a bloc');
 -- At least 2000, not exactly: the seed also stages the demonstration cases for
 -- today, and pinning an exact total makes this assertion fail every time the
 -- demo changes. What matters for training is that the history is large enough.

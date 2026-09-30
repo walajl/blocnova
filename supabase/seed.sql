@@ -225,7 +225,8 @@ declare
     {"matricule":"BN-10009","nom":"Chaabane","prenom":"Slim","role":"chirurgien"},
     {"matricule":"BN-10010","nom":"Ayari","prenom":"Ines","role":"instrumentiste"},
     {"matricule":"BN-10011","nom":"Zouari","prenom":"Hatem","role":"panseur"},
-    {"matricule":"BN-10012","nom":"Kefi","prenom":"Amel","role":"panseur"}
+    {"matricule":"BN-10012","nom":"Kefi","prenom":"Amel","role":"panseur"},
+    {"matricule":"BN-10013","nom":"Mejri","prenom":"Walid","role":"resident"}
   ]'::jsonb;
   v_row jsonb; v_uid uuid; v_email text;
 begin
@@ -262,6 +263,22 @@ begin
   end loop;
 end;
 $seed$;
+
+-- Two blocs, each with its rooms (carnet : « Bloc A → Salle A »).
+insert into public.blocs (code, nom) values
+  ('Bloc A', 'Bloc opératoire A'), ('Bloc B', 'Bloc opératoire B')
+on conflict (code) do nothing;
+update public.salles set bloc_id = (select id from public.blocs where code = 'Bloc A')
+ where code in ('Salle 01', 'Salle 02', 'Salle 03');
+update public.salles set bloc_id = (select id from public.blocs where code = 'Bloc B')
+ where code in ('Salle 04', 'Salle 05', 'Salle 06');
+
+-- Two teams, so a remark can be left by one team for the next (carnet, point 7).
+insert into public.equipes (nom) values ('Équipe A'), ('Équipe B') on conflict (nom) do nothing;
+update public.profiles p set equipe_id = (select id from public.equipes where nom = 'Équipe A')
+ where p.matricule in ('BN-10003', 'BN-10004', 'BN-10005', 'BN-10013');
+update public.profiles p set equipe_id = (select id from public.equipes where nom = 'Équipe B')
+ where p.matricule in ('BN-10007', 'BN-10008', 'BN-10009', 'BN-10010', 'BN-10011', 'BN-10012');
 
 -- ------------------------------- Patients -----------------------------------
 insert into public.patients (mrn, nom, prenom, date_naissance, sexe, allergies)

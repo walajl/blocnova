@@ -14,7 +14,7 @@ import { useAuth } from '@/features/auth/AuthProvider';
 import { VigilancesCard } from '@/features/interventions/components/Carnet';
 import { InterventionStatusChip } from '@/features/interventions/components/InterventionStatusChip';
 import { useInterventionsDuJour } from '@/features/interventions/hooks/useInterventions';
-import { formatPatientAge, nomCourt, type Intervention } from '@/features/interventions/types';
+import { formatPatientAge, nomCourt, nomSalle, type Intervention } from '@/features/interventions/types';
 import { durationModelMetrics, predictDuration } from '@/features/scheduling/duration';
 import { useTranslation } from '@/i18n';
 import { space } from '@/theme/tokens';
@@ -117,7 +117,7 @@ function AgendaCard({
             hour: '2-digit',
             minute: '2-digit',
           })}
-          {intervention.salle ? `  ·  ${intervention.salle.code}` : ''}
+          {intervention.salle ? `  ·  ${nomSalle(intervention.salle)}` : ''}
         </Text>
         <InterventionStatusChip statut={intervention.statut} />
       </Row>

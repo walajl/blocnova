@@ -2,13 +2,15 @@ import { APP_ROLES, CARE_TEAM_ROLES, isCareTeam, matriculeToEmail } from '../dom
 
 describe('roles', () => {
   it('defines the six profiles from the manuel d\'utilisation', () => {
-    expect(APP_ROLES).toHaveLength(6);
+    // The six from the manual, plus the résident the client's notebook added.
+    expect(APP_ROLES).toHaveLength(7);
     expect([...APP_ROLES].sort()).toEqual([
       'agent_sterilisation',
       'chef_service',
       'chirurgien',
       'instrumentiste',
       'panseur',
+      'resident',
       'surveillant',
     ]);
   });
@@ -18,7 +20,7 @@ describe('roles', () => {
     // would offer a screen the database returns nothing for.
     expect(isCareTeam('agent_sterilisation')).toBe(false);
     expect(CARE_TEAM_ROLES).not.toContain('agent_sterilisation');
-    expect(CARE_TEAM_ROLES).toHaveLength(5);
+    expect(CARE_TEAM_ROLES).toHaveLength(6);
   });
 
   it('includes every other role in the care team', () => {

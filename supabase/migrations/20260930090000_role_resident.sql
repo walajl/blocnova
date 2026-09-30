@@ -1,0 +1,11 @@
+-- ============================================================================
+-- BlocNova — le rôle « résident »
+--
+-- Carnet du 19/09 et tableau de synthèse du client : le résident consulte tout
+-- le programme opératoire (acte, heure, salle, chirurgien, instrumentiste).
+--
+-- Seul dans son fichier : une valeur ajoutée à un type énuméré ne peut pas être
+-- utilisée dans la transaction qui l'ajoute. Ses droits sont posés par la
+-- migration suivante.
+-- ============================================================================
+alter type public.app_role add value if not exists 'resident';

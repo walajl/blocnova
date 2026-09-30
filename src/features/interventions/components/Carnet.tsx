@@ -13,6 +13,7 @@ import {
   useDeclarerSallePropre,
   useEnregistrerChecklistOms,
   useEnvoyerRemarque,
+  useEquipes,
   useItemsOms,
   usePrendrePoste,
   useVigilances,
@@ -186,6 +187,7 @@ const DESTINATAIRES: { role: string; label: TranslationKey }[] = [
   { role: 'panseur', label: 'rolePanseur' },
   { role: 'chirurgien', label: 'roleChirurgien' },
   { role: 'chef_service', label: 'roleChefService' },
+  { role: 'resident', label: 'roleResident' },
 ];
 
 /**
@@ -199,7 +201,9 @@ export function RemarqueCard({ interventionId }: { interventionId: string | null
   const { role } = useAuth();
   const { t } = useTranslation();
   const envoyer = useEnvoyerRemarque(interventionId);
+  const { data: equipes } = useEquipes();
   const [choisis, setChoisis] = useState<string[]>(['surveillant']);
+  const [equipesChoisies, setEquipesChoisies] = useState<string[]>([]);
   const [message, setMessage] = useState('');
   const [retour, setRetour] = useState<{ ok: boolean; texte: string } | null>(null);
 
@@ -208,7 +212,7 @@ export function RemarqueCard({ interventionId }: { interventionId: string | null
   async function valider() {
     setRetour(null);
     try {
-      await envoyer.mutateAsync({ destinataires: choisis, message });
+      await envoyer.mutateAsync({ destinataires: choisis, equipes: equipesChoisies, message });
       setMessage('');
       setRetour({ ok: true, texte: t('remarqueEnvoyee') });
     } catch (e) {
@@ -222,6 +226,7 @@ export function RemarqueCard({ interventionId }: { interventionId: string | null
         {t(interventionId ? 'remarqueTitre' : 'passationTitre').toUpperCase()}
       </Text>
       <Text variant="bodyMd" tone="onSurfaceVariant">{t('remarqueIntro')}</Text>
+      <Text variant="labelSm" tone="onSurfaceVariant">{t('remarqueRoles').toUpperCase()}</Text>
       <Row style={styles.choix}>
         {DESTINATAIRES.map((d) => {
           const actif = choisis.includes(d.role);
@@ -237,6 +242,28 @@ export function RemarqueCard({ interventionId }: { interventionId: string | null
           );
         })}
       </Row>
+      {/* Carnet, point 7 : l'équipe sortante écrit à l'équipe qui prend la
+          relève. Chaque membre de l'équipe choisie la reçoit dans ses alertes. */}
+      {(equipes ?? []).length > 0 ? (
+        <>
+          <Text variant="labelSm" tone="onSurfaceVariant">{t('remarqueEquipes').toUpperCase()}</Text>
+          <Row style={styles.choix}>
+            {(equipes ?? []).map((e) => {
+              const actif = equipesChoisies.includes(e.id);
+              return (
+                <Button
+                  key={e.id}
+                  label={e.nom}
+                  variant={actif ? 'primary' : 'secondary'}
+                  onPress={() =>
+                    setEquipesChoisies((c) => (actif ? c.filter((x) => x !== e.id) : [...c, e.id]))
+                  }
+                />
+              );
+            })}
+          </Row>
+        </>
+      ) : null}
       <Input
         label={t('remarqueLabel')}
         placeholder={t('remarquePlaceholder')}
@@ -252,7 +279,7 @@ export function RemarqueCard({ interventionId }: { interventionId: string | null
         label={t('remarqueEnvoyer')}
         block
         loading={envoyer.isPending}
-        disabled={!message.trim() || choisis.length === 0}
+        disabled={!message.trim() || (choisis.length === 0 && equipesChoisies.length === 0)}
         onPress={() => void valider()}
       />
     </Card>

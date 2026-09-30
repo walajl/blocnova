@@ -28,6 +28,14 @@ export interface SalleRef {
   id: string;
   code: string;
   statut?: 'libre' | 'occupee' | 'nettoyage' | 'maintenance';
+  /** Le bloc qui contient la salle (carnet : « Bloc A → Salle A »). */
+  bloc?: { code: string } | null;
+}
+
+/** « Bloc A · Salle 02 », ou le seul code quand la salle n'a pas de bloc. */
+export function nomSalle(salle: { code: string; bloc?: { code: string } | null } | null | undefined): string {
+  if (!salle) return '—';
+  return salle.bloc ? `${salle.bloc.code} · ${salle.code}` : salle.code;
 }
 
 export interface Personne {

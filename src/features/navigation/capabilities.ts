@@ -54,7 +54,7 @@ const PAR_CAPACITE: Record<Capability, readonly AppRole[]> = {
   steriliser: ['agent_sterilisation', 'instrumentiste', 'surveillant'],
   composer:   ['agent_sterilisation', 'surveillant'],
   // Remarques et passation : toute l'équipe soignante.
-  remarquer:  ['chirurgien', 'instrumentiste', 'panseur', 'surveillant', 'chef_service'],
+  remarquer:  ['chirurgien', 'instrumentiste', 'panseur', 'surveillant', 'chef_service', 'resident'],
   // Choisir son poste avant l'acte.
   poste:      ['instrumentiste', 'panseur'],
   // Ceux qui sont en salle déclarent qu'elle est propre après l'acte.

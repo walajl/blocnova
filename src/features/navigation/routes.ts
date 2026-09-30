@@ -41,6 +41,10 @@ const NAV_BY_ROLE: Record<AppRole, NavItem[]> = {
   // Deliberately no clinical routes: this role has no business in the
   // operative record, and the database enforces the same boundary.
   agent_sterilisation: [STERILISATION, ALERTES, SETTINGS],
+  // Carnet du 19/09 : le résident consulte tout le programme (le tableau de
+  // bord le lui montre dans l'ordre acte, heure, salle, chirurgien,
+  // instrumentiste) et les dossiers. Il n'a aucun écran d'action.
+  resident: [DASHBOARD, INTERVENTIONS, ALERTES, SETTINGS],
 };
 
 /**

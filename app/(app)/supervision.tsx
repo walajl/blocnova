@@ -4,7 +4,7 @@ import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Card, Grid, Row, SkeletonList, StatusChip, Text } from '@/components/ui';
 import { SallePropreButton, VigilancesCard } from '@/features/interventions/components/Carnet';
 import { useInterventionsDuJour } from '@/features/interventions/hooks/useInterventions';
-import type { Intervention } from '@/features/interventions/types';
+import { nomSalle, type Intervention } from '@/features/interventions/types';
 import { useSalles, type RoomStatus } from '@/features/supervision/hooks/useSupervision';
 import { useTranslation, type TranslationKey } from '@/i18n';
 import { color, space } from '@/theme/tokens';
@@ -61,8 +61,12 @@ export default function SupervisionScreen() {
       {sallesPending ? (
         <SkeletonList rows={2} />
       ) : (
+        // Un bloc est composé de salles : chaque bloc a sa rangée.
+        blocsDe(salles ?? []).map(([bloc, sallesDuBloc]) => (
+        <View key={bloc} style={styles.bloc}>
+        {bloc ? <Text variant="labelSm" tone="onSurfaceVariant">{bloc.toUpperCase()}</Text> : null}
         <Grid minColumnWidth={200}>
-          {(salles ?? []).map((salle) => {
+          {sallesDuBloc.map((salle) => {
             const occupant = queue.running.find((c) => c.salle?.id === salle.id);
             // Occupancy is derived from whether a case is actually running in
             // the room, not read from salles.statut. That column is a stored
@@ -97,6 +101,8 @@ export default function SupervisionScreen() {
             );
           })}
         </Grid>
+        </View>
+        ))
       )}
 
       <Text variant="titleMd" tone="onSurface">{t('supQueue')}</Text>
@@ -164,7 +170,7 @@ function QueueColumn({
                 {c.patient.nom.toUpperCase()} {c.patient.prenom}
               </Text>
               <Text variant="labelSm" tone="onSurfaceVariant" numberOfLines={1}>
-                {c.acte.libelle}{c.salle ? ` · ${c.salle.code}` : ''}
+                {c.acte.libelle}{c.salle ? ` · ${nomSalle(c.salle)}` : ''}
               </Text>
             </View>
           </Row>
@@ -174,7 +180,18 @@ function QueueColumn({
   );
 }
 
+/** Les salles regroupées par bloc, dans l'ordre des codes. */
+function blocsDe<T extends { code: string; bloc?: { code: string } | null }>(salles: T[]): [string, T[]][] {
+  const groupes = new Map<string, T[]>();
+  for (const s of [...salles].sort((a, b) => a.code.localeCompare(b.code))) {
+    const cle = s.bloc?.code ?? '';
+    groupes.set(cle, [...(groupes.get(cle) ?? []), s]);
+  }
+  return [...groupes.entries()].sort(([a], [b]) => a.localeCompare(b));
+}
+
 const styles = StyleSheet.create({
+  bloc: { gap: space.sm },
   fill: { flex: 1 },
   flex: { flex: 1 },
   metric: { gap: space.xs, height: '100%' },

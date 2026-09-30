@@ -37,6 +37,7 @@ import {
 import {
   EMPTY_CHECKLIST,
   formatPatientAge,
+  nomSalle,
   reconcileChecklist,
   type ChecklistFlags,
 } from '@/features/interventions/types';
@@ -154,7 +155,7 @@ export default function InterventionDetailScreen() {
         <Text variant="monoData" tone="onSurfaceVariant">
           {intervention.acte.code}
           {age !== null ? '  ·  ' + t('interPatientAge', { age }) : ''}
-          {intervention.salle ? '  ·  ' + intervention.salle.code : ''}
+          {intervention.salle ? '  ·  ' + nomSalle(intervention.salle) : ''}
         </Text>
         <Row style={styles.row}>
           <InterventionStatusChip statut={intervention.statut} />

@@ -12,6 +12,7 @@ export interface Salle {
   code: string;
   nom: string | null;
   statut: RoomStatus;
+  bloc?: { code: string } | null;
 }
 
 /**
@@ -31,10 +32,10 @@ export function useSalles() {
       if (usingSpring()) return api.get<Salle[]>('/api/supervision/salles');
       const { data, error } = await client!
         .from('salles')
-        .select('id, code, nom, statut')
+        .select('id, code, nom, statut, bloc:blocs(code)')
         .order('code');
       if (error) throw new Error(error.message);
-      return data ?? [];
+      return (data ?? []) as unknown as Salle[];
     },
     enabled: !!client,
     // BUG-08 : Repli sur sondage pour le chemin Spring. 

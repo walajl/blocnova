@@ -11,6 +11,7 @@ import {
 } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { ProgrammeDuJour } from '@/features/interventions/components/ProgrammeDuJour';
+import { nomSalle } from '@/features/interventions/types';
 import { useInterventionsDuJour } from '@/features/interventions/hooks/useInterventions';
 import { peut } from '@/features/navigation/capabilities';
 import {
@@ -182,7 +183,7 @@ export default function ProgrammeScreen() {
       <Card style={styles.bloc}>
         <Text variant="labelSm" tone="onSurfaceVariant">{t('progSalle').toUpperCase()}</Text>
         <Choix
-          options={(salles ?? []).map((s) => ({ id: s.id, libelle: s.code, detail: s.nom ?? '' }))}
+          options={(salles ?? []).map((s) => ({ id: s.id, libelle: nomSalle(s) }))}
           selection={salleId}
           onChoisir={setSalleId}
         />

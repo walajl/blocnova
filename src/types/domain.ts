@@ -13,6 +13,8 @@ export const APP_ROLES = [
   'instrumentiste',
   'panseur',
   'agent_sterilisation',
+  // Carnet du 19/09 : consulte tout le programme opératoire, n'écrit rien.
+  'resident',
 ] as const;
 
 export type AppRole = (typeof APP_ROLES)[number];
@@ -34,6 +36,8 @@ export const CARE_TEAM_ROLES: readonly AppRole[] = [
   'chirurgien',
   'instrumentiste',
   'panseur',
+  // Mirrors is_care_team(): the résident reads the programme and the cases.
+  'resident',
 ];
 
 export function isCareTeam(role: AppRole | null | undefined): boolean {

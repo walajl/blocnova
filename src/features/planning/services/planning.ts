@@ -44,6 +44,7 @@ export interface OptionSalle {
   id: string;
   code: string;
   nom: string | null;
+  bloc?: { code: string } | null;
 }
 
 export interface MembreEquipe {
@@ -71,7 +72,7 @@ export async function listActes(client: BlocNovaClient): Promise<OptionActe[]> {
 export async function listSalles(client: BlocNovaClient): Promise<OptionSalle[]> {
   if (usingSpring()) throw new Error(SPRING_ABSENT);
   return unwrap(
-    await client.from('salles').select('id, code, nom').order('code'),
+    await client.from('salles').select('id, code, nom, bloc:blocs(code)').order('code'),
   ) as unknown as OptionSalle[];
 }
 

@@ -22,7 +22,8 @@ interface Service {
   nom: string;
 }
 
-type AdminProfile = Profile & { created_at?: string };
+type AdminProfile = Profile & { created_at?: string; equipe_id?: string | null };
+type Equipe = { id: string; nom: string };
 
 const roleKeys: Record<AppRole, TranslationKey> = {
   chef_service: 'roleChefService',
@@ -31,6 +32,7 @@ const roleKeys: Record<AppRole, TranslationKey> = {
   instrumentiste: 'roleInstrumentiste',
   panseur: 'rolePanseur',
   agent_sterilisation: 'roleAgentSterilisation',
+  resident: 'roleResident',
 };
 
 export default function PersonnelScreen() {
@@ -39,6 +41,8 @@ export default function PersonnelScreen() {
   const canAdminister = role === 'chef_service' || role === 'surveillant';
   const [profiles, setProfiles] = useState<AdminProfile[]>([]);
   const [services, setServices] = useState<Service[]>([]);
+  const [equipes, setEquipes] = useState<Equipe[]>([]);
+  const [nouvelleEquipe, setNouvelleEquipe] = useState('');
   const [matricule, setMatricule] = useState('');
   const [nom, setNom] = useState('');
   const [prenom, setPrenom] = useState('');
@@ -51,9 +55,10 @@ export default function PersonnelScreen() {
 
   const loadDirectory = useCallback(async () => {
     if (!client || !canAdminister) return;
-    const [{ data: profileRows, error: profileError }, { data: serviceRows }] = await Promise.all([
-      client.from('profiles').select('id, matricule, nom, prenom, role, service_id, actif, created_at').order('nom'),
+    const [{ data: profileRows, error: profileError }, { data: serviceRows }, { data: equipeRows }] = await Promise.all([
+      client.from('profiles').select('id, matricule, nom, prenom, role, service_id, actif, created_at, equipe_id').order('nom'),
       client.from('services').select('id, nom').order('nom'),
+      client.from('equipes').select('id, nom').order('nom'),
     ]);
     if (profileError) {
       setError(profileError.message);
@@ -61,7 +66,41 @@ export default function PersonnelScreen() {
     }
     setProfiles((profileRows ?? []) as AdminProfile[]);
     setServices((serviceRows ?? []) as Service[]);
+    setEquipes((equipeRows ?? []) as Equipe[]);
   }, [canAdminister, client]);
+
+  // Carnet, point 7 : les équipes qui se passent le relais. Écritures directes,
+  // que RLS réserve à l'administration (et que la base refuse à tout autre).
+  const creerEquipe = async () => {
+    if (!client || !nouvelleEquipe.trim()) return;
+    setBusy(true);
+    setError('');
+    setMessage('');
+    const { error: e } = await client.from('equipes').insert({ nom: nouvelleEquipe.trim() });
+    setBusy(false);
+    if (e) {
+      setError(e.message);
+      return;
+    }
+    setNouvelleEquipe('');
+    setMessage(t('personnelTeamCreated'));
+    await loadDirectory();
+  };
+
+  const affecterEquipe = async (profile: AdminProfile, equipeId: string | null) => {
+    if (!client) return;
+    setBusy(true);
+    setError('');
+    setMessage('');
+    const { error: e } = await client.from('profiles').update({ equipe_id: equipeId }).eq('id', profile.id);
+    setBusy(false);
+    if (e) {
+      setError(e.message);
+      return;
+    }
+    setMessage(t('personnelUpdated'));
+    await loadDirectory();
+  };
 
   useEffect(() => {
     void loadDirectory();
@@ -172,6 +211,25 @@ export default function PersonnelScreen() {
             ))}
           </View>
           <Button label={t('personnelCreateAction')} onPress={() => void createUser()} loading={busy} block />
+
+          <Text variant="titleMd" tone="onSurface">{t('personnelTeams')}</Text>
+          <Text variant="bodyMd" tone="onSurfaceVariant">
+            {equipes.length > 0 ? equipes.map((e) => e.nom).join(' · ') : t('personnelTeamNone')}
+          </Text>
+          <Input
+            label={t('personnelTeamNew')}
+            icon="groups"
+            value={nouvelleEquipe}
+            onChangeText={setNouvelleEquipe}
+            placeholder="Équipe C"
+          />
+          <Button
+            label={t('personnelTeamCreate')}
+            variant="secondary"
+            onPress={() => void creerEquipe()}
+            disabled={busy || !nouvelleEquipe.trim()}
+            block
+          />
         </Card>
 
         <Card style={styles.directoryCard}>
@@ -183,6 +241,23 @@ export default function PersonnelScreen() {
                 <Text variant="monoData" tone="onSurfaceVariant">{profile.matricule}</Text>
                 <Text variant="bodyMd" tone="onSurfaceVariant">{t(roleKeys[profile.role])}{profile.service_id ? ` · ${services.find((item) => item.id === profile.service_id)?.nom ?? ''}` : ''}</Text>
               </View>
+              {equipes.length > 0 ? (
+                <View style={styles.options}>
+                  <Option
+                    label={t('personnelTeamNone')}
+                    selected={!profile.equipe_id}
+                    onPress={() => void affecterEquipe(profile, null)}
+                  />
+                  {equipes.map((e) => (
+                    <Option
+                      key={e.id}
+                      label={e.nom}
+                      selected={profile.equipe_id === e.id}
+                      onPress={() => void affecterEquipe(profile, e.id)}
+                    />
+                  ))}
+                </View>
+              ) : null}
               <View style={styles.profileActions}>
                 <Text variant="labelSm" style={{ color: profile.actif ? color.primary : color.error }}>
                   {profile.actif ? t('personnelActive') : t('personnelInactive')}

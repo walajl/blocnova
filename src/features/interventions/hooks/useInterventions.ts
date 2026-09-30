@@ -278,9 +278,19 @@ export function useEnvoyerRemarque(interventionId: string | null) {
   const { client } = useAuth();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: { destinataires: string[]; message: string }) =>
+    mutationFn: (input: { destinataires: string[]; equipes: string[]; message: string }) =>
       api.envoyerRemarque(client!, { interventionId: interventionId as string, ...input }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['alertes'] }),
+  });
+}
+
+export function useEquipes() {
+  const { client } = useAuth();
+  return useQuery({
+    queryKey: ['equipes'],
+    queryFn: () => api.listEquipes(client!),
+    enabled: !!client,
+    staleTime: 30 * 60 * 1000,
   });
 }
 

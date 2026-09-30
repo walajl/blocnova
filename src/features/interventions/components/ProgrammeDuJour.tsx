@@ -62,6 +62,9 @@ export function ProgrammeDuJour({
               <View style={styles.repere}>
                 <Text variant="monoData" tone="onSurface">{heure}</Text>
                 <Text variant="monoData" tone="onSurfaceVariant">{i.salle?.code ?? '—'}</Text>
+                {i.salle?.bloc ? (
+                  <Text variant="labelSm" tone="onSurfaceVariant">{i.salle.bloc.code}</Text>
+                ) : null}
               </View>
               <View style={styles.flex}>
                 <Text variant="bodyLg" tone="onSurface" numberOfLines={1}>{titre}</Text>

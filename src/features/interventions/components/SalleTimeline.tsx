@@ -15,6 +15,7 @@ export interface SalleLigne {
   id: string;
   code: string;
   statut?: string;
+  bloc?: { code: string } | null;
 }
 
 /**
@@ -92,8 +93,18 @@ export function SalleTimeline({
             </View>
           </Row>
 
-          {salles.map((s) => (
-            <Row key={s.id} style={styles.row}>
+          {[...salles]
+            .sort((a, b) =>
+              (a.bloc?.code ?? '').localeCompare(b.bloc?.code ?? '') || a.code.localeCompare(b.code))
+            .map((s, n, liste) => (
+            <View key={s.id}>
+            {/* Un bloc est composé de salles : son nom ouvre ses rangées. */}
+            {s.bloc && s.bloc.code !== liste[n - 1]?.bloc?.code ? (
+              <Text variant="labelSm" tone="onSurfaceVariant" style={styles.blocHead}>
+                {s.bloc.code.toUpperCase()}
+              </Text>
+            ) : null}
+            <Row style={styles.row}>
               <View style={styles.labelCol}>
                 <Text variant="monoData" tone="onSurface" numberOfLines={1}>{s.code}</Text>
                 {s.statut === 'nettoyage' ? (
@@ -156,6 +167,7 @@ export function SalleTimeline({
                 {nowVisible ? <View style={[styles.now, { left: pct(maintenant) }]} /> : null}
               </View>
             </Row>
+            </View>
           ))}
         </View>
       </ScrollView>
@@ -190,6 +202,7 @@ const styles = StyleSheet.create({
   chart: { flex: 1, minWidth: 760 },
   row: { alignItems: 'stretch', flexDirection: 'row' },
   labelCol: { justifyContent: 'center', paddingRight: space.sm, width: 92 },
+  blocHead: { paddingBottom: space.xs, paddingTop: space.sm },
   axis: { flex: 1, height: 20 },
   hour: { marginLeft: -12, position: 'absolute', textAlign: 'center', width: 24 },
   track: {

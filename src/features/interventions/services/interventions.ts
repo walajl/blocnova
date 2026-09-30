@@ -24,7 +24,7 @@ const INTERVENTION_SELECT = `
   panseur:panseur_id(nom, prenom),
   patient:patients(id, mrn, nom, prenom, date_naissance, allergies),
   acte:actes(id, code, libelle, duree_estimee_min),
-  salle:salles(id, code, statut)
+  salle:salles(id, code, statut, bloc:blocs(code))
 `;
 
 /**
@@ -470,15 +470,27 @@ export async function prendrePoste(
 
 export async function envoyerRemarque(
   client: BlocNovaClient,
-  input: { interventionId: string; destinataires: string[]; message: string },
+  input: { interventionId: string; destinataires: string[]; equipes?: string[]; message: string },
 ): Promise<void> {
   if (usingSpring()) throw new Error(SPRING_ABSENT);
   const { error } = await client.rpc('envoyer_remarque', {
     p_intervention_id: input.interventionId,
     p_destinataires: input.destinataires,
     p_message: input.message,
+    p_equipes: input.equipes && input.equipes.length > 0 ? input.equipes : null,
   });
   if (error) throw new Error(error.message);
+}
+
+export interface Equipe {
+  id: string;
+  nom: string;
+}
+
+/** Les équipes du bloc (carnet, point 7 : l'équipe A écrit à l'équipe B). */
+export async function listEquipes(client: BlocNovaClient): Promise<Equipe[]> {
+  if (usingSpring()) return [];
+  return unwrap(await client.from('equipes').select('id, nom').order('nom')) as Equipe[];
 }
 
 /** Une vigilance calculée par la base à l'instant de la lecture. */

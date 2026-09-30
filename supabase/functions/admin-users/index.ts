@@ -15,6 +15,7 @@ const roles = new Set([
   'instrumentiste',
   'panseur',
   'agent_sterilisation',
+  'resident',
 ]);
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';

@@ -18,7 +18,7 @@ import { VigilancesCard } from '@/features/interventions/components/Carnet';
 import { InterventionStatusChip } from '@/features/interventions/components/InterventionStatusChip';
 import { useInterventionsDuJour } from '@/features/interventions/hooks/useInterventions';
 import type { Intervention } from '@/features/interventions/types';
-import { formatPatientAge, nomCourt } from '@/features/interventions/types';
+import { formatPatientAge, nomCourt, nomSalle } from '@/features/interventions/types';
 import { useTranslation } from '@/i18n';
 import { color, space } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
@@ -33,7 +33,7 @@ export default function InterventionsListScreen() {
   const q = recherche.trim().toLowerCase();
   const trouve = (i: Intervention) =>
     !q ||
-    `${i.patient.nom} ${i.patient.prenom} ${i.patient.mrn} ${i.acte.libelle} ${i.salle?.code ?? ''}`
+    `${i.patient.nom} ${i.patient.prenom} ${i.patient.mrn} ${i.acte.libelle} ${nomSalle(i.salle)}`
       .toLowerCase()
       .includes(q);
   const liste = (data ?? []).filter(trouve);
@@ -129,7 +129,7 @@ function InterventionCard({
               hour: '2-digit',
               minute: '2-digit',
             })}
-            {intervention.salle ? `  ·  ${intervention.salle.code}` : ''}
+            {intervention.salle ? `  ·  ${nomSalle(intervention.salle)}` : ''}
           </Text>
           <MaterialIcons name="chevron-right" size={20} color={color.onSurfaceVariant} />
         </Row>

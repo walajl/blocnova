@@ -51,6 +51,11 @@ export default function DashboardScreen() {
   const landing = landingRouteForRole(role);
   if (landing !== '/') return <Redirect href={landing as never} />;
 
+  // Carnet du 19/09 : le résident consulte le programme (acte, heure, salle,
+  // chirurgien, instrumentiste). Les compteurs de gestion et le rappel sanitaire
+  // relèvent du chef de service et de la surveillante.
+  const gestion = role !== 'resident';
+
   // Three groups, the way the block is actually run: the rooms, the
   // sterilisation service that feeds them, and what went wrong today.
   const groupes: { titre: TranslationKey; tuiles: Tuile[] }[] = data
@@ -119,7 +124,7 @@ export default function DashboardScreen() {
       )}
       {programme ? <ProgrammeDuJour interventions={programme} /> : null}
 
-      {isPending ? (
+      {!gestion ? null : isPending ? (
         <SkeletonList rows={3} />
       ) : (
         groupes.map((g) => (
@@ -155,7 +160,7 @@ export default function DashboardScreen() {
           running well and whether the duration model is worth trusting — the
           questions a chef de service and an evaluator actually arrive with, and
           the figures the report quotes. They were only ever in the report. */}
-      {stats ? (
+      {gestion && stats ? (
         <Grid minColumnWidth={320}>
           <Card style={styles.panel}>
             <Text variant="labelSm" tone="onSurfaceVariant">
@@ -199,13 +204,15 @@ export default function DashboardScreen() {
       {/* Passation : l'équipe sortante laisse ses remarques à la suivante. */}
       <RemarqueCard interventionId={null} />
 
-      <Row style={styles.actions}>
-        <Button
-          label={t('recallTitle')}
-          variant="secondary"
-          onPress={() => router.push('/tracabilite' as never)}
-        />
-      </Row>
+      {gestion ? (
+        <Row style={styles.actions}>
+          <Button
+            label={t('recallTitle')}
+            variant="secondary"
+            onPress={() => router.push('/tracabilite' as never)}
+          />
+        </Row>
+      ) : null}
     </Screen>
   );
 }
