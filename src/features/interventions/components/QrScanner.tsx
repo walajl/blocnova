@@ -10,6 +10,8 @@ import { color, radius, space } from '@/theme/tokens';
 export interface QrScannerProps {
   onScan: (payload: string) => void;
   busy?: boolean;
+  /** Wording for what is being scanned; defaults to a tray label. */
+  labels?: { manual: string; hint: string; camera: string };
 }
 
 /**
@@ -25,16 +27,29 @@ export interface QrScannerProps {
  * scans at the instrument table with a phone, while the browser path exists
  * for supervision and for demonstrating the flow on a PC.
  */
-export function QrScanner({ onScan, busy = false }: QrScannerProps) {
+export function QrScanner({ onScan, busy = false, labels }: QrScannerProps) {
   const { t } = useTranslation();
+  const l = labels ?? {
+    manual: t('preopScanManual'),
+    hint: t('preopScanManualHint'),
+    camera: t('preopScanHint'),
+  };
 
   if (Platform.OS === 'web') {
-    return <ManualEntry onScan={onScan} busy={busy} label={t('preopScanManual')} hint={t('preopScanManualHint')} />;
+    return <ManualEntry onScan={onScan} busy={busy} label={l.manual} hint={l.hint} />;
   }
-  return <CameraScanner onScan={onScan} busy={busy} />;
+  return <CameraScanner onScan={onScan} busy={busy} hint={l.camera} />;
 }
 
-function CameraScanner({ onScan, busy }: { onScan: (payload: string) => void; busy: boolean }) {
+function CameraScanner({
+  onScan,
+  busy,
+  hint,
+}: {
+  onScan: (payload: string) => void;
+  busy: boolean;
+  hint: string;
+}) {
   const { t } = useTranslation();
   const [permission, requestPermission] = useCameraPermissions();
 
@@ -63,7 +78,8 @@ function CameraScanner({ onScan, busy }: { onScan: (payload: string) => void; bu
       <CameraView
         style={StyleSheet.absoluteFill}
         facing="back"
-        barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
+        // DataMatrix too: it is what laser-etched instrument markings use.
+        barcodeScannerSettings={{ barcodeTypes: ['qr', 'datamatrix'] }}
         onBarcodeScanned={({ data }) => {
           if (locked.current || busy) return;
           locked.current = true;
@@ -82,7 +98,7 @@ function CameraScanner({ onScan, busy }: { onScan: (payload: string) => void; bu
       <View style={[styles.corner, styles.cornerBR]} />
       <View style={styles.cameraHint}>
         <Text variant="labelSm" style={styles.cameraHintText}>
-          {t('preopScanHint').toUpperCase()}
+          {hint.toUpperCase()}
         </Text>
       </View>
     </View>

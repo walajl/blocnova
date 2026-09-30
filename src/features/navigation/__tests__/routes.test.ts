@@ -1,6 +1,6 @@
 import { APP_ROLES, type AppRole } from '@/types/domain';
 
-import { landingRouteForRole, navItemsForRole } from '../routes';
+import { landingRouteForRole, MAX_TABS, navItemsForRole, splitTabs } from '../routes';
 
 /**
  * Navigation is presentation, not security — row level security is what
@@ -92,5 +92,14 @@ describe('landingRouteForRole', () => {
 
   it('falls back to settings with no role, so a broken session is recoverable', () => {
     expect(landingRouteForRole(null)).toBe('/settings');
+  });
+});
+
+describe('splitTabs', () => {
+  it.each([...APP_ROLES])('never gives %s more than five bottom tabs, and loses no destination', (role) => {
+    const items = navItemsForRole(role);
+    const { tabs, more } = splitTabs(items);
+    expect(tabs.length + (more.length > 0 ? 1 : 0)).toBeLessThanOrEqual(MAX_TABS);
+    expect([...tabs, ...more]).toEqual(items);
   });
 });

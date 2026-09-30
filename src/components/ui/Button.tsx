@@ -1,10 +1,14 @@
 import {
   ActivityIndicator,
+  Animated,
+  Platform,
   Pressable,
   StyleSheet,
+  type GestureResponderEvent,
   type PressableProps,
   type ViewStyle,
 } from 'react-native';
+import { useRef } from 'react';
 
 import { Row } from './Layout';
 import { color, radius, space, touchTarget } from '@/theme/tokens';
@@ -50,36 +54,56 @@ export function Button({
 }: ButtonProps) {
   const { background, foreground, border } = variantStyles[variant];
   const inactive = disabled || loading;
+  const scale = useRef(new Animated.Value(1)).current;
+
+  // The web has no native animation module; asking for it only logs a warning.
+  const useNativeDriver = Platform.OS !== 'web';
+
+  const handlePressIn = (e: GestureResponderEvent) => {
+    Animated.spring(scale, { toValue: 0.96, useNativeDriver, speed: 20 }).start();
+    rest.onPressIn?.(e);
+  };
+
+  const handlePressOut = (e: GestureResponderEvent) => {
+    Animated.spring(scale, { toValue: 1, useNativeDriver, speed: 20, bounciness: 10 }).start();
+    rest.onPressOut?.(e);
+  };
 
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ disabled: !!inactive, busy: loading }}
-      disabled={inactive}
-      style={({ pressed }) => [
-        styles.button,
-        { backgroundColor: background, borderColor: border },
-        block && styles.block,
-        pressed && !inactive && styles.pressed,
-        inactive && styles.inactive,
-        style,
-      ]}
-      {...rest}
-    >
-      <Row style={styles.content}>
-        {loading ? <ActivityIndicator color={foreground} size="small" /> : null}
-        <Text variant="titleMd" numberOfLines={1} style={{ color: foreground }}>
-          {label}
-        </Text>
-      </Row>
-    </Pressable>
+    // The wrapper is what the parent lays out, so the caller's `style` (flex,
+    // margins) belongs here; on the inner Pressable a `flex: 1` did nothing.
+    <Animated.View style={[block && styles.block, style, { transform: [{ scale }] }]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ disabled: !!inactive, busy: loading }}
+        disabled={inactive}
+        style={({ pressed }) => [
+          styles.button,
+          { backgroundColor: background, borderColor: border },
+          pressed && !inactive && styles.pressed,
+          inactive && styles.inactive,
+        ]}
+        {...rest}
+        // After the spread, so a caller's handler cannot silently drop the
+        // animation; both handlers still call the caller's own.
+        onPressIn={handlePressIn}
+        onPressOut={handlePressOut}
+      >
+        <Row style={styles.content}>
+          {loading ? <ActivityIndicator color={foreground} size="small" /> : null}
+          <Text variant="titleMd" numberOfLines={1} style={{ color: foreground }}>
+            {label}
+          </Text>
+        </Row>
+      </Pressable>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
   button: {
     alignItems: 'center',
-    borderRadius: radius.base,
+    borderRadius: radius.md,
     borderWidth: 1,
     justifyContent: 'center',
     minHeight: touchTarget,

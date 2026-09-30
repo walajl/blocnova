@@ -37,6 +37,13 @@ a human count. The physical count always remains authoritative.
 Typed tokens in `src/theme/tokens.ts`, consumed via `useTheme()`. No styling library —
 NativeWind v5 is pre-release and was deliberately avoided.
 
+Every colour pair a screen draws is checked in `src/theme/__tests__/contrast.test.ts`:
+7:1 for text (AAA), 4.5:1 for 40px figures, 3:1 for marks and icons. A palette change
+once dropped the primary buttons to 4.3:1 and the full-screen surgical alert to 3.5:1
+while its note claimed AAA; change a colour here and that test decides. New colours go
+into the tokens and into that test, never as raw hex in a screen. Timeline status colours
+were chosen with a colour-blind separation check, all pairs compared.
+
 React Native does not synthesise font weights: `fontFamily` names the weight
 (`Inter_600SemiBold`), and the type ramp carries no `fontWeight`. Setting one silently
 falls back to the system font.

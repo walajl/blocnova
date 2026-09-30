@@ -61,14 +61,14 @@ export default function SignInScreen() {
   const brandPanel = (
     <View style={[styles.brandPanel, isRTL && styles.brandPanelRTL]}>
       <Row style={styles.brandMark}>
-        <MaterialIcons name="local-hospital" size={28} color={color.onPrimaryContainer} />
+        <MaterialIcons name="local-hospital" size={28} color={color.sidebarAccent} />
         <Text variant="headlineLg" style={styles.brandName}>{t('appName')}</Text>
       </Row>
       <Text variant="titleMd" style={styles.brandTagline}>{t('appTagline')}</Text>
       <View style={styles.points}>
         {points.map((key) => (
           <Row key={key} style={styles.point}>
-            <MaterialIcons name="check-circle" size={18} color={color.primaryFixedDim} />
+            <MaterialIcons name="check-circle" size={18} color={color.sidebarAccent} />
             <Text variant="bodyMd" style={styles.pointText}>{t(key)}</Text>
           </Row>
         ))}
@@ -203,7 +203,7 @@ const styles = StyleSheet.create({
   // l'application par DirectionGate dans app/_layout.tsx. Inverser ici en plus
   // annulerait le premier retournement et remettrait la rangée à l'endroit.
   brandPanel: {
-    backgroundColor: color.primary,
+    backgroundColor: color.sidebar,
     flex: 1,
     gap: space.lg,
     justifyContent: 'center',
@@ -211,12 +211,13 @@ const styles = StyleSheet.create({
     paddingVertical: space.xl,
   },
   brandMark: { alignItems: 'center', flexDirection: 'row', gap: space.sm },
-  brandName: { color: color.onPrimary },
+  brandName: { color: color.onSidebar },
   brandPanelRTL: { alignItems: 'flex-end' },
-  brandTagline: { color: color.primaryFixed },
+  // White, not mint: pale tints on the brand colour fell to 6.6:1.
+  brandTagline: { color: color.onSidebar },
   points: { gap: space.md, marginTop: space.sm },
   point: { alignItems: 'flex-start', flexDirection: 'row', gap: space.sm, maxWidth: 460 },
-  pointText: { color: color.onPrimaryContainer, flex: 1 },
+  pointText: { color: color.onSidebar, flex: 1 },
 
   formSide: {
     alignItems: 'center',

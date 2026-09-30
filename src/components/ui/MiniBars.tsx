@@ -93,7 +93,7 @@ const styles = StyleSheet.create({
   plot: { alignItems: 'flex-end', flexDirection: 'row' },
   slot: { flex: 1, justifyContent: 'flex-end', marginHorizontal: 1 },
   bar: {
-    backgroundColor: color.primaryFixedDim,
+    backgroundColor: color.dataMark,
     borderTopLeftRadius: radius.base,
     borderTopRightRadius: radius.base,
     width: '100%',

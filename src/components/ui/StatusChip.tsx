@@ -53,7 +53,7 @@ const styles = StyleSheet.create({
   chip: {
     alignItems: 'center',
     alignSelf: 'flex-start',
-    borderRadius: radius.base,
+    borderRadius: radius.full,
     flexDirection: 'row',
     gap: space.xs,
     paddingHorizontal: space.sm,

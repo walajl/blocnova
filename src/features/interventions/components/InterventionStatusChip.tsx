@@ -7,7 +7,7 @@ import type { InterventionStatus } from '../types';
  * Each state carries a glyph as well as a tone, so the status survives being
  * read by someone who cannot separate the colours.
  */
-const STATUS_STYLE: Record<
+export const STATUS_STYLE: Record<
   InterventionStatus,
   { tone: StatusTone; glyph: string; labelKey: TranslationKey }
 > = {

@@ -43,6 +43,20 @@ const NAV_BY_ROLE: Record<AppRole, NavItem[]> = {
   agent_sterilisation: [STERILISATION, ALERTES, SETTINGS],
 };
 
+/**
+ * Bottom tabs hold four items at most. French labels are long ("Interventions",
+ * "Stérilisation") and a fifth tab left each one about 70px: every label came
+ * out truncated. Roles with more destinations get three tabs and a "Plus" tab
+ * that lists the rest. The PC sidebar always shows everything.
+ */
+export const MAX_TABS = 4;
+export const MORE: NavItem = { href: '/menu', labelKey: 'navMore', icon: 'more-horiz' };
+
+export function splitTabs(items: NavItem[]): { tabs: NavItem[]; more: NavItem[] } {
+  if (items.length <= MAX_TABS) return { tabs: items, more: [] };
+  return { tabs: items.slice(0, MAX_TABS - 1), more: items.slice(MAX_TABS - 1) };
+}
+
 export function navItemsForRole(role: AppRole | null): NavItem[] {
   return role ? NAV_BY_ROLE[role] : [];
 }

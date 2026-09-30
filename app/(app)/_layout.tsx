@@ -3,10 +3,10 @@ import { Redirect, Slot, usePathname, useRouter } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Row, Text, useRowDirection } from '@/components/ui';
+import { Avatar, Row, Text, useRowDirection } from '@/components/ui';
 import { AlertOverlay } from '@/features/alerts/components/AlertOverlay';
 import { useAuth } from '@/features/auth/AuthProvider';
-import { navItemsForRole, type NavItem } from '@/features/navigation/routes';
+import { MORE, navItemsForRole, splitTabs, type NavItem } from '@/features/navigation/routes';
 import { useTranslation } from '@/i18n';
 import { color, space, touchTarget } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
@@ -57,13 +57,14 @@ function useNavState() {
 function Sidebar({ items }: { items: NavItem[] }) {
   const rowDirection = useRowDirection();
   const { t, isActive, go } = useNavState();
+  const { isRTL } = useTranslation();
   const { profile } = useAuth();
 
   return (
     <View style={styles.sidebar}>
       <Row style={styles.sidebarBrand}>
-        <MaterialIcons name="local-hospital" size={24} color={color.primary} />
-        <Text variant="titleMd" tone="primary">
+        <MaterialIcons name="local-hospital" size={24} color={color.sidebarAccent} />
+        <Text variant="titleMd" style={{ color: color.onSidebar }}>
           BlocNova
         </Text>
       </Row>
@@ -79,15 +80,18 @@ function Sidebar({ items }: { items: NavItem[] }) {
               onPress={() => go(item.href)}
               style={[styles.sidebarItem, active && styles.sidebarItemActive, rowDirection]}
             >
+              {/* The marker says "you are here" without leaning on colour
+                  alone: position and weight change with it. */}
+              {active ? <View style={[styles.sidebarMarker, isRTL ? { right: 0 } : { left: 0 }]} /> : null}
               <MaterialIcons
                 name={item.icon}
                 size={20}
-                color={active ? color.onPrimary : color.onSurfaceVariant}
+                color={active ? color.sidebarAccent : color.onSidebarMuted}
               />
               <Text
-                variant="bodyMd"
+                variant={active ? 'titleMd' : 'bodyMd'}
                 numberOfLines={1}
-                style={{ color: active ? color.onPrimary : color.onSurface }}
+                style={{ color: color.onSidebar }}
               >
                 {t(item.labelKey)}
               </Text>
@@ -97,14 +101,17 @@ function Sidebar({ items }: { items: NavItem[] }) {
       </ScrollView>
 
       {profile ? (
-        <View style={styles.sidebarFooter}>
-          <Text variant="labelSm" tone="onSurfaceVariant" numberOfLines={1}>
-            {profile.prenom} {profile.nom.toUpperCase()}
-          </Text>
-          <Text variant="monoData" tone="onSurfaceVariant" numberOfLines={1}>
-            {profile.matricule}
-          </Text>
-        </View>
+        <Row style={[styles.sidebarFooter, rowDirection]}>
+          <Avatar nom={profile.nom} prenom={profile.prenom} />
+          <View style={styles.flex}>
+            <Text variant="labelSm" numberOfLines={1} style={{ color: color.onSidebar }}>
+              {profile.prenom} {profile.nom.toUpperCase()}
+            </Text>
+            <Text variant="monoData" numberOfLines={1} style={{ color: color.onSidebarMuted }}>
+              {profile.matricule}
+            </Text>
+          </View>
+        </Row>
       ) : null}
     </View>
   );
@@ -112,11 +119,15 @@ function Sidebar({ items }: { items: NavItem[] }) {
 
 function BottomTabs({ items }: { items: NavItem[] }) {
   const { t, isActive, go } = useNavState();
+  const { tabs, more } = splitTabs(items);
+  const shown = more.length > 0 ? [...tabs, MORE] : tabs;
 
   return (
     <Row style={styles.tabBar}>
-      {items.map((item) => {
-        const active = isActive(item.href);
+      {shown.map((item) => {
+        // "Plus" stays lit while the user is on one of the screens it lists.
+        const active =
+          item === MORE ? isActive(MORE.href) || more.some((m) => isActive(m.href)) : isActive(item.href);
         return (
           <Pressable
             key={item.href}
@@ -132,8 +143,8 @@ function BottomTabs({ items }: { items: NavItem[] }) {
             />
             <Text
               variant="labelSm"
-              numberOfLines={1}
-              style={{ color: active ? color.onPrimary : color.onSurfaceVariant }}
+              numberOfLines={2}
+              style={[styles.tabLabel, { color: active ? color.onPrimary : color.onSurfaceVariant }]}
             >
               {t(item.labelKey)}
             </Text>
@@ -148,36 +159,47 @@ const styles = StyleSheet.create({
   safe: { backgroundColor: color.background, flex: 1 },
   desktopShell: { flex: 1, flexDirection: 'row' },
   content: { flex: 1 },
+  flex: { flex: 1 },
   sidebar: {
-    backgroundColor: color.surfaceContainerLowest,
-    borderRightColor: color.outlineVariant,
-    borderRightWidth: 1,
+    backgroundColor: color.sidebar,
     paddingVertical: space.md,
-    width: 240,
+    width: 248,
   },
   sidebarBrand: {
     alignItems: 'center',
     flexDirection: 'row',
     gap: space.sm,
-    paddingBottom: space.md,
+    paddingBottom: space.lg,
     paddingHorizontal: space.md,
+    paddingTop: space.xs,
   },
-  sidebarNav: { gap: space.xs, paddingHorizontal: space.sm },
+  sidebarNav: { gap: 2, paddingHorizontal: space.sm },
   sidebarItem: {
     alignItems: 'center',
-    borderRadius: 4,
+    borderRadius: 6,
     flexDirection: 'row',
     gap: space.sm,
     minHeight: touchTarget,
+    overflow: 'hidden',
     paddingHorizontal: space.sm,
   },
-  sidebarItemActive: { backgroundColor: color.primary },
+  sidebarItemActive: { backgroundColor: color.sidebarActive },
+  sidebarMarker: {
+    backgroundColor: color.sidebarAccent,
+    bottom: 10,
+    position: 'absolute',
+    top: 10,
+    width: 3,
+  },
   sidebarFooter: {
-    borderTopColor: color.outlineVariant,
+    alignItems: 'center',
+    borderTopColor: color.sidebarActive,
     borderTopWidth: 1,
+    flexDirection: 'row',
+    gap: space.sm,
     marginTop: space.md,
     paddingHorizontal: space.md,
-    paddingTop: space.sm,
+    paddingTop: space.md,
   },
   tabBar: {
     backgroundColor: color.surfaceContainerLowest,
@@ -197,4 +219,7 @@ const styles = StyleSheet.create({
     paddingVertical: space.xs,
   },
   tabActive: { backgroundColor: color.primary },
+  // Two short lines rather than one truncated: "Tableau de / bord" reads,
+  // "Tableau d…" does not.
+  tabLabel: { fontSize: 11, letterSpacing: 0, lineHeight: 14, textAlign: 'center' },
 });

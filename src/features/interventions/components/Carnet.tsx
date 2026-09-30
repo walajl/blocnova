@@ -2,7 +2,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 
-import { Button, Card, Input, Row, StatusChip, Text, useRowDirection } from '@/components/ui';
+import { Avatar, Button, Card, Input, Row, StatusChip, Text, useRowDirection } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { peut } from '@/features/navigation/capabilities';
 import { useTranslation, type TranslationKey } from '@/i18n';
@@ -141,6 +141,7 @@ export function EquipeCard({ intervention }: { intervention: Intervention }) {
       <Text variant="labelSm" tone="onSurfaceVariant" style={styles.fonction}>
         {t(label).toUpperCase()}
       </Text>
+      {p ? <Avatar nom={p.nom} prenom={p.prenom} size={28} /> : null}
       <Text variant="bodyLg" tone="onSurface" style={styles.flex} numberOfLines={1}>
         {nomCourt(p)}
       </Text>

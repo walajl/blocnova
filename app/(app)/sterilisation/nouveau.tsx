@@ -14,6 +14,7 @@ import {
   Text,
   useRowDirection,
 } from '@/components/ui';
+import { QrScanner } from '@/features/interventions/components/QrScanner';
 import { useCreerBoite, useInstruments } from '@/features/sterilisation/hooks/useSterilisation';
 import { useTranslation } from '@/i18n';
 import { color, radius, space, touchTarget } from '@/theme/tokens';
@@ -30,8 +31,32 @@ export default function NouvelleBoiteScreen() {
   const [type, setType] = useState('');
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [error, setError] = useState<string | null>(null);
+  const [scanning, setScanning] = useState(false);
+  const [scanned, setScanned] = useState<{ ok: boolean; texte: string } | null>(null);
 
   const chosen = Object.entries(quantities).filter(([, q]) => q > 0);
+
+  /**
+   * One scan, one instrument, matched on its code — exactly or not at all.
+   *
+   * Each instrument carries its code (laser-etched DataMatrix or a label), so a
+   * scan identifies it with certainty. A camera "AI" that guessed instruments
+   * from a photo was tried and withdrawn: it never looked at the image, and it
+   * wrote invented instruments into the composition of a sterile tray. Visual
+   * recognition belongs here only once a trained model has been measured on
+   * real trays.
+   */
+  function onScan(payload: string) {
+    const lu = payload.trim().toUpperCase();
+    const ins = (instruments ?? []).find((i) => i.code.toUpperCase() === lu);
+    if (!ins) {
+      setScanned({ ok: false, texte: t('sterilScanUnknown', { code: payload.trim() }) });
+      return;
+    }
+    const n = (quantities[ins.id] ?? 0) + 1;
+    setQuantities((p) => ({ ...p, [ins.id]: (p[ins.id] ?? 0) + 1 }));
+    setScanned({ ok: true, texte: t('sterilScanAdded', { instrument: ins.libelle, n }) });
+  }
 
   async function submit() {
     setError(null);
@@ -95,9 +120,37 @@ export default function NouvelleBoiteScreen() {
             a label cannot be forged or duplicated by anyone using the app. */}
       </Card>
 
-      <Text variant="titleMd" tone="onSurface">
-        {t('sterilInstruments')}
-      </Text>
+      <Row style={styles.instrumentsHead}>
+        <Text variant="titleMd" tone="onSurface">
+          {t('sterilInstruments')}
+        </Text>
+        <Button
+          label={t(scanning ? 'sterilScanStop' : 'sterilScanInstruments')}
+          variant="secondary"
+          onPress={() => {
+            setScanned(null);
+            setScanning((s) => !s);
+          }}
+        />
+      </Row>
+
+      {/* The scanner sits above the list rather than replacing the form: the
+          counts it changes stay in view while scanning. */}
+      {scanning ? (
+        <Card style={styles.section}>
+          <QrScanner
+            onScan={onScan}
+            labels={{
+              manual: t('sterilScanManual'),
+              hint: 'INS-PIN-KOC',
+              camera: t('sterilScanCamera'),
+            }}
+          />
+          {scanned ? (
+            <Text variant="bodyMd" tone={scanned.ok ? 'primary' : 'error'}>{scanned.texte}</Text>
+          ) : null}
+        </Card>
+      ) : null}
 
       {isPending ? (
         <SkeletonList rows={4} />
@@ -166,6 +219,13 @@ function Step({ icon, onPress }: { icon: 'add' | 'remove'; onPress: () => void }
 }
 
 const styles = StyleSheet.create({
+  instrumentsHead: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: space.sm,
+    justifyContent: 'space-between',
+  },
   back: { alignItems: 'center', flexDirection: 'row', gap: space.xs, paddingVertical: space.xs },
   section: { gap: space.md },
   row: { alignItems: 'center', flexDirection: 'row', gap: space.sm, height: '100%' },

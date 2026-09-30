@@ -102,7 +102,7 @@ as $fn$
   -- L'heure approche : 30 minutes avant. Le personnel de salle ne voit que ses
   -- propres actes ; le chef de service et la surveillante voient tout le bloc.
   select 'intervention_proche', 'warning'::public.alert_severity,
-         format('%s à %s en %s — dans %s min.',
+         format('%s à %s en %s, dans %s min.',
                 a.libelle,
                 to_char(i.date_prevue at time zone 'Africa/Tunis', 'HH24:MI'),
                 coalesce(s.code, 'salle non attribuée'),

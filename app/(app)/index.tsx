@@ -1,3 +1,4 @@
+import { MaterialIcons } from '@expo/vector-icons';
 import { Redirect, useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
@@ -15,10 +16,23 @@ import { useAuth } from '@/features/auth/AuthProvider';
 import { useStatistiques, useTelemetry } from '@/features/dashboard/hooks/useDashboard';
 import { RemarqueCard, VigilancesCard } from '@/features/interventions/components/Carnet';
 import { ProgrammeDuJour } from '@/features/interventions/components/ProgrammeDuJour';
+import { SalleTimeline } from '@/features/interventions/components/SalleTimeline';
 import { useInterventionsDuJour } from '@/features/interventions/hooks/useInterventions';
 import { landingRouteForRole } from '@/features/navigation/routes';
+import { useSalles } from '@/features/supervision/hooks/useSupervision';
 import { useTranslation, type TranslationKey } from '@/i18n';
-import { color, space } from '@/theme/tokens';
+import { color, radius, space, ton as TON, type Ton } from '@/theme/tokens';
+
+type Icon = keyof typeof MaterialIcons.glyphMap;
+
+interface Tuile {
+  key: TranslationKey;
+  value: number;
+  icon: Icon;
+  ton: Ton;
+  /** A non-zero value that needs attention: the figure takes the accent. */
+  alerte?: boolean;
+}
 
 export default function DashboardScreen() {
   const { role, profile, session, initialising } = useAuth();
@@ -27,6 +41,8 @@ export default function DashboardScreen() {
   const { data, isPending } = useTelemetry();
   const { data: stats } = useStatistiques();
   const { data: programme } = useInterventionsDuJour();
+  const { data: salles } = useSalles();
+  const { locale } = useTranslation();
 
   // Wait for the profile before routing. Deciding while role is still null
   // sends everyone to the fallback destination regardless of who they are.
@@ -35,65 +51,105 @@ export default function DashboardScreen() {
   const landing = landingRouteForRole(role);
   if (landing !== '/') return <Redirect href={landing as never} />;
 
-  const tiles: { key: TranslationKey; value: number; tone?: 'warn' | 'good' | 'bad' }[] = data
+  // Three groups, the way the block is actually run: the rooms, the
+  // sterilisation service that feeds them, and what went wrong today.
+  const groupes: { titre: TranslationKey; tuiles: Tuile[] }[] = data
     ? [
-        { key: 'dashToday', value: data.interventions_jour },
-        { key: 'dashRunning', value: data.interventions_en_cours, tone: 'warn' },
-        { key: 'dashDone', value: data.interventions_terminees, tone: 'good' },
-        { key: 'dashCancelled', value: data.interventions_annulees },
-        { key: 'dashRooms', value: data.salles_occupees },
-        { key: 'dashCycles', value: data.cycles_en_cours },
-        // §8 of the manual names these two by tray, not by cycle: one cycle
-        // carries several trays, and a tray can wait between cycles.
-        { key: 'dashInSterilisation', value: data.boites_en_sterilisation },
-        { key: 'dashInUse', value: data.boites_utilisees },
-        { key: 'dashSterile', value: data.boites_steriles, tone: 'good' },
-        // Expired trays still read "sterile" in the column but cannot be used.
-        // That gap is exactly what a CSSD needs surfaced.
-        { key: 'dashExpired', value: data.boites_perimees, tone: 'bad' },
-        { key: 'dashAlerts', value: data.alertes_ouvertes, tone: data.alertes_ouvertes > 0 ? 'bad' : undefined },
-        // The manual asks for the three signals separately, not one total.
-        { key: 'dashSignalProblem', value: data.signal_probleme, tone: data.signal_probleme > 0 ? 'warn' : undefined },
-        { key: 'dashSignalSurgeon', value: data.signal_alerte_chirurgien, tone: data.signal_alerte_chirurgien > 0 ? 'bad' : undefined },
-        { key: 'dashSignalCancelled', value: data.signal_acte_annule },
+        {
+          titre: 'dashGroupBloc',
+          tuiles: [
+            { key: 'dashToday', value: data.interventions_jour, icon: 'event', ton: 'indigo' },
+            { key: 'dashRunning', value: data.interventions_en_cours, icon: 'play-circle-outline', ton: 'amber' },
+            { key: 'dashDone', value: data.interventions_terminees, icon: 'check-circle-outline', ton: 'teal' },
+            { key: 'dashCancelled', value: data.interventions_annulees, icon: 'block', ton: 'slate' },
+            { key: 'dashRooms', value: data.salles_occupees, icon: 'meeting-room', ton: 'indigo' },
+          ],
+        },
+        {
+          titre: 'dashGroupSterilisation',
+          tuiles: [
+            { key: 'dashCycles', value: data.cycles_en_cours, icon: 'autorenew', ton: 'indigo' },
+            // The manual names these by tray, not by cycle: one cycle carries
+            // several trays, and a tray can wait between cycles.
+            { key: 'dashInSterilisation', value: data.boites_en_sterilisation, icon: 'sanitizer', ton: 'amber' },
+            { key: 'dashInUse', value: data.boites_utilisees, icon: 'medical-services', ton: 'slate' },
+            { key: 'dashSterile', value: data.boites_steriles, icon: 'verified', ton: 'teal' },
+            // Expired trays still read "sterile" in the column but cannot be
+            // used. That gap is exactly what a CSSD needs surfaced.
+            { key: 'dashExpired', value: data.boites_perimees, icon: 'event-busy', ton: 'rose', alerte: data.boites_perimees > 0 },
+          ],
+        },
+        {
+          titre: 'dashGroupSignalements',
+          tuiles: [
+            { key: 'dashAlerts', value: data.alertes_ouvertes, icon: 'notifications-active', ton: 'rose', alerte: data.alertes_ouvertes > 0 },
+            // The manual asks for the three signals separately, not one total.
+            { key: 'dashSignalProblem', value: data.signal_probleme, icon: 'report-problem', ton: 'amber', alerte: data.signal_probleme > 0 },
+            { key: 'dashSignalSurgeon', value: data.signal_alerte_chirurgien, icon: 'campaign', ton: 'rose', alerte: data.signal_alerte_chirurgien > 0 },
+            { key: 'dashSignalCancelled', value: data.signal_acte_annule, icon: 'cancel', ton: 'slate' },
+          ],
+        },
       ]
     : [];
 
+  const aujourdhui = new Date().toLocaleDateString(locale === 'ar' ? 'ar-TN' : 'fr-FR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
+
   return (
     <Screen>
-      <Text variant="headlineMd" tone="onSurface">{t('navDashboard')}</Text>
+      <View style={styles.header}>
+        <Text variant="headlineMd" tone="onSurface">{t('navDashboard')}</Text>
+        <Text variant="bodyLg" tone="onSurfaceVariant" style={styles.date}>{aujourdhui}</Text>
+      </View>
       <VigilancesCard />
+
+      {/* Carnet du 19/09 : le chef de service et le surveillant voient tout le
+          programme. D'abord la journée des salles d'un coup d'œil, puis la
+          liste : acte, heure, salle, chirurgien, instrumentiste. */}
+      <Text variant="labelSm" tone="onSurfaceVariant">{t('dashProgramme').toUpperCase()}</Text>
+      {programme && salles ? (
+        <Card style={styles.timelineCard}>
+          <SalleTimeline interventions={programme} salles={salles} />
+        </Card>
+      ) : (
+        <SkeletonList rows={3} />
+      )}
+      {programme ? <ProgrammeDuJour interventions={programme} /> : null}
 
       {isPending ? (
         <SkeletonList rows={3} />
       ) : (
-        <Grid minColumnWidth={210}>
-          {tiles.map((tile) => (
-            <Card key={tile.key} style={styles.tile}>
-              <Text variant="labelSm" tone="onSurfaceVariant" numberOfLines={2}>
-                {t(tile.key).toUpperCase()}
-              </Text>
-              {/* Large monospace so the board reads from across a room. */}
-              <Text
-                variant="monoData"
-                style={[
-                  styles.value,
-                  tile.tone === 'warn' && { color: color.warning },
-                  tile.tone === 'good' && { color: color.primary },
-                  tile.tone === 'bad' && { color: color.error },
-                ]}
-              >
-                {tile.value}
-              </Text>
-            </Card>
-          ))}
-        </Grid>
+        groupes.map((g) => (
+          <View key={g.titre} style={styles.groupe}>
+            <Text variant="labelSm" tone="onSurfaceVariant">{t(g.titre).toUpperCase()}</Text>
+            <Grid minColumnWidth={190}>
+              {g.tuiles.map((tile) => (
+                <Card key={tile.key} style={styles.tile}>
+                  <Row style={styles.tileHead}>
+                    <View style={[styles.badge, { backgroundColor: TON[tile.ton].fond }]}>
+                      <MaterialIcons name={tile.icon} size={20} color={TON[tile.ton].trait} />
+                    </View>
+                    <Text variant="labelSm" tone="onSurfaceVariant" numberOfLines={2} style={styles.flex}>
+                      {t(tile.key)}
+                    </Text>
+                  </Row>
+                  {/* Large monospace so the board reads from across a room. */}
+                  <Text
+                    variant="monoData"
+                    tone="onSurface"
+                    style={[styles.value, tile.alerte && { color: TON[tile.ton].trait }]}
+                  >
+                    {tile.value}
+                  </Text>
+                </Card>
+              ))}
+            </Grid>
+          </View>
+        ))
       )}
-
-      {/* Carnet du 19/09 : le chef de service et le surveillant voient tout le
-          programme — acte, heure, salle, chirurgien, instrumentiste. */}
-      <Text variant="labelSm" tone="onSurfaceVariant">{t('dashProgramme').toUpperCase()}</Text>
-      {programme ? <ProgrammeDuJour interventions={programme} /> : <SkeletonList rows={3} />}
 
       {/* Counters say what is happening now. These two say whether the block is
           running well and whether the duration model is worth trusting — the
@@ -166,8 +222,23 @@ function Stat({ label, value }: { label: string; value: string }) {
 }
 
 const styles = StyleSheet.create({
-  tile: { gap: space.xs, height: '100%' },
-  value: { fontSize: 40, lineHeight: 48 },
+  header: { gap: 2 },
+  date: { textTransform: 'capitalize' },
+  groupe: { gap: space.sm },
+  // Not `panel`: that one stretches to its grid row (height 100%), which here
+  // meant the whole page and pushed every tile out of view.
+  timelineCard: { gap: space.sm },
+  flex: { flex: 1 },
+  tile: { gap: space.sm, height: '100%' },
+  tileHead: { alignItems: 'center', flexDirection: 'row', gap: space.sm },
+  badge: {
+    alignItems: 'center',
+    borderRadius: radius.lg,
+    height: 36,
+    justifyContent: 'center',
+    width: 36,
+  },
+  value: { fontSize: 36, lineHeight: 44 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   panel: { gap: space.sm, height: '100%' },
   heroRow: { alignItems: 'baseline', flexDirection: 'row', gap: space.xs },
