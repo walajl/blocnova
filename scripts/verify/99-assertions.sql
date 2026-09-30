@@ -83,11 +83,25 @@ select pg_temp.assert(
 );
 
 -- The honesty guarantee behind the flag: nothing fabricated may pass as real.
--- A seeded database contains no real cases at all, so an unflagged row here
--- means synthetic data has entered the population that models train on and
--- that the mémoire reports as measured results.
+--
+-- This first read "no unflagged row at all", which held only until the block
+-- was used: a chef de service planning a real case through
+-- planifier_intervention() made it fail on the first real day. Real cases are
+-- the point. What must never exist is an unflagged row that no signed-in
+-- clinician created, since generated data has no author: that is synthetic
+-- data entering the population models train on and the mémoire reports as
+-- measured results.
 select pg_temp.assert(
-  (select count(*) from public.interventions where not is_synthetic) = 0,
+  not exists (
+    select 1
+      from public.interventions i
+     where not i.is_synthetic
+       and not exists (
+         select 1 from public.audit_logs a
+          where a.table_name = 'interventions'
+            and a.record_id = i.id::text
+            and a.action = 'INSERT'
+            and a.actor_id is not null)),
   'No fabricated intervention is left unflagged'
 );
 

@@ -1,0 +1,143 @@
+/**
+ * Final check: every role, every screen it can reach, on a PC and on a phone.
+ *
+ * The rehearsal walks the demonstration story; this walks the whole map. For
+ * each role it signs in, follows the navigation the role actually has, opens
+ * the key detail screens, and fails on anything a user would see go wrong:
+ * a page error, the error boundary, an error state, a phone tab label cut off,
+ * or a screen that stays blank. It changes no data.
+ *
+ *   BASE_URL=https://blocnova.vercel.app node scripts/demo/final-check.mjs
+ *   PW_CHROME=<chrome.exe> to use a local Chromium instead of Playwright's.
+ */
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+
+const BASE = process.env.BASE_URL ?? 'https://blocnova.vercel.app';
+const PREFIX = new URL(BASE).pathname.replace(/\/$/, '');
+const CASE1 = 'cccccccc-0000-0000-0000-000000000001';
+const CASE4 = 'cccccccc-0000-0000-0000-000000000004';
+const TRAY = process.env.TRAY_ID ?? '';
+
+const ROLES = [
+  { m: 'BN-10001', role: 'chef_service', landing: '/', extra: [`/interventions/${CASE1}`, '/sterilisation/cycles', ...(TRAY ? [`/sterilisation/${TRAY}`] : [])] },
+  { m: 'BN-10002', role: 'surveillant', landing: '/', extra: [`/interventions/${CASE4}/cloture`, '/sterilisation/nouveau'] },
+  { m: 'BN-10003', role: 'chirurgien', landing: '/agenda', extra: [`/interventions/${CASE4}`, `/interventions/${CASE4}/compte-rendu`] },
+  { m: 'BN-10004', role: 'instrumentiste', landing: '/interventions', extra: [`/interventions/${CASE1}`, `/interventions/${CASE4}/per-op`] },
+  { m: 'BN-10005', role: 'panseur', landing: '/interventions', extra: [`/interventions/${CASE4}/cloture`, `/interventions/${CASE1}`] },
+  { m: 'BN-10006', role: 'agent_sterilisation', landing: '/sterilisation', extra: ['/sterilisation/nouveau', '/sterilisation/cycles'] },
+];
+
+const results = [];
+const check = (name, ok, detail = '') => {
+  results.push(ok);
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? ' — ' + detail : ''}`);
+};
+
+const browser = await chromium.launch(process.env.PW_CHROME ? { executablePath: process.env.PW_CHROME } : {});
+
+async function open(matricule, viewport) {
+  const page = await browser.newPage({ viewport });
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message.slice(0, 160)));
+  await page.goto(BASE, { waitUntil: 'load', timeout: 90000 });
+  await page.waitForSelector("input[type='password']", { timeout: 90000 });
+  await page.locator("input[placeholder*='BN-10492']").fill(matricule);
+  await page.locator("input[type='password']").fill('BlocNova2026!');
+  await page.locator('button:has-text("Vérification")').click();
+  for (let i = 0; i < 45; i++) {
+    await page.waitForTimeout(1000);
+    const path = new URL(page.url()).pathname.slice(PREFIX.length) || '/';
+    if (path !== '/sign-in' && (await page.locator('body').innerText()).length > 150) break;
+  }
+  await page.waitForTimeout(2500);
+  return { page, errors };
+}
+
+// In-app navigation: the web session lives in memory, a reload signs out.
+async function go(page, path) {
+  await page.evaluate((p) => {
+    window.history.pushState({}, '', p);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  }, PREFIX + path);
+  await page.waitForTimeout(3500);
+}
+
+async function screenOk(page) {
+  const text = await page.locator('body').innerText();
+  if (/Une erreur inattendue est survenue/.test(text)) return 'error boundary';
+  if (/Une erreur est survenue/.test(text)) return 'error state';
+  if (text.replace(/\s+/g, '').length < 60) return 'blank screen';
+  return null;
+}
+
+for (const r of ROLES) {
+  // ---- PC ----
+  const { page, errors } = await open(r.m, { width: 1440, height: 1000 });
+  const landed = new URL(page.url()).pathname.slice(PREFIX.length) || '/';
+  check(`${r.role} · lands on ${r.landing}`, landed === r.landing, landed);
+
+  const hrefs = await page.evaluate(() =>
+    [...document.querySelectorAll('[role="link"]')].map((a) => a.textContent?.trim()).filter(Boolean),
+  );
+  const navCount = hrefs.length;
+  const links = page.locator('[role="link"]');
+  for (let i = 0; i < navCount; i++) {
+    const label = (await links.nth(i).innerText()).trim();
+    await links.nth(i).click();
+    await page.waitForTimeout(3500);
+    const problem = await screenOk(page);
+    check(`${r.role} · PC · ${label}`, !problem, problem ?? new URL(page.url()).pathname);
+  }
+  for (const path of r.extra) {
+    await go(page, path);
+    const problem = await screenOk(page);
+    check(`${r.role} · PC · ${path}`, !problem, problem ?? '');
+  }
+  check(`${r.role} · PC · no page error`, errors.length === 0, errors[0] ?? '');
+  await page.close();
+
+  // ---- Phone ----
+  const phone = await open(r.m, { width: 390, height: 844 });
+  const tabs = phone.page.locator('[role="tab"]');
+  const n = await tabs.count();
+  check(`${r.role} · phone · at most 4 bottom tabs`, n > 0 && n <= 4, `${n}`);
+  const cut = await phone.page.evaluate(() =>
+    [...document.querySelectorAll('[role="tab"] [dir="auto"]')]
+      .filter((el) => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1)
+      .map((el) => el.textContent),
+  );
+  check(`${r.role} · phone · no tab label cut off`, cut.length === 0, cut.join(', '));
+  for (let i = 0; i < n; i++) {
+    const label = (await tabs.nth(i).innerText()).replace(/\s+/g, ' ').trim();
+    await tabs.nth(i).click();
+    await phone.page.waitForTimeout(3000);
+    const problem = await screenOk(phone.page);
+    check(`${r.role} · phone · ${label}`, !problem, problem ?? '');
+  }
+  const wide = await phone.page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+  check(`${r.role} · phone · no sideways page scroll`, !wide);
+  check(`${r.role} · phone · no page error`, phone.errors.length === 0, phone.errors[0] ?? '');
+  await phone.page.close();
+}
+
+// ---- Arabic, right to left ----
+{
+  const { page, errors } = await open('BN-10001', { width: 1440, height: 1000 });
+  await go(page, '/settings');
+  await page.locator('[aria-label="العربية"]').first().click({ timeout: 30000 });
+  await page.waitForTimeout(1500);
+  await go(page, '/');
+  const text = await page.locator('body').innerText();
+  check('arabic · dashboard renders in Arabic', /لوحة القيادة/.test(text));
+  const problem = await screenOk(page);
+  check('arabic · no error state', !problem, problem ?? '');
+  check('arabic · no page error', errors.length === 0, errors[0] ?? '');
+  await page.close();
+}
+
+console.log(`\n${results.filter(Boolean).length}/${results.length} checks passed`);
+await browser.close();
+process.exit(results.every(Boolean) ? 0 : 1);
