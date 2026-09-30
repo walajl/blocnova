@@ -1,12 +1,14 @@
 import { MaterialIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, Card, Input, LanguageToggle, Row, Text, useRowDirection } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useTranslation, type TranslationKey } from '@/i18n';
+import { usingSpring } from '@/lib/api';
+import { ANON_KEY } from '@/lib/server-config';
 import { color, radius, space } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
@@ -24,6 +26,27 @@ export default function SignInScreen() {
 
   const serverConfigured = serverUrl.length > 0;
 
+  // Is the server actually answering? The footer used to say "Serveur
+  // connecté" whenever an address was configured, reachable or not.
+  // null while the question is open.
+  const [joignable, setJoignable] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!serverConfigured || usingSpring()) return;
+    let actif = true;
+    const abandon = new AbortController();
+    const delai = setTimeout(() => abandon.abort(), 8000);
+    setJoignable(null);
+    fetch(`${serverUrl}/auth/v1/settings`, { headers: { apikey: ANON_KEY }, signal: abandon.signal })
+      .then((r) => actif && setJoignable(r.ok))
+      .catch(() => actif && setJoignable(false))
+      .finally(() => clearTimeout(delai));
+    return () => {
+      actif = false;
+      abandon.abort();
+      clearTimeout(delai);
+    };
+  }, [serverUrl, serverConfigured]);
+
   async function handleSubmit() {
     if (busy) return;
     setError(null);
@@ -39,8 +62,12 @@ export default function SignInScreen() {
       // Navigation is not forced here: the (auth) layout redirects as soon as
       // the session lands, so there is one place that decides where a signed-in
       // user belongs.
-    } catch {
-      setError(t('authInvalidCredentials'));
+    } catch (e) {
+      // A network failure is not a wrong password: saying so would send staff
+      // retyping a correct code against a server they cannot reach.
+      const reseau = e instanceof Error && e.message === 'AUTH_NETWORK_ERROR';
+      if (reseau) setJoignable(false);
+      setError(t(reseau ? 'authServerUnreachable' : 'authInvalidCredentials'));
     } finally {
       setBusy(false);
     }
@@ -157,9 +184,22 @@ export default function SignInScreen() {
           accessibilityLabel={t('settingsServerAddress')}
           style={[styles.serverRow, rowDirection]}
         >
-          <View style={styles.dot} />
-          <Text variant="labelSm" tone="onSurfaceVariant">
-            {t('authServerConnected').toUpperCase()}
+          {/* The words carry the state; the dot only repeats it. */}
+          <View
+            style={[
+              styles.dot,
+              joignable === false && styles.dotDown,
+              joignable === null && !usingSpring() && styles.dotPending,
+            ]}
+          />
+          <Text variant="labelSm" tone={joignable === false ? 'error' : 'onSurfaceVariant'}>
+            {t(
+              joignable === false
+                ? 'authServerUnreachable'
+                : joignable === null && !usingSpring()
+                  ? 'authServerChecking'
+                  : 'authServerConnected',
+            ).toUpperCase()}
           </Text>
         </Pressable>
       )}
@@ -262,6 +302,8 @@ const styles = StyleSheet.create({
     paddingTop: space.sm,
   },
   // Status is carried by a filled dot next to a word, never by colour alone.
+  dotDown: { backgroundColor: color.error },
+  dotPending: { backgroundColor: color.outline },
   dot: {
     backgroundColor: color.primary,
     borderRadius: radius.full,

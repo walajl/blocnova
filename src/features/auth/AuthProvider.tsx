@@ -1,4 +1,4 @@
-import type { Session } from '@supabase/supabase-js';
+import { isAuthApiError, type Session } from '@supabase/supabase-js';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   createContext,
@@ -237,8 +237,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
       // Deliberately not distinguishing "unknown matricule" from "wrong code":
       // the difference would let anyone confirm which staff numbers exist.
+      //
+      // But a refusal of the credentials and a server that cannot be reached
+      // are told apart. Both used to read "identifiant ou code incorrect", so a
+      // nurse on weak wifi retyped a correct password against a server the
+      // phone could not reach. Only the auth API's own refusal is a credentials
+      // error; a failed fetch, a timeout or a 5xx is the network's.
       if (error) {
-        throw new Error('AUTH_INVALID_CREDENTIALS');
+        const refus = isAuthApiError(error) && [400, 401, 422].includes(error.status ?? 0);
+        throw new Error(refus ? 'AUTH_INVALID_CREDENTIALS' : 'AUTH_NETWORK_ERROR');
       }
     },
     [client],
