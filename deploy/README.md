@@ -50,8 +50,16 @@ internet except the WireGuard port, and only if remote access is wanted.
    ```bash
    npx expo export --platform web --clear   # --clear: Metro caches EXPO_PUBLIC_* values
    cp -r dist/* deploy/www/
-   npx expo run:android --variant release   # then copy the APK to deploy/www/app.apk
+   npx eas-cli build -p android --profile preview   # builds on Expo's servers
+   # then download the APK from the build page to deploy/www/app.apk
    ```
+   The APK is built with EAS rather than locally: `expo run:android --variant
+   release` fails on Windows inside the React Native Gradle plugin (see
+   CLAUDE.md). The build number increments on every build, so a new APK installs
+   over the one already on a phone. Put this server's address and publishable
+   key in the `preview` profile of `eas.json` first. The address is only a
+   default (staff can change it on the phone), but the key is fixed at build
+   time, so a server with its own key needs its own APK.
 
 ## Day-to-day
 
