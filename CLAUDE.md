@@ -7,6 +7,16 @@ phones (Android APK) and hospital PCs (static web build), against a self-hosted
 Supabase stack on the hospital LAN.
 
 The full blueprint lives at `~/.claude/plans/u-can-use-this-mellow-globe.md`.
+**Resuming work? Read the "STATUS" block at the top of that file first**: it says what
+is done, what is deployed, what is left, and the working notes that save time (PATH fix
+for Git Bash, how migrations are applied, Playwright and adb quirks, demo reset).
+
+Since 30/09/2026 the model also has: a `resident` role (reads everything, writes
+nothing), `equipes` (hand-over remarks go to a chosen team), `blocs` (a bloc is made of
+rooms: `salles.bloc_id`), operation times through `enregistrer_temps_operatoire()`,
+`anomalies` with declare/resolve functions, `rechercher()` (runs as the caller, so RLS
+applies) and `recommandations_intervention()`. Suites: `resident`, `temps_anomalies`,
+`recherche`.
 
 ## Non-negotiable rules
 
