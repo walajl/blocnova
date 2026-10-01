@@ -21,6 +21,9 @@ const TRACABILITE: NavItem = { href: '/tracabilite', labelKey: 'recallTitle', ic
 const ALERTES: NavItem = { href: '/alertes', labelKey: 'navAlertes', icon: 'notifications' };
 const SETTINGS: NavItem = { href: '/settings', labelKey: 'navSettings', icon: 'settings' };
 const PERSONNEL: NavItem = { href: '/personnel', labelKey: 'navPersonnel', icon: 'manage-accounts' };
+// Carnet, point 12 : retrouver un patient, un acte, une boîte, un instrument,
+// une salle, un collègue ou une équipe, depuis n'importe quel rôle.
+const RECHERCHE: NavItem = { href: '/recherche', labelKey: 'navRecherche', icon: 'search' };
 
 /**
  * What each role sees.
@@ -33,18 +36,18 @@ const PERSONNEL: NavItem = { href: '/personnel', labelKey: 'navPersonnel', icon:
  * confidentiality bug.
  */
 const NAV_BY_ROLE: Record<AppRole, NavItem[]> = {
-  chef_service: [DASHBOARD, PROGRAMME, SUPERVISION, INTERVENTIONS, STERILISATION, TRACABILITE, ALERTES, PERSONNEL, SETTINGS],
-  surveillant: [DASHBOARD, PROGRAMME, SUPERVISION, INTERVENTIONS, STERILISATION, TRACABILITE, ALERTES, PERSONNEL, SETTINGS],
-  chirurgien: [AGENDA, INTERVENTIONS, ALERTES, SETTINGS],
-  instrumentiste: [INTERVENTIONS, STERILISATION, ALERTES, SETTINGS],
-  panseur: [INTERVENTIONS, ALERTES, SETTINGS],
+  chef_service: [DASHBOARD, PROGRAMME, SUPERVISION, INTERVENTIONS, STERILISATION, TRACABILITE, ALERTES, RECHERCHE, PERSONNEL, SETTINGS],
+  surveillant: [DASHBOARD, PROGRAMME, SUPERVISION, INTERVENTIONS, STERILISATION, TRACABILITE, ALERTES, RECHERCHE, PERSONNEL, SETTINGS],
+  chirurgien: [AGENDA, INTERVENTIONS, ALERTES, RECHERCHE, SETTINGS],
+  instrumentiste: [INTERVENTIONS, STERILISATION, ALERTES, RECHERCHE, SETTINGS],
+  panseur: [INTERVENTIONS, ALERTES, RECHERCHE, SETTINGS],
   // Deliberately no clinical routes: this role has no business in the
   // operative record, and the database enforces the same boundary.
-  agent_sterilisation: [STERILISATION, ALERTES, SETTINGS],
+  agent_sterilisation: [STERILISATION, ALERTES, RECHERCHE, SETTINGS],
   // Carnet du 19/09 : le résident consulte tout le programme (le tableau de
   // bord le lui montre dans l'ordre acte, heure, salle, chirurgien,
   // instrumentiste) et les dossiers. Il n'a aucun écran d'action.
-  resident: [DASHBOARD, INTERVENTIONS, ALERTES, SETTINGS],
+  resident: [DASHBOARD, INTERVENTIONS, ALERTES, RECHERCHE, SETTINGS],
 };
 
 /**

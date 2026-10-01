@@ -346,7 +346,7 @@ export async function journaliserSuggestion(
   client: BlocNovaClient,
   input: {
     interventionId: string;
-    module: 'count_safety' | 'scheduling';
+    module: 'count_safety' | 'scheduling' | 'bloc_memory' | 'instrument_recognition';
     input: unknown;
     output: unknown;
     accepted: boolean | null;
@@ -591,4 +591,37 @@ export async function resoudreAnomalie(
     p_resolution: input.resolution,
   });
   if (error) throw new Error(error.message);
+}
+
+/** Carnet, point 12. RLS décide de ce que chacun trouve. */
+export interface ResultatRecherche {
+  genre: 'intervention' | 'patient' | 'boite' | 'instrument' | 'salle' | 'personnel' | 'equipe';
+  id: string;
+  titre: string;
+  detail: string | null;
+  lien: string | null;
+}
+
+export async function rechercher(client: BlocNovaClient, q: string): Promise<ResultatRecherche[]> {
+  if (usingSpring()) throw new Error(SPRING_ABSENT);
+  return unwrap(await client.rpc('rechercher', { p_q: q })) as ResultatRecherche[];
+}
+
+/** Carnet, points 8 et 11 : la mémoire du bloc pour cet acte. */
+export interface Recommandations {
+  cas: number;
+  suffisant: boolean;
+  duree_mediane_min: number | null;
+  derniere: string | null;
+  consommables: { libelle: string; mediane: number; q3: number }[];
+  plateaux: { type: string; part: number }[];
+  instruments: { libelle: string; quantite: number }[];
+  incidents_pct: number | null;
+}
+
+export async function recommandations(client: BlocNovaClient, interventionId: string): Promise<Recommandations> {
+  if (usingSpring()) throw new Error(SPRING_ABSENT);
+  return unwrap(
+    await client.rpc('recommandations_intervention', { p_intervention_id: interventionId }),
+  ) as Recommandations;
 }

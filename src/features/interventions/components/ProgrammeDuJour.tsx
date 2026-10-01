@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Card, Row, Text } from '@/components/ui';
+import { predictDuration } from '@/features/scheduling/duration';
 import { useTranslation } from '@/i18n';
 import { color, space, touchTarget } from '@/theme/tokens';
 
@@ -46,10 +47,18 @@ export function ProgrammeDuJour({
           vue === 'chirurgien'
             ? `${i.patient.nom.toUpperCase()} ${i.patient.prenom}`
             : i.acte.libelle;
-        const equipe =
+        // La durée prévue par le modèle (le même que l'agenda du chirurgien).
+        const prevue = predictDuration({
+          acteCode: i.acte.code,
+          surgeonId: i.chirurgien_id,
+          scoreAsa: i.score_asa,
+          urgence: i.urgence,
+        });
+        const equipeBase =
           vue === 'chirurgien'
             ? `${i.acte.libelle} · ${t('roleInstrumentiste')} ${nomCourt(i.instrumentiste)}`
             : `${t('roleChirurgien')} ${nomCourt(i.chirurgien)} · ${t('roleInstrumentiste')} ${nomCourt(i.instrumentiste)}`;
+        const equipe = prevue ? `${equipeBase} · ≈ ${Math.round(prevue.minutes)} min` : equipeBase;
 
         return (
           <Pressable

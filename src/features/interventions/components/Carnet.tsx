@@ -20,6 +20,7 @@ import {
   useEquipes,
   useItemsOms,
   usePrendrePoste,
+  useRecommandations,
   useVigilances,
 } from '../hooks/useInterventions';
 import type { CategorieAnomalie, MomentOms, Vigilance } from '../services/interventions';
@@ -600,6 +601,52 @@ export function AnomaliesCard({ intervention }: { intervention: Intervention }) 
         </>
       ) : null}
       {retour ? <Text variant="bodyMd" tone={retour.ok ? 'primary' : 'error'}>{retour.texte}</Text> : null}
+    </Card>
+  );
+}
+
+/**
+ * Carnet, points 8 et 11 : la recommandation pour cet acte, tirée de la
+ * mémoire du bloc (les cas clos du même acte). Chaque ligne dit d'où elle vient ;
+ * rien n'est déclaré ni commandé à la place de l'équipe.
+ */
+export function RecommandationsCard({ interventionId }: { interventionId: string }) {
+  const { t } = useTranslation();
+  const { data: r } = useRecommandations(interventionId);
+  if (!r) return null;
+
+  return (
+    <Card style={styles.gap}>
+      <Text variant="labelSm" tone="onSurfaceVariant">{t('recoTitre').toUpperCase()}</Text>
+      <Text variant="bodyMd" tone="onSurfaceVariant">
+        {r.suffisant ? t('recoBase', { n: r.cas }) : t('recoInsuffisant', { n: r.cas })}
+      </Text>
+      {r.suffisant ? (
+        <>
+          {r.duree_mediane_min !== null ? (
+            <Text variant="bodyMd" tone="onSurface">{t('recoDuree', { n: r.duree_mediane_min })}</Text>
+          ) : null}
+          {r.plateaux.length > 0 ? (
+            <Text variant="bodyMd" tone="onSurface">
+              {t('recoPlateaux')} {r.plateaux.map((p) => `${p.type} (${p.part} %)`).join(', ')}
+            </Text>
+          ) : null}
+          {r.instruments.length > 0 ? (
+            <Text variant="bodyMd" tone="onSurface">
+              {t('recoInstruments')} {r.instruments.map((i) => `${i.libelle} ×${i.quantite}`).join(', ')}
+            </Text>
+          ) : null}
+          {r.consommables.length > 0 ? (
+            <Text variant="bodyMd" tone="onSurface">
+              {t('recoConsommables')} {r.consommables.map((c) => `${c.libelle} ≈ ${c.mediane}`).join(', ')}
+            </Text>
+          ) : null}
+          {r.incidents_pct !== null ? (
+            <Text variant="bodyMd" tone="onSurface">{t('recoIncidents', { n: r.incidents_pct })}</Text>
+          ) : null}
+          <Text variant="labelSm" tone="onSurfaceVariant">{t('recoAvertissement')}</Text>
+        </>
+      ) : null}
     </Card>
   );
 }

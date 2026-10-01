@@ -222,7 +222,7 @@ export function useJournaliserSuggestion(interventionId: string) {
   const { client } = useAuth();
   return useMutation({
     mutationFn: (input: {
-      module: 'count_safety' | 'scheduling';
+      module: 'count_safety' | 'scheduling' | 'bloc_memory' | 'instrument_recognition';
       input: unknown;
       output: unknown;
       accepted: boolean | null;
@@ -369,5 +369,26 @@ export function useResoudreAnomalie() {
   return useMutation({
     mutationFn: (input: { anomalieId: string; resolution: string }) => api.resoudreAnomalie(client!, input),
     onSuccess: () => qc.invalidateQueries({ queryKey: interventionKeys.all }),
+  });
+}
+
+export function useRecherche(q: string) {
+  const { client } = useAuth();
+  const terme = q.trim();
+  return useQuery({
+    queryKey: ['recherche', terme],
+    queryFn: () => api.rechercher(client!, terme),
+    enabled: !!client && terme.length >= 2,
+    staleTime: 30_000,
+  });
+}
+
+export function useRecommandations(interventionId: string | undefined) {
+  const { client } = useAuth();
+  return useQuery({
+    queryKey: [...interventionKeys.all, 'recommandations', interventionId ?? ''],
+    queryFn: () => api.recommandations(client!, interventionId!),
+    enabled: !!client && !!interventionId,
+    staleTime: 10 * 60 * 1000,
   });
 }

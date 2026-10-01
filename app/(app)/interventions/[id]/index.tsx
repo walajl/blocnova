@@ -19,6 +19,7 @@ import {
   AnomaliesCard,
   ChecklistOmsCard,
   EquipeCard,
+  RecommandationsCard,
   RemarqueCard,
   SallePropreButton,
   TempsOperatoireCard,
@@ -33,6 +34,7 @@ import {
   useIntervention,
   useInterventionBoites,
   useInterventionConsommables,
+  useJournaliserSuggestion,
   useScannerBoite,
   useSetInterventionStatut,
 } from '@/features/interventions/hooks/useInterventions';
@@ -72,6 +74,7 @@ export default function InterventionDetailScreen() {
   const { data: declared } = useInterventionConsommables(id);
   const { data: catalogue } = useConsommablesCatalogue();
   const { data: habitudes } = useHabitudes(intervention?.acte.id);
+  const journaliser = useJournaliserSuggestion(id);
 
   const scanner = useScannerBoite(id);
   const checklist = useEnregistrerChecklist(id);
@@ -166,6 +169,7 @@ export default function InterventionDetailScreen() {
       </Card>
 
       <EquipeCard intervention={intervention} />
+      <RecommandationsCard interventionId={intervention.id} />
       <TempsOperatoireCard intervention={intervention} />
       <AnomaliesCard intervention={intervention} />
 
@@ -224,13 +228,22 @@ export default function InterventionDetailScreen() {
             <Button
               label={t('memoireReprendre')}
               variant="secondary"
-              onPress={() =>
+              onPress={() => {
                 // Le 3e quartile, pas la médiane : on ouvre de quoi couvrir un cas
                 // un peu plus long que d'habitude, le reste revient au comptage.
-                setQuantities(
-                  Object.fromEntries(habitudes!.map((h) => [h.consommable_id, Math.ceil(h.q3)])),
-                )
-              }
+                const proposition = Object.fromEntries(
+                  habitudes!.map((h) => [h.consommable_id, Math.ceil(h.q3)]),
+                );
+                setQuantities(proposition);
+                // L'équipe a repris la mémoire du bloc : le journal le garde,
+                // c'est le taux d'acceptation que le mémoire mesure.
+                journaliser.mutate({
+                  module: 'bloc_memory',
+                  input: { acte: intervention.acte.code, cas: habitudes![0].observations },
+                  output: proposition,
+                  accepted: true,
+                });
+              }}
             />
           </View>
         ) : null}
