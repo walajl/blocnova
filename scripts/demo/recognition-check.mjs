@@ -14,6 +14,9 @@
  *
  * It refuses to run once instruments have really been learned, because
  * forgetting is per instrument and it would take the hospital's photos with it.
+ * What it does leave is one line in the journal (`ai_suggestions`, module
+ * `instrument_recognition`): the journal is append-only, and the confirmed
+ * proposal of this check is recorded like any other.
  *
  *   BASE_URL=https://blocnova.vercel.app node scripts/demo/recognition-check.mjs
  *   PW_CHROME=<chrome.exe> to use a local Chromium instead of Playwright's.

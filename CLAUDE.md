@@ -260,6 +260,21 @@ The same interception is why `git config --global http.sslBackend schannel` was
 needed, and it left a corrupt half-downloaded Gradle distribution under
 `~/.gradle/wrapper/dists` that had to be re-fetched with PowerShell.
 
+## Web deployment (Vercel)
+
+Production (https://blocnova.vercel.app) redeploys on every push to `master`
+through Vercel's Git integration, in about three minutes: the build is
+`npx expo export --platform web --clear`, with `EXPO_PUBLIC_*` taken from the
+Vercel project's settings.
+
+`vercel deploy --prod` from this folder works too, but the CLI does not read
+`.gitignore`: it uploads everything `.vercelignore` does not name. Without that
+file it sent `.env` along and was refused for the 130 MB APK in `deploy/www`.
+Keep `.vercelignore` in step with anything large or secret added at the root.
+
+After a deployment, run `final-check.mjs`, `rehearsal.mjs` (reset before and
+after) and `recognition-check.mjs` with `BASE_URL=https://blocnova.vercel.app`.
+
 ## Build profiles (`eas.json`)
 
 `preview` produces the sideloadable **APK** for staff phones: `distribution:
