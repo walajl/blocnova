@@ -74,6 +74,17 @@ async function go(page, path) {
   await page.waitForLoadState('networkidle').catch(() => {});
 }
 
+// Wait for what a check is about to read rather than for a fixed delay: against
+// the deployed site, four seconds sometimes read a screen that was still
+// loading, and five checks failed on a release that had nothing wrong. A text
+// that never comes still fails its check, thirty seconds later.
+async function shown(page, texts) {
+  await page
+    .waitForFunction((list) => list.every((s) => document.body.innerText.includes(s)), texts, { timeout: 30000 })
+    .catch(() => {});
+  await page.waitForTimeout(1000);
+}
+
 // ---- Steps 1-2: CSSD composes, verifies and sterilises a tray -------------
 const cssd = await browser.newPage({ viewport: { width: 1500, height: 1000 } });
 await signIn(cssd, 'BN-10006');
@@ -90,7 +101,7 @@ await signIn(instru, 'BN-10004');
 t = await instru.locator('body').innerText();
 check('carnet · the instrumentiste sees « Mon programme » first', /MON PROGRAMME/.test(t));
 await go(instru, `/interventions/${CASE}`);
-await instru.waitForTimeout(4000);
+await shown(instru, ['ÉQUIPE', "Je suis l'instrumentiste", "VÉRIFICATION D'IDENTITÉ", 'Aucun plateau scanné']);
 t = await instru.locator('body').innerText();
 check('carnet · team shown, and the poste can be chosen before the act',
   t.includes('ÉQUIPE') && t.includes("Je suis l'instrumentiste"));
@@ -140,7 +151,7 @@ const state = async () => {
 const pans = await browser.newPage({ viewport: { width: 1400, height: 1000 } });
 await signIn(pans, 'BN-10005');
 await go(pans, `/interventions/${CASE4}/cloture`);
-await pans.waitForTimeout(6000);
+await shown(pans, ['Utilisé', 'Habituel']);
 
 
 const usedNow = async () => (await pans.locator('body').innerText()).match(/Utilisé (\d+)/)?.[1];

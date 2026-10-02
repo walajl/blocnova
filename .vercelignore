@@ -1,0 +1,36 @@
+# What `vercel deploy` uploads from this folder. Vercel reads this file instead
+# of .gitignore, so it has to name the secrets as well.
+#
+# It exists because of deploy/www/app.apk: the hospital APK lives there, 130 MB
+# in one file, over Vercel's 100 MB limit — the 1.2.0 deployment was refused for
+# it. The web build needs nothing listed below.
+
+# Secrets. The build takes EXPO_PUBLIC_* from the Vercel project's settings.
+.env
+.env.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Build outputs and caches.
+node_modules/
+.expo/
+dist/
+web-build/
+*.log
+
+# Not part of the web application.
+/android
+/ios
+/backend
+/deploy
+/docs
+/ml
+/output
+/scripts
+/supabase
+/tmp
+/work
+*.apk
