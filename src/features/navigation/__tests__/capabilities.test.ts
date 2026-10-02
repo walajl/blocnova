@@ -28,6 +28,9 @@ const FONCTION_VERS_CAPACITE: Record<string, Capability> = {
   enregistrer_temps_operatoire: 'temps',
   declarer_anomalie: 'anomalie',
   resoudre_anomalie: 'resoudre',
+  enregistrer_empreinte: 'empreinte',
+  oublier_empreintes: 'empreinte',
+  journaliser_reconnaissance: 'empreinte',
 };
 
 describe('capabilities.ts suit le contrat de capacites.sql', () => {

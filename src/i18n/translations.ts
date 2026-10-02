@@ -203,6 +203,40 @@ export const fr = {
   sterilScanAdded: '{{instrument}} : {{n}} dans la boîte',
   sterilScanUnknown: "Code inconnu : {{code}}. Aucun instrument du catalogue ne porte ce code.",
 
+  // Reconnaissance d'un instrument par sa photo. Chaque phrase dit la portée
+  // réelle : l'IA propose, l'agent confirme, la précision est mesurée.
+  iaRecognise: 'Reconnaître par photo (IA)',
+  iaRecogniseStop: 'Fermer la reconnaissance',
+  iaTitle: "Proposition de l'IA, à confirmer",
+  iaScope:
+    "Une photo, un seul instrument. L'IA propose, vous confirmez : rien n'entre dans la boîte sans votre geste. Elle tourne sur cet appareil, sans internet.",
+  iaTakePhoto: "Photographier l'instrument",
+  iaPhotoAlt: 'Photo analysée',
+  iaPhotoError: "La photo n'a pas pu être analysée. Réessayez, ou scannez le code de l'instrument.",
+  iaProbable: 'Ressemblance nette avec la première proposition',
+  iaUncertain: 'Ressemblance incertaine : vérifiez avant de confirmer',
+  iaUnknown: "L'IA ne reconnaît pas cet instrument. Scannez son code, ou apprenez-le-lui.",
+  iaScore: 'ressemblance',
+  iaConfirm: 'Confirmer',
+  iaNone: 'Aucune de ces propositions',
+  iaPrecision: 'Précision mesurée sur vos photos',
+  iaPrecisionHow: "Chaque photo apprise est retirée à son tour, puis reconnue à l'aide des autres.",
+  iaPrecisionNone:
+    'Précision pas encore mesurable : il faut au moins deux instruments appris, deux photos chacun.',
+  iaNothingLearned:
+    "L'IA ne connaît encore aucun instrument. Apprenez-lui les vôtres : quelques photos suffisent.",
+  iaLearn: 'Apprendre un instrument (IA)',
+  iaLearnTitle: "Apprendre les instruments à l'IA",
+  iaLearnIntro:
+    "Trois à cinq photos par instrument, seul sur le champ, sous des angles différents. Seule l'empreinte calculée par le modèle est enregistrée, jamais la photo.",
+  iaPhotosLearned: 'Photos apprises',
+  iaAddPhotos: 'Ajouter des photos',
+  iaForget: 'Oublier ces photos',
+  iaForgetConfirm: "Confirmer l'oubli",
+  iaWebOnly:
+    "La reconnaissance par photo fonctionne dans l'application web, sur un PC ou dans le navigateur de ce téléphone. Ici, scannez le code de l'instrument.",
+  iaOpenWeb: "Ouvrir l'application web",
+
   sterilVerify: 'Vérifier la boîte',
   sterilVerifyIntro: 'Confirmez chaque instrument avant de valider la stérilisation.',
   // Shown while the matrix is incomplete. Phrased as what remains, not as a
@@ -601,6 +635,36 @@ export const ar: Record<TranslationKey, string> = {
   sterilScanCamera: 'وجّه الكاميرا نحو رمز الأداة',
   sterilScanAdded: '{{instrument}}: {{n}} في الصندوق',
   sterilScanUnknown: 'رمز غير معروف: {{code}}. لا توجد أداة في الفهرس بهذا الرمز.',
+
+  iaRecognise: 'التعرّف بالصورة (ذكاء اصطناعي)',
+  iaRecogniseStop: 'إغلاق التعرّف',
+  iaTitle: 'اقتراح الذكاء الاصطناعي، في انتظار التأكيد',
+  iaScope:
+    'صورة واحدة، أداة واحدة. الذكاء الاصطناعي يقترح وأنت تؤكّد: لا شيء يدخل الصندوق دون موافقتك. يعمل على هذا الجهاز، دون إنترنت.',
+  iaTakePhoto: 'تصوير الأداة',
+  iaPhotoAlt: 'الصورة التي تم تحليلها',
+  iaPhotoError: 'تعذّر تحليل الصورة. أعد المحاولة أو امسح رمز الأداة.',
+  iaProbable: 'تشابه واضح مع الاقتراح الأول',
+  iaUncertain: 'تشابه غير مؤكد: تحقّق قبل التأكيد',
+  iaUnknown: 'لم يتعرّف الذكاء الاصطناعي على هذه الأداة. امسح رمزها أو علّمه إياها.',
+  iaScore: 'التشابه',
+  iaConfirm: 'تأكيد',
+  iaNone: 'ولا واحد من هذه الاقتراحات',
+  iaPrecision: 'الدقة المقاسة على صوركم',
+  iaPrecisionHow: 'تُسحب كل صورة متعلَّمة بدورها ثم يُتعرَّف عليها بالاعتماد على بقية الصور.',
+  iaPrecisionNone: 'لا يمكن قياس الدقة بعد: يلزم تعليم أداتين على الأقل، بصورتين لكل واحدة.',
+  iaNothingLearned: 'لا يعرف الذكاء الاصطناعي أي أداة بعد. علّمه أدواتكم: بضع صور تكفي.',
+  iaLearn: 'تعليم أداة (ذكاء اصطناعي)',
+  iaLearnTitle: 'تعليم الأدوات للذكاء الاصطناعي',
+  iaLearnIntro:
+    'من ثلاث إلى خمس صور لكل أداة، وحدها على القماش، من زوايا مختلفة. تُحفظ البصمة التي يحسبها النموذج فقط، ولا تُحفظ الصورة أبداً.',
+  iaPhotosLearned: 'الصور المتعلَّمة',
+  iaAddPhotos: 'إضافة صور',
+  iaForget: 'نسيان هذه الصور',
+  iaForgetConfirm: 'تأكيد النسيان',
+  iaWebOnly:
+    'التعرّف بالصورة يعمل في تطبيق الويب، على حاسوب أو في متصفّح هذا الهاتف. هنا، امسح رمز الأداة.',
+  iaOpenWeb: 'فتح تطبيق الويب',
 
   sterilVerify: 'التحقق من الصندوق',
   sterilVerifyIntro: 'أكّد كل أداة قبل المصادقة على التعقيم.',

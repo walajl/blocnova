@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useAuth } from '@/features/auth/AuthProvider';
 
+import type { Empreinte } from '../services/reconnaissance';
 import * as api from '../services/sterilisation';
 import type { VerificationLine } from '../types';
 
@@ -20,6 +21,7 @@ export const sterilisationKeys = {
   instruments: () => [...sterilisationKeys.all, 'instruments'] as const,
   autoclaves: () => [...sterilisationKeys.all, 'autoclaves'] as const,
   cycles: () => [...sterilisationKeys.all, 'cycles'] as const,
+  empreintes: () => [...sterilisationKeys.all, 'empreintes'] as const,
 };
 
 export function useBoites() {
@@ -77,6 +79,57 @@ export function useCycles() {
     queryKey: sterilisationKeys.cycles(),
     queryFn: () => api.listCycles(client!),
     enabled: !!client,
+  });
+}
+
+/** Les empreintes apprises : ce contre quoi une photo est comparée. */
+export function useEmpreintes() {
+  const { client } = useAuth();
+  return useQuery({
+    queryKey: sterilisationKeys.empreintes(),
+    queryFn: () => api.listEmpreintes(client!),
+    enabled: !!client,
+    // Plusieurs centaines de Ko : pas à chaque retour d'écran. Une minute, pas
+    // davantage, pour qu'un instrument appris sur un poste soit vite reconnu
+    // sur les autres.
+    staleTime: 60 * 1000,
+  });
+}
+
+export function useEnregistrerEmpreinte() {
+  const { client } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: Empreinte) => api.enregistrerEmpreinte(client!, input),
+    // L'empreinte vient d'être calculée sur ce poste : on l'ajoute à la liste
+    // en mémoire plutôt que de tout retélécharger après chaque photo. Si la
+    // liste n'est pas encore arrivée, elle est redemandée : elle pourrait avoir
+    // été lue juste avant l'enregistrement.
+    onSuccess: (_data, input) => {
+      const key = sterilisationKeys.empreintes();
+      if (qc.getQueryData(key)) {
+        qc.setQueryData<Empreinte[]>(key, (old) => (old ? [...old, input] : old));
+      } else {
+        void qc.invalidateQueries({ queryKey: key });
+      }
+    },
+  });
+}
+
+export function useOublierEmpreintes() {
+  const { client } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (instrumentId: string) => api.oublierEmpreintes(client!, instrumentId),
+    onSuccess: () => qc.invalidateQueries({ queryKey: sterilisationKeys.empreintes() }),
+  });
+}
+
+export function useJournaliserReconnaissance() {
+  const { client } = useAuth();
+  return useMutation({
+    mutationFn: (input: Parameters<typeof api.journaliserReconnaissance>[1]) =>
+      api.journaliserReconnaissance(client!, input),
   });
 }
 

@@ -1,7 +1,7 @@
 import { MaterialIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button, Card, Grid, Row, SkeletonList, Text } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
@@ -66,6 +66,15 @@ export default function SterilisationListScreen() {
             <Button
               label={t('sterilNewTray')}
               onPress={() => router.push('/sterilisation/nouveau' as never)}
+            />
+          ) : null}
+          {/* La reconnaissance par photo tourne dans le navigateur : c'est là
+              qu'on lui apprend les instruments. */}
+          {Platform.OS === 'web' && peut(role, 'empreinte') ? (
+            <Button
+              label={t('iaLearn')}
+              variant="secondary"
+              onPress={() => router.push('/sterilisation/apprendre' as never)}
             />
           ) : null}
         </Row>

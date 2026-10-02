@@ -12,7 +12,8 @@
       },
       "env": {
         "EXPO_PUBLIC_SUPABASE_URL": "https://vxfygqwgmisboybkugrh.supabase.co",
-        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_mIm4qhOoViVNS-QPwWS0Aw_ahBHYQPc"
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_mIm4qhOoViVNS-QPwWS0Aw_ahBHYQPc",
+        "EXPO_PUBLIC_WEB_URL": "https://blocnova.vercel.app"
       }
     },
     "production": {
@@ -22,7 +23,8 @@
       },
       "env": {
         "EXPO_PUBLIC_SUPABASE_URL": "https://vxfygqwgmisboybkugrh.supabase.co",
-        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_mIm4qhOoViVNS-QPwWS0Aw_ahBHYQPc"
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_mIm4qhOoViVNS-QPwWS0Aw_ahBHYQPc",
+        "EXPO_PUBLIC_WEB_URL": "https://blocnova.vercel.app"
       }
     }
   },

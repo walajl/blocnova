@@ -41,7 +41,10 @@ declare
     'declarer_salle_propre',       'instrumentiste,panseur,surveillant',
     'enregistrer_temps_operatoire', 'chirurgien,instrumentiste',
     'declarer_anomalie',           'instrumentiste,panseur',
-    'resoudre_anomalie',           'instrumentiste,panseur,surveillant'
+    'resoudre_anomalie',           'instrumentiste,panseur,surveillant',
+    'enregistrer_empreinte',       'agent_sterilisation,surveillant',
+    'oublier_empreintes',          'agent_sterilisation,surveillant',
+    'journaliser_reconnaissance',  'agent_sterilisation,surveillant'
   );
   v_nom     text;
   v_def     text;

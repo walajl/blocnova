@@ -9,6 +9,7 @@ import type {
   Instrument,
   VerificationLine,
 } from '../types';
+import { MODELE, type Empreinte, type Proposition } from './reconnaissance';
 
 /**
  * Data access for the sterilisation module.
@@ -74,6 +75,49 @@ export async function listInstruments(client: BlocNovaClient): Promise<Instrumen
   return unwrap(
     await client.from('instruments').select('id, code, libelle, categorie').order('libelle'),
   );
+}
+
+/**
+ * Les empreintes apprises, pour la reconnaissance par photo.
+ *
+ * Elles ne passent pas par le service Spring : la comparaison se fait sur le
+ * poste, et la base ne sert ici que de mémoire commune aux postes.
+ */
+export async function listEmpreintes(client: BlocNovaClient): Promise<Empreinte[]> {
+  return unwrap(
+    await client.from('instrument_empreintes').select('instrument_id, vecteur').eq('modele', MODELE),
+  );
+}
+
+export async function enregistrerEmpreinte(
+  client: BlocNovaClient,
+  input: Empreinte,
+): Promise<void> {
+  const { error } = await client.rpc('enregistrer_empreinte', {
+    p_instrument_id: input.instrument_id,
+    p_vecteur: input.vecteur,
+    p_modele: MODELE,
+  });
+  if (error) throw new Error(error.message);
+}
+
+export async function oublierEmpreintes(client: BlocNovaClient, instrumentId: string): Promise<void> {
+  const { error } = await client.rpc('oublier_empreintes', { p_instrument_id: instrumentId });
+  if (error) throw new Error(error.message);
+}
+
+/** Ce que l'IA a proposé et ce que l'agent a retenu (`null` : rien). */
+export async function journaliserReconnaissance(
+  client: BlocNovaClient,
+  input: { propositions: Proposition[]; instrumentId: string | null; ms: number },
+): Promise<void> {
+  const { error } = await client.rpc('journaliser_reconnaissance', {
+    p_modele: MODELE,
+    p_propositions: input.propositions.map((p) => ({ ...p, score: Number(p.score.toFixed(3)) })),
+    p_instrument_id: input.instrumentId,
+    p_latency_ms: input.ms,
+  });
+  if (error) throw new Error(error.message);
 }
 
 export async function listAutoclaves(client: BlocNovaClient): Promise<Autoclave[]> {

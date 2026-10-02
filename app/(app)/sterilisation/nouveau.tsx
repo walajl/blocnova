@@ -15,6 +15,7 @@ import {
   useRowDirection,
 } from '@/components/ui';
 import { QrScanner } from '@/features/interventions/components/QrScanner';
+import { ReconnaissanceCard } from '@/features/sterilisation/components/ReconnaissanceCard';
 import { useCreerBoite, useInstruments } from '@/features/sterilisation/hooks/useSterilisation';
 import { useTranslation } from '@/i18n';
 import { color, radius, space, touchTarget } from '@/theme/tokens';
@@ -33,6 +34,7 @@ export default function NouvelleBoiteScreen() {
   const [error, setError] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
   const [scanned, setScanned] = useState<{ ok: boolean; texte: string } | null>(null);
+  const [recognising, setRecognising] = useState(false);
 
   const chosen = Object.entries(quantities).filter(([, q]) => q > 0);
 
@@ -42,9 +44,13 @@ export default function NouvelleBoiteScreen() {
    * Each instrument carries its code (laser-etched DataMatrix or a label), so a
    * scan identifies it with certainty. A camera "AI" that guessed instruments
    * from a photo was tried and withdrawn: it never looked at the image, and it
-   * wrote invented instruments into the composition of a sterile tray. Visual
-   * recognition belongs here only once a trained model has been measured on
-   * real trays.
+   * wrote invented instruments into the composition of a sterile tray.
+   *
+   * Visual recognition came back in 1.2.0 on different terms (see
+   * `ReconnaissanceCard`): a real model that does look at the photo, an
+   * accuracy measured on the hospital's own photos and shown on screen, and
+   * nothing added to the tray until the agent confirms. The scan stays the
+   * certain path; the photo is the convenient one.
    */
   function onScan(payload: string) {
     const lu = payload.trim().toUpperCase();
@@ -124,15 +130,34 @@ export default function NouvelleBoiteScreen() {
         <Text variant="titleMd" tone="onSurface">
           {t('sterilInstruments')}
         </Text>
-        <Button
-          label={t(scanning ? 'sterilScanStop' : 'sterilScanInstruments')}
-          variant="secondary"
-          onPress={() => {
-            setScanned(null);
-            setScanning((s) => !s);
-          }}
-        />
+        <Row style={styles.instrumentsActions}>
+          <Button
+            label={t(scanning ? 'sterilScanStop' : 'sterilScanInstruments')}
+            variant="secondary"
+            onPress={() => {
+              setScanned(null);
+              setRecognising(false);
+              setScanning((s) => !s);
+            }}
+          />
+          <Button
+            label={t(recognising ? 'iaRecogniseStop' : 'iaRecognise')}
+            variant="secondary"
+            onPress={() => {
+              setScanning(false);
+              setRecognising((r) => !r);
+            }}
+          />
+        </Row>
       </Row>
+
+      {recognising ? (
+        <ReconnaissanceCard
+          instruments={instruments ?? []}
+          quantites={quantities}
+          onConfirmer={(ins) => setQuantities((p) => ({ ...p, [ins.id]: (p[ins.id] ?? 0) + 1 }))}
+        />
+      ) : null}
 
       {/* The scanner sits above the list rather than replacing the form: the
           counts it changes stay in view while scanning. */}
@@ -226,6 +251,7 @@ const styles = StyleSheet.create({
     gap: space.sm,
     justifyContent: 'space-between',
   },
+  instrumentsActions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   back: { alignItems: 'center', flexDirection: 'row', gap: space.xs, paddingVertical: space.xs },
   section: { gap: space.md },
   row: { alignItems: 'center', flexDirection: 'row', gap: space.sm, height: '100%' },
