@@ -18,6 +18,44 @@ rooms: `salles.bloc_id`), operation times through `enregistrer_temps_operatoire(
 applies) and `recommandations_intervention()`. Suites: `resident`, `temps_anomalies`,
 `recherche`.
 
+## Instrument recognition by photo (1.2.0)
+
+"Scanner la boîte, l'IA détecte les instruments", free and offline. One photo, one
+instrument; the model proposes the three closest, the agent confirms, and nothing
+enters a tray before that. Web only: the installed application says so and keeps the
+code scan (TensorFlow.js is unproven under Hermes, and Android sign-in cannot be tested
+on this PC).
+
+- **Model**: MobileNetV3-Small feature vector (Apache-2.0), in `public/models/`, served
+  by the application's own server. A photo becomes 1 024 numbers, its *empreinte*;
+  recognising is finding the nearest learned empreinte (cosine, best photo per
+  instrument). No training, no key, no network beyond the application's own server.
+- **The hospital teaches its own instruments** (`/sterilisation/apprendre`, 3 to 5
+  photos each). `instrument_empreintes` holds the vectors, never the photos; writes go
+  through `enregistrer_empreinte()` / `oublier_empreintes()`, and every proposal, kept
+  or rejected, is logged by `journaliser_reconnaissance()` into `ai_suggestions`
+  (`agent_sterilisation`, `surveillant`: capability `empreinte`, suite `empreintes`).
+- **The accuracy on screen is measured**, leave-one-out on the learned photos
+  (`precisionMesuree()` in `services/reconnaissance.ts`). Never replace it with a
+  quoted figure.
+- **WebAssembly, not WebGL.** `services/encodeur.web.ts` runs the model with
+  `@tensorflow/tfjs-backend-wasm` (pure-JS CPU as fallback). WebGL was tried first and
+  dropped on measurement: its first inference after loading was wrong (cosine 0.23
+  against the reference), sometimes for the whole session, so the "measured accuracy"
+  changed between two runs on the same photos; it froze the page 52 s compiling
+  shaders on an Intel UHD; and its numbers depend on the GPU. An empreinte learned on
+  one device must hold on another.
+- The three `.wasm` files in `public/tfjs-wasm/` are copies from
+  `node_modules/@tensorflow/tfjs-backend-wasm/dist/`. The four `@tensorflow/*` packages
+  are pinned to one exact version; after changing it, copy the files again —
+  `modele.test.ts` fails until they match, and pins the model files too.
+- `scripts/demo/recognition-check.mjs` walks it in a real browser with drawn pictures.
+  It refuses to run once instruments have really been learned (it would forget them).
+- First trial, 36 public Wikimedia Commons photos of 7 instruments: 53 % top-1, 78 %
+  top-3, chance 14 %. Look-alikes (Mayo/Metzenbaum, Kocher/Halsted) are what it
+  confuses. Commons has no usable photos for about half the catalogue, so there is no
+  seeded demo enrolment: teach the instruments on site.
+
 ## Non-negotiable rules
 
 **Zero-Static.** No catalogue ever lives in a TypeScript array — roles, actes,
@@ -84,10 +122,22 @@ bash scripts/verify/run.sh     # same checks against stock PostgreSQL, no Docker
 `scripts/verify/run.sh` builds a throwaway `blocnova_verify` database, applies a
 Supabase compatibility shim, then every migration, the seed, the schema
 assertions and every domain suite — `sterilisation`, `preop`, `intraop`,
-`recall`, `alertes`, `programme`, `carnet`, `vigilances`, `capacites` and
-`bypass`. It requires a Postgres reachable as `postgres@127.0.0.1` without a
-password prompt (or `BLOCNOVA_VERIFY_URL`). Each suite also runs directly
-against the hosted project, since every one rolls back.
+`recall`, `alertes`, `programme`, `carnet`, `vigilances`, `resident`,
+`temps_anomalies`, `recherche`, `empreintes`, `capacites` and `bypass`. It
+requires a Postgres reachable as `postgres@127.0.0.1` without a password prompt
+(or `BLOCNOVA_VERIFY_URL`). Each suite also runs directly against the hosted
+project, since every one rolls back.
+
+The local PostgreSQL on this PC asks for a password, so the script hangs there.
+Point it at the hosted project instead: it builds its throwaway
+`blocnova_verify` database beside the live one (ten to fifteen minutes), and
+`drop database blocnova_verify with (force)` removes it afterwards.
+
+```bash
+set -a; . ./.env; set +a
+BLOCNOVA_VERIFY_URL="postgresql://postgres.${SUPABASE_PROJECT_REF}:${SUPABASE_DB_PASSWORD}@aws-1-eu-west-1.pooler.supabase.com:5432/postgres" \
+  bash scripts/verify/run.sh < /dev/null
+```
 
 `capacites.sql` pins which roles each gated function admits, and
 `src/features/navigation/__tests__/capabilities.test.ts` checks
@@ -184,7 +234,8 @@ next query rather than at the next token refresh.
 `src/types/database.ts` is not generated yet and the client stays untyped. The
 alternative is `--project-id`, which needs a Supabase personal access token.
 
-Seeded staff are `BN-10001`…`BN-10012`, password `BlocNova2026!`, one per role.
+Seeded staff are `BN-10001`…`BN-10013`, password `BlocNova2026!`; `BN-10001` to
+`BN-10006` are one per role, `BN-10013` is the résident.
 
 ## Environment note: Avast intercepts TLS
 

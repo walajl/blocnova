@@ -203,7 +203,11 @@ await chir.waitForTimeout(6000);
 const ack = chir.getByRole('button').filter({ hasText: 'Acquitter' });
 if (await ack.count()) {
   await ack.first().click();
-  await chir.waitForTimeout(3500);
+  // Wait for the screen itself, not for a fixed delay: the acknowledgement is a
+  // round trip to the database, and on a slow link 3.5 s was not always enough.
+  await chir
+    .waitForFunction(() => !document.body.innerText.includes('ALERTE BLOC'), null, { timeout: 20000 })
+    .catch(() => {});
 }
 check('step 5 · acknowledging the alert releases the screen',
   !(await chir.locator('body').innerText()).includes('ALERTE BLOC'));

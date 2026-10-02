@@ -27,8 +27,12 @@ const ROLES = [
   { m: 'BN-10003', role: 'chirurgien', landing: '/agenda', extra: [`/interventions/${CASE4}`, `/interventions/${CASE4}/compte-rendu`] },
   { m: 'BN-10004', role: 'instrumentiste', landing: '/interventions', extra: [`/interventions/${CASE1}`, `/interventions/${CASE4}/per-op`] },
   { m: 'BN-10005', role: 'panseur', landing: '/interventions', extra: [`/interventions/${CASE4}/cloture`, `/interventions/${CASE1}`] },
-  { m: 'BN-10006', role: 'agent_sterilisation', landing: '/sterilisation', extra: ['/sterilisation/nouveau', '/sterilisation/cycles'] },
+  { m: 'BN-10006', role: 'agent_sterilisation', landing: '/sterilisation', extra: ['/sterilisation/nouveau', '/sterilisation/cycles', '/sterilisation/apprendre'] },
+  { m: 'BN-10013', role: 'resident', landing: '/', extra: [`/interventions/${CASE1}`] },
 ];
+// Search is in every role's navigation, but under "Plus" on phones: open it
+// directly as well, so no role can lose it without this noticing.
+for (const r of ROLES) r.extra.push('/recherche');
 
 const results = [];
 const check = (name, ok, detail = '') => {

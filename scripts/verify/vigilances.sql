@@ -104,6 +104,13 @@ begin
     'CONTRÔLE POSITIF : un plateau stérile disponible éteint l''alerte');
 
   -- ===== 3. La salle suit l'acte ===========================================
+  -- Sur une base fraîchement semée, l'historique synthétique du jour se termine
+  -- « plus tard aujourd'hui » tant qu'il n'est pas midi : la salle aurait alors
+  -- un acte clos dans le futur, et la relance ne partirait pas. La suite ne doit
+  -- pas dépendre de l'heure à laquelle on la lance : ces actes reculent d'un jour.
+  update public.interventions
+     set heure_debut = heure_debut - interval '1 day', heure_fin = heure_fin - interval '1 day'
+   where salle_id = v_salle and id <> v_case and heure_fin > now() - interval '1 hour';
   update public.salles set statut = 'libre' where id = v_salle;
   update public.interventions set statut = 'en_cours', heure_debut = now() - interval '2 hours' where id = v_case;
   -- La clôture garde ses propres règles, même ici : un Sign Out complet.
