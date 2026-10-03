@@ -259,6 +259,7 @@ function Choix({
         <Button
           key={o.id}
           label={o.detail ? `${o.libelle} · ${o.detail}` : o.libelle}
+          wrap
           variant={selection === o.id ? 'primary' : 'secondary'}
           onPress={() => onChoisir(o.id)}
         />

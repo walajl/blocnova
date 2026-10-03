@@ -13,7 +13,8 @@ the hysterectomy and signs its report, exactly as the demonstration does.
 
 `scripts/demo/final-check.mjs` is the wider net: it signs in as each of the
 seven roles, on a PC and on a phone, and opens every screen the role can reach,
-search included, plus Arabic. It changes no data, so it can run any time.
+search included, plus Arabic. On the phone it also fails on anything drawn past
+the edge of the screen. It changes no data, so it can run any time.
 
 `scripts/demo/recognition-check.mjs` covers the photo recognition of step 1 in a
 real browser: it teaches three instruments from drawn pictures, has a fourth
@@ -63,11 +64,14 @@ type it, for example `INS-PIN-KOC`. Each read adds one. An unknown code is
 refused by name.
 
 **Reconnaître par photo (IA)** is the other way in, in the web application (a
-PC, or the browser of a phone). First teach it: **Apprendre un instrument (IA)**,
-three to five photos of each instrument, alone on the drape, from different
-angles. Then, in Nouvelle boîte, photograph one instrument: the three closest
-are proposed, each with its resemblance, and nothing enters the tray until the
-agent presses **Confirmer**. *Aucune de ces propositions* is always there.
+PC, or the browser of a phone). First teach it: the card's **Apprendre un
+instrument (IA)** opens the list of instruments, each with its state (*à
+apprendre*, *1 / 3 photos*, *5 photos*); add three to five photos of each,
+alone on the drape, from different angles. Then, in Nouvelle boîte, photograph
+one instrument: the photo and the three closest instruments sit side by side,
+each with its resemblance as a bar and a number, and nothing enters the tray
+until the agent presses **Confirmer**. *Aucune de ces propositions* is always
+there.
 
 **Teach the instruments before the jury arrives**, or teach two in front of
 them: with nothing learned the card says so and proposes nothing.

@@ -3,13 +3,14 @@ import { useRouter } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
-import { Button, Card, Row, SkeletonList, Text, useRowDirection } from '@/components/ui';
+import { Button, Card, Row, SkeletonList, StatusChip, Text, useRowDirection } from '@/components/ui';
 import { useTranslation } from '@/i18n';
-import { color, space } from '@/theme/tokens';
+import { color, radius, space } from '@/theme/tokens';
 
 import { useEmpreintes, useJournaliserReconnaissance } from '../hooks/useSterilisation';
 import { confiance, precisionMesuree, proposer, type Proposition } from '../services/reconnaissance';
 import type { Instrument } from '../types';
+import { Lien } from './Lien';
 import { PhotoIA } from './PhotoIA';
 
 /**
@@ -22,6 +23,10 @@ import { PhotoIA } from './PhotoIA';
  * demande des photos annotées de vraies boîtes, qui n'existent pas encore.
  *
  * La précision affichée est mesurée sur les photos de l'hôpital, pas annoncée.
+ *
+ * La photo et les propositions se lisent côte à côte : l'agent compare ce
+ * qu'il tient à ce qu'on lui propose, et le bouton qui confirme reste à côté
+ * du nom qu'il confirme. Sur un téléphone, l'une passe sous l'autre.
  */
 export function ReconnaissanceCard({
   instruments,
@@ -90,98 +95,125 @@ export function ReconnaissanceCard({
     poser(null);
   }
 
-  const niveau = resultat ? confiance(resultat.propositions) : null;
+  const versApprentissage = () => router.push('/sterilisation/apprendre' as never);
+  const probable = resultat ? confiance(resultat.propositions) === 'probable' : false;
 
   return (
     <Card style={styles.section}>
-      <Text variant="titleMd" tone="onSurface">
-        {t('iaTitle')}
-      </Text>
-      <Text variant="bodyMd" tone="onSurfaceVariant">
-        {t('iaScope')}
-      </Text>
+      <View style={styles.entete}>
+        <Text variant="titleMd" tone="onSurface">
+          {t('iaTitle')}
+        </Text>
+        <Text variant="bodyMd" tone="onSurfaceVariant" style={styles.paragraphe}>
+          {t('iaScope')}
+        </Text>
+      </View>
 
       {Platform.OS !== 'web' ? (
         <PhotoIA label={t('iaTakePhoto')} onEmpreinte={onEmpreinte} />
       ) : isPending ? (
         <SkeletonList rows={1} />
       ) : (empreintes ?? []).length === 0 ? (
-        <Text variant="bodyMd" tone="onSurface">
-          {t('iaNothingLearned')}
-        </Text>
+        // Rien d'appris : la seule chose utile à faire ici est d'aller apprendre.
+        <View style={styles.section}>
+          <Text variant="bodyMd" tone="onSurface">
+            {t('iaNothingLearned')}
+          </Text>
+          <Button label={t('iaLearn')} style={styles.debut} onPress={versApprentissage} />
+        </View>
       ) : (
         <>
           <Precision mesure={mesure} />
-          <PhotoIA label={t('iaTakePhoto')} apercu onEmpreinte={onEmpreinte} />
 
-          {inconnu ? (
-            <Text variant="bodyMd" tone="error">
-              {t('iaUnknown')}
-            </Text>
-          ) : null}
+          <View style={[styles.plan, rowDirection]}>
+            {/* Photographier est le geste de la carte, jusqu'à ce qu'une
+                proposition attende : confirmer prend alors le devant. */}
+            <PhotoIA
+              label={t('iaTakePhoto')}
+              apercu
+              variante={resultat ? 'secondary' : 'primary'}
+              onEmpreinte={onEmpreinte}
+            />
 
-          {resultat ? (
-            <View style={styles.section}>
-              {/* Le niveau de confiance se lit, il ne se devine pas à la couleur. */}
-              <Row style={styles.niveau}>
-                <MaterialIcons
-                  name={niveau === 'probable' ? 'check-circle' : 'help'}
-                  size={20}
-                  color={niveau === 'probable' ? color.primary : color.onSurfaceVariant}
-                />
-                <Text variant="bodyMd" tone={niveau === 'probable' ? 'primary' : 'onSurface'} style={styles.fill}>
-                  {t(niveau === 'probable' ? 'iaProbable' : 'iaUncertain')}
-                </Text>
-              </Row>
+            {inconnu || resultat || ajoute ? (
+              <View style={styles.resultat}>
+                {inconnu ? (
+                  <Row style={styles.niveau}>
+                    <StatusChip tone="danger" glyph="✕" label={t('iaChipUnknown')} />
+                    <Text variant="bodyMd" tone="onSurface" style={styles.fill}>
+                      {t('iaUnknown')}
+                    </Text>
+                  </Row>
+                ) : null}
 
-              {resultat.propositions.map((p, rang) => {
-                const instrument = parId.get(p.instrument_id);
-                if (!instrument) return null;
-                return (
-                  <View key={p.instrument_id} style={[styles.proposition, rowDirection]}>
-                    <View style={styles.fill}>
-                      <Text variant="bodyLg" tone="onSurface" numberOfLines={2}>
-                        {instrument.libelle}
+                {resultat ? (
+                  <>
+                    {/* Le niveau de confiance se lit, il ne se devine pas à la couleur. */}
+                    <Row style={styles.niveau}>
+                      <StatusChip
+                        tone={probable ? 'success' : 'warning'}
+                        glyph={probable ? '✓' : '?'}
+                        label={t(probable ? 'iaChipProbable' : 'iaChipUncertain')}
+                      />
+                      <Text variant="bodyMd" tone="onSurface" style={styles.fill}>
+                        {t(probable ? 'iaProbable' : 'iaUncertain')}
                       </Text>
-                      <Text variant="monoData" tone="onSurfaceVariant">
-                        {instrument.code} · {t('iaScore')} {p.score.toFixed(2)}
-                      </Text>
-                    </View>
+                    </Row>
+
+                    {resultat.propositions.map((p, rang) => {
+                      const instrument = parId.get(p.instrument_id);
+                      if (!instrument) return null;
+                      return (
+                        <View key={p.instrument_id} style={[styles.proposition, rowDirection]}>
+                          <View style={styles.fill}>
+                            <Text variant="bodyLg" tone="onSurface" numberOfLines={2}>
+                              {instrument.libelle}
+                            </Text>
+                            <Text variant="monoData" tone="onSurfaceVariant">
+                              {instrument.code}
+                            </Text>
+                            <Jauge score={p.score} libelle={t('iaScore')} />
+                          </View>
+                          <Button
+                            label={t('iaConfirm')}
+                            variant={rang === 0 ? 'primary' : 'secondary'}
+                            accessibilityLabel={`${t('iaConfirm')} : ${instrument.libelle}`}
+                            onPress={() => trancher(instrument)}
+                          />
+                        </View>
+                      );
+                    })}
+
                     <Button
-                      label={t('iaConfirm')}
-                      variant={rang === 0 ? 'primary' : 'secondary'}
-                      accessibilityLabel={`${t('iaConfirm')} : ${instrument.libelle}`}
-                      onPress={() => trancher(instrument)}
+                      label={t('iaNone')}
+                      variant="secondary"
+                      style={styles.debut}
+                      onPress={() => trancher(null)}
                     />
-                  </View>
-                );
-              })}
+                  </>
+                ) : null}
 
-              <Button label={t('iaNone')} variant="secondary" onPress={() => trancher(null)} />
-            </View>
-          ) : null}
+                {ajoute ? (
+                  <Row style={styles.niveau}>
+                    <MaterialIcons name="check-circle" size={20} color={color.primary} />
+                    <Text variant="bodyMd" tone="primary" style={styles.fill}>
+                      {t('sterilScanAdded', { instrument: ajoute.libelle, n: quantites[ajoute.id] ?? 0 })}
+                    </Text>
+                  </Row>
+                ) : null}
+              </View>
+            ) : null}
+          </View>
 
-          {ajoute ? (
-            <Text variant="bodyMd" tone="primary">
-              {t('sterilScanAdded', { instrument: ajoute.libelle, n: quantites[ajoute.id] ?? 0 })}
-            </Text>
-          ) : null}
+          <Lien label={t('iaLearn')} icon="school" onPress={versApprentissage} />
         </>
       )}
-
-      {Platform.OS === 'web' ? (
-        <Button
-          label={t('iaLearn')}
-          variant="secondary"
-          onPress={() => router.push('/sterilisation/apprendre' as never)}
-        />
-      ) : null}
     </Card>
   );
 }
 
-/** La précision mesurée, ou pourquoi elle ne l'est pas encore. Les chiffres en mono. */
-export function Precision({ mesure }: { mesure: { justes: number; total: number } | null }) {
+/** La précision mesurée, sur une ligne ; le détail vit sur l'écran d'apprentissage. */
+function Precision({ mesure }: { mesure: { justes: number; total: number } | null }) {
   const { t } = useTranslation();
 
   if (!mesure) {
@@ -192,17 +224,40 @@ export function Precision({ mesure }: { mesure: { justes: number; total: number 
     );
   }
   return (
-    <View style={styles.precision}>
-      <Row style={styles.niveau}>
-        <Text variant="bodyMd" tone="onSurface">
-          {t('iaPrecision')}
-        </Text>
-        <Text variant="monoData" tone="onSurface">
-          {mesure.justes}/{mesure.total} · {Math.round((100 * mesure.justes) / mesure.total)} %
-        </Text>
-      </Row>
+    <Row style={styles.niveau}>
       <Text variant="bodyMd" tone="onSurfaceVariant">
-        {t('iaPrecisionHow')}
+        {t('iaPrecision')}
+      </Text>
+      <Text variant="monoData" tone="onSurface">
+        {mesure.justes}/{mesure.total} · {Math.round((100 * mesure.justes) / mesure.total)} %
+      </Text>
+    </Row>
+  );
+}
+
+/** La longueur d'une ressemblance parfaite ; les autres s'y mesurent. */
+const JAUGE_PLEINE = 160;
+
+/**
+ * La ressemblance, en longueur et en chiffre.
+ *
+ * Trois nombres à deux décimales se comparent mal d'un coup d'œil ; trois
+ * traits, si. Un trait nu, sans piste derrière lui : la longueur porte la
+ * valeur, le chiffre la précise, et rien d'autre n'encombre la ligne.
+ */
+function Jauge({ score, libelle }: { score: number; libelle: string }) {
+  const rowDirection = useRowDirection();
+  const longueur = Math.round(Math.max(0, Math.min(1, score)) * JAUGE_PLEINE);
+
+  return (
+    <View
+      accessible
+      accessibilityLabel={`${libelle} ${score.toFixed(2)}`}
+      style={[styles.jauge, rowDirection]}
+    >
+      <View style={[styles.trait, { width: Math.max(longueur, 2) }]} />
+      <Text variant="monoData" tone="onSurfaceVariant">
+        {score.toFixed(2)}
       </Text>
     </View>
   );
@@ -210,8 +265,17 @@ export function Precision({ mesure }: { mesure: { justes: number; total: number 
 
 const styles = StyleSheet.create({
   section: { gap: space.md },
+  entete: { gap: space.xs },
   fill: { flex: 1 },
+  debut: { alignSelf: 'flex-start' },
   niveau: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  // La photo, puis ce que l'IA en dit. La colonne de droite a une largeur
+  // minimale : en dessous, elle passe à la ligne et prend toute la largeur.
+  plan: { alignItems: 'flex-start', flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
+  resultat: { flexBasis: 280, flexGrow: 1, flexShrink: 1, gap: space.md, maxWidth: 640 },
   proposition: { alignItems: 'center', flexDirection: 'row', gap: space.sm },
-  precision: { gap: space.xs },
+  jauge: { alignItems: 'center', flexDirection: 'row', gap: space.sm, marginTop: space.xs },
+  trait: { backgroundColor: color.dataMark, borderRadius: radius.full, height: 6 },
+  // Une ligne de texte se lit mal au-delà de 65 caractères environ.
+  paragraphe: { maxWidth: 640 },
 });

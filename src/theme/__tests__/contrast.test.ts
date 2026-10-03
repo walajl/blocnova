@@ -47,7 +47,7 @@ const pairs: [string, keyof typeof color, keyof typeof color, number][] = [
   ['navigation rail: secondary text', 'onSidebarMuted', 'sidebar', AAA_TEXT],
   ['navigation rail: active marker', 'sidebarAccent', 'sidebarActive', NON_TEXT],
   ['unchecked boxes and outlines', 'outline', 'surfaceContainerLowest', NON_TEXT],
-  ['chart bars', 'dataMark', 'surfaceContainerLowest', NON_TEXT],
+  ['chart bars, similarity bars', 'dataMark', 'surfaceContainerLowest', NON_TEXT],
 ];
 
 describe('contraste des couleurs (WCAG)', () => {

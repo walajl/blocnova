@@ -251,7 +251,10 @@ const styles = StyleSheet.create({
     gap: space.sm,
     justifyContent: 'space-between',
   },
-  instrumentsActions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  // `flexShrink` et `maxWidth` : sans eux cette rangée garde la largeur de ses
+  // deux boutons côte à côte (592 px), ne passe jamais à la ligne, et le second
+  // bouton sort de l'écran d'un téléphone.
+  instrumentsActions: { flexDirection: 'row', flexShrink: 1, flexWrap: 'wrap', gap: space.sm, maxWidth: '100%' },
   back: { alignItems: 'center', flexDirection: 'row', gap: space.xs, paddingVertical: space.xs },
   section: { gap: space.md },
   row: { alignItems: 'center', flexDirection: 'row', gap: space.sm, height: '100%' },

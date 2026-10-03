@@ -23,6 +23,13 @@ export interface ButtonProps extends Omit<PressableProps, 'style' | 'children'> 
   loading?: boolean;
   /** Stretches to the container width. Default for primary actions on phones. */
   block?: boolean;
+  /**
+   * Lets a long label run onto a second line instead of being cut.
+   *
+   * For choices whose whole name must stay readable — an acte, with its
+   * duration — on a phone too narrow to hold it on one line.
+   */
+  wrap?: boolean;
   style?: ViewStyle;
 }
 
@@ -48,6 +55,7 @@ export function Button({
   variant = 'primary',
   loading = false,
   block = false,
+  wrap = false,
   disabled,
   style,
   ...rest
@@ -72,7 +80,7 @@ export function Button({
   return (
     // The wrapper is what the parent lays out, so the caller's `style` (flex,
     // margins) belongs here; on the inner Pressable a `flex: 1` did nothing.
-    <Animated.View style={[block && styles.block, style, { transform: [{ scale }] }]}>
+    <Animated.View style={[styles.wrapper, block && styles.block, style, { transform: [{ scale }] }]}>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ disabled: !!inactive, busy: loading }}
@@ -91,7 +99,11 @@ export function Button({
       >
         <Row style={styles.content}>
           {loading ? <ActivityIndicator color={foreground} size="small" /> : null}
-          <Text variant="titleMd" numberOfLines={1} style={{ color: foreground }}>
+          <Text
+            variant="titleMd"
+            numberOfLines={wrap ? 2 : 1}
+            style={[styles.label, wrap && styles.labelWrapped, { color: foreground }]}
+          >
             {label}
           </Text>
         </Row>
@@ -110,13 +122,26 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.lg,
     paddingVertical: space.sm,
   },
+  // A button is never wider than what holds it. Without this a long label kept
+  // its full width and ran off a phone's screen: the acte choices of the
+  // programme were cut at the right edge.
+  wrapper: {
+    maxWidth: '100%',
+  },
   block: {
     alignSelf: 'stretch',
   },
   content: {
     alignItems: 'center',
     flexDirection: 'row',
+    flexShrink: 1,
     gap: space.sm,
+  },
+  label: {
+    flexShrink: 1,
+  },
+  labelWrapped: {
+    textAlign: 'center',
   },
   pressed: {
     opacity: 0.85,

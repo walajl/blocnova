@@ -10,6 +10,12 @@ export interface PhotoIAProps {
   multiple?: boolean;
   /** Montre la dernière photo analysée : l'agent voit ce que l'IA a regardé. */
   apercu?: boolean;
+  /**
+   * Le poids du geste à l'écran : le bouton plein quand photographier est ce
+   * qu'on vient faire, le lien discret quand il se répète sur chaque ligne
+   * d'une liste.
+   */
+  variante?: 'primary' | 'secondary' | 'discret';
   /** L'empreinte d'une photo, et le temps mis à la calculer. */
   onEmpreinte: (vecteur: number[], ms: number) => void | Promise<void>;
 }

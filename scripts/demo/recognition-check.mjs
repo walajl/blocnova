@@ -134,7 +134,7 @@ const loaded = await page
   .waitForFunction(
     () =>
       /INS-[A-Z]{3}-[A-Z]{3}/.test(document.body.innerText) &&
-      /Précision (mesurée|pas encore mesurable)/.test(document.body.innerText),
+      /pas encore mesurable|retrouvent leur instrument/.test(document.body.innerText),
     null,
     { timeout: 60000 },
   )
@@ -146,7 +146,7 @@ if (!loaded) {
   process.exit(1);
 }
 
-if (/Oublier ces photos/.test(opened) && !process.env.FORCE) {
+if (/\bOUBLIER\b/.test(opened) && !process.env.FORCE) {
   console.log('\nInstruments have already been learned here. This check would make the AI forget them;');
   console.log('it stops. Set FORCE=1 only on a demonstration database you are willing to wipe.');
   await browser.close();
@@ -165,9 +165,10 @@ for (let kind = 0; kind < TAUGHT; kind++) {
   const started = Date.now();
   const pictures = [await picture(kind, 0), await picture(kind, 1), await picture(kind, 2)];
   await page.locator("input[type='file']").nth(kind).setInputFiles(pictures);
+  // Done when this instrument's chip counts its three pictures.
   await page.waitForFunction(
     (code) =>
-      new RegExp(code + String.raw`\s+Photos apprises\s+3\b`).test(document.body.innerText) ||
+      new RegExp(code + String.raw`\s+\S?\s*3 PHOTOS\b`).test(document.body.innerText) ||
       /pas pu être analysée/.test(document.body.innerText),
     instruments[kind].code,
     { timeout: 180000 },
@@ -176,8 +177,9 @@ for (let kind = 0; kind < TAUGHT; kind++) {
 }
 const learned = await body();
 check('pictures are analysed and stored', !/pas pu être analysée/.test(learned));
-const measured = learned.match(/(\d+)\/(\d+) · (\d+) %/);
-check('measured accuracy is shown', /Précision mesurée sur vos photos/.test(learned) && !!measured, measured?.[0] ?? '');
+const measured = learned.match(/(\d+) photos sur (\d+) retrouvent leur instrument/);
+const percent = learned.match(/PRÉCISION MESURÉE SUR VOS PHOTOS\s+(\d+)\s+%/);
+check('measured accuracy is shown', !!measured && !!percent, measured ? `${measured[1]}/${measured[2]} · ${percent?.[1]} %` : '');
 check('it is measured on every learned picture', measured?.[2] === String(3 * TAUGHT), measured?.[2] ?? '');
 
 // ---- 2. Recognise ----
@@ -199,7 +201,11 @@ await page.waitForFunction(
   { timeout: 120000 },
 );
 const proposed = await body();
-const scores = proposed.split('\n').filter((l) => /ressemblance \d\.\d\d/.test(l));
+// Each proposal reads: name, code, then its resemblance as a bar and a number.
+const lines = proposed.split('\n').map((l) => l.trim());
+const scores = lines
+  .map((l, i) => (/^INS-[A-Z]{3}-[A-Z]{3}$/.test(l) && /^-?\d\.\d\d$/.test(lines[i + 1] ?? '') ? `${l} ${lines[i + 1]}` : null))
+  .filter(Boolean);
 check('a picture kept aside yields scored proposals', scores.length > 0, scores.join(' | '));
 check('its instrument comes first', (scores[0] ?? '').startsWith(instruments[0].code), instruments[0].libelle);
 check('the analysed picture is shown', (await page.locator('img[alt="Photo analysée"]').count()) === 1);
@@ -223,11 +229,11 @@ check(
 // ---- 3. Forget: leave the AI as it was found ----
 await go('/sterilisation/apprendre');
 for (let kind = 0; kind < TAUGHT; kind++) {
-  await page.locator('text=Oublier ces photos >> visible=true').first().click();
+  await page.locator('text=/^OUBLIER$/ >> visible=true').first().click();
   await page.locator("text=Confirmer l'oubli >> visible=true").first().click();
   await page.waitForTimeout(2500);
 }
-check('forgetting leaves nothing learned', !/Oublier ces photos/.test(await body()));
+check('forgetting leaves nothing learned', !/\bOUBLIER\b/.test(await body()));
 
 check('no page error', errors.length === 0, errors[0] ?? '');
 console.log(`\n${results.filter(Boolean).length}/${results.length} checks passed`);

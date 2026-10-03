@@ -6,6 +6,7 @@ import { useTranslation } from '@/i18n';
 import { color, radius, space } from '@/theme/tokens';
 
 import type { Encodeur } from '../services/encodeur.web';
+import { Lien } from './Lien';
 // `./PhotoIA` désigne ici le fichier natif. L'import ne porte que le type : il
 // disparaît à la compilation, et les deux fichiers gardent une seule signature.
 import type { PhotoIAProps } from './PhotoIA';
@@ -36,7 +37,13 @@ function charger(): Promise<Encodeur> {
  * Si les postes fixes en ont besoin, un flux `getUserMedia` dessiné sur la
  * toile de l'encodeur suffit.
  */
-export function PhotoIA({ label, multiple = false, apercu = false, onEmpreinte }: PhotoIAProps) {
+export function PhotoIA({
+  label,
+  multiple = false,
+  apercu = false,
+  variante = 'secondary',
+  onEmpreinte,
+}: PhotoIAProps) {
   const { t } = useTranslation();
   const champ = useRef<HTMLInputElement>(null);
   const [travail, setTravail] = useState(false);
@@ -92,22 +99,24 @@ export function PhotoIA({ label, multiple = false, apercu = false, onEmpreinte }
         tabIndex={-1}
         aria-hidden="true"
       />
-      <Button
-        label={label}
-        variant="secondary"
-        loading={travail}
-        onPress={() => champ.current?.click()}
-      />
+      {variante === 'discret' ? (
+        <Lien label={label} icon="add-a-photo" loading={travail} onPress={() => champ.current?.click()} />
+      ) : (
+        <Button label={label} variant={variante} loading={travail} onPress={() => champ.current?.click()} />
+      )}
       {apercu && uri ? (
         <img
           src={uri}
           alt={t('iaPhotoAlt')}
+          // `contain`, pas `cover` : le modèle regarde la photo entière, l'aperçu
+          // ne doit pas en montrer seulement le centre.
           style={{
+            backgroundColor: color.surfaceContainer,
             border: `1px solid ${color.outlineVariant}`,
             borderRadius: radius.base,
-            height: 120,
-            objectFit: 'cover',
-            width: 120,
+            height: 160,
+            objectFit: 'contain',
+            width: 160,
           }}
         />
       ) : null}

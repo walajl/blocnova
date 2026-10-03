@@ -70,11 +70,46 @@ async function go(page, path) {
 }
 
 async function screenOk(page) {
+  // Give a slow screen the time to draw before calling it blank: a fixed delay
+  // alone once failed a case screen that was simply still loading.
+  await page
+    .waitForFunction(() => document.body.innerText.replace(/\s+/g, '').length >= 60, null, { timeout: 15000 })
+    .catch(() => {});
   const text = await page.locator('body').innerText();
   if (/Une erreur inattendue est survenue/.test(text)) return 'error boundary';
   if (/Une erreur est survenue/.test(text)) return 'error state';
   if (text.replace(/\s+/g, '').length < 60) return 'blank screen';
   return null;
+}
+
+// What a phone cuts off: anything visible that is drawn past the screen's edge.
+// The page itself does not scroll sideways when that happens — the app clips
+// it — so the page's scroll width says nothing: 1.2.0 shipped a button half off
+// the screen with that check green. Regions meant to scroll sideways, like the
+// room timeline, are left out.
+async function pastTheEdge(page) {
+  return page.evaluate(() => {
+    const width = window.innerWidth;
+    const scrollsSideways = (el) => {
+      for (let p = el.parentElement; p; p = p.parentElement) {
+        const overflow = getComputedStyle(p).overflowX;
+        if ((overflow === 'auto' || overflow === 'scroll') && p.scrollWidth > p.clientWidth + 1) return true;
+      }
+      return false;
+    };
+    const cut = new Set();
+    for (const el of document.querySelectorAll('[role="button"], button, input, img, [dir="auto"]')) {
+      if (el.offsetParent === null) continue;
+      const box = el.getBoundingClientRect();
+      if (box.width === 0 || box.height === 0) continue;
+      const overRight = box.right > width + 1 && box.left < width;
+      const overLeft = box.left < -1 && box.right > 0;
+      if ((overRight || overLeft) && !scrollsSideways(el)) {
+        cut.add((el.getAttribute('aria-label') || el.textContent || el.tagName).trim().slice(0, 40));
+      }
+    }
+    return [...cut];
+  });
 }
 
 for (const r of ROLES) {
@@ -120,6 +155,17 @@ for (const r of ROLES) {
     await phone.page.waitForTimeout(3000);
     const problem = await screenOk(phone.page);
     check(`${r.role} · phone · ${label}`, !problem, problem ?? '');
+    const cutOff = await pastTheEdge(phone.page);
+    check(`${r.role} · phone · ${label} · nothing cut off at the edge`, cutOff.length === 0, cutOff.join(' | '));
+  }
+  // The detail screens too: a phone is where the instrumentiste and the
+  // sterilisation agent actually open them.
+  for (const path of r.extra) {
+    await go(phone.page, path);
+    const problem = await screenOk(phone.page);
+    check(`${r.role} · phone · ${path}`, !problem, problem ?? '');
+    const cutOff = await pastTheEdge(phone.page);
+    check(`${r.role} · phone · ${path} · nothing cut off at the edge`, cutOff.length === 0, cutOff.join(' | '));
   }
   const wide = await phone.page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
   check(`${r.role} · phone · no sideways page scroll`, !wide);

@@ -30,8 +30,8 @@ on this PC).
   by the application's own server. A photo becomes 1 024 numbers, its *empreinte*;
   recognising is finding the nearest learned empreinte (cosine, best photo per
   instrument). No training, no key, no network beyond the application's own server.
-- **The hospital teaches its own instruments** (`/sterilisation/apprendre`, 3 to 5
-  photos each). `instrument_empreintes` holds the vectors, never the photos; writes go
+- **The hospital teaches its own instruments** (`/sterilisation/apprendre`, opened
+  from the recognition card in "Nouvelle boîte", 3 to 5 photos each). `instrument_empreintes` holds the vectors, never the photos; writes go
   through `enregistrer_empreinte()` / `oublier_empreintes()`, and every proposal, kept
   or rejected, is logged by `journaliser_reconnaissance()` into `ai_suggestions`
   (`agent_sterilisation`, `surveillant`: capability `empreinte`, suite `empreintes`).
@@ -98,6 +98,21 @@ falls back to the system font.
 
 Fonts are bundled via `@expo-google-fonts/*`, never fetched from a CDN — the hospital LAN
 has no route to the internet.
+
+Layout rules learned the hard way:
+
+- **A row of buttons nested in a wrapping row needs `flexShrink: 1` and
+  `maxWidth: '100%'`.** React Native's `flexShrink` defaults to 0, so the inner row keeps
+  the width of its buttons side by side and never wraps: 1.2.0 shipped "Nouvelle boîte"
+  with a button cut off on phones. The page does not scroll sideways when this happens,
+  so `final-check.mjs` now looks, on the phone, for anything drawn past the screen edge.
+- **One filled button per screen state.** Repeated or secondary gestures (add photos on
+  each row of a list, forget, cancel) use the quiet `Lien` (icon + small caps, 44 px
+  target), not twelve outlined buttons.
+- **A list is one card with a hairline between rows**, not a card per row; a status is a
+  `StatusChip` (tone + glyph + word).
+- **A comparison bar has no background track**: the bare bar and its number in mono.
+- Paragraphs are capped around 65 characters (`maxWidth: 640`).
 
 ## Conventions
 
