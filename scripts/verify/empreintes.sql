@@ -157,6 +157,25 @@ begin
   select count(*) into v_n from public.instrument_empreintes where instrument_id = v_autre;
   perform pg_temp.verdict(v_n = 30, 'et seulement celles de cet instrument');
 
+  -- ===== Références publiques, chargées d'avance =========================
+  insert into public.instrument_empreintes (instrument_id, vecteur, modele, origine, source)
+  select v_ins, array_fill(0.03::real, array[1024]), 'modele_test', 'reference', 'jeu public de test'
+    from generate_series(1, 40);
+  v_msg := pg_temp.essayer(v_agent, v_appel);
+  perform pg_temp.verdict(v_msg is null, 'les références ne comptent pas dans la borne de trente photos');
+  v_msg := pg_temp.essayer(v_agent, format('select public.oublier_empreintes(%L)', v_ins));
+  select count(*) into v_n from public.instrument_empreintes where instrument_id = v_ins and origine = 'reference';
+  perform pg_temp.verdict(v_msg is null and v_n = 40, 'oublier retire les photos de l''hôpital, pas les références');
+  select count(*) into v_n from public.instrument_empreintes where instrument_id = v_ins and origine = 'hopital';
+  perform pg_temp.verdict(v_n = 0, 'les photos de l''hôpital, elles, sont bien oubliées');
+  begin
+    insert into public.instrument_empreintes (instrument_id, vecteur, modele, origine)
+    values (v_ins, array_fill(0.03::real, array[1024]), 'modele_test', 'hopital');
+    perform pg_temp.verdict(false, 'une photo de l''hôpital sans auteur est refusée');
+  exception when check_violation then
+    perform pg_temp.verdict(true, 'une photo de l''hôpital sans auteur est refusée');
+  end;
+
   perform set_config('request.jwt.claims', '', true);
 end;
 $suite$;

@@ -17,7 +17,17 @@ export const MODELE = 'mobilenet_v3_small_100_224';
 export interface Empreinte {
   instrument_id: string;
   vecteur: number[];
+  /**
+   * `reference` : chargée d'avance depuis un jeu de photos public, pour que l'IA
+   * reconnaisse l'instrument dès l'installation. Elle sert à proposer, jamais à
+   * mesurer : la précision affichée porte sur les photos de l'hôpital.
+   */
+  origine?: 'hopital' | 'reference';
 }
+
+/** Les photos prises par l'hôpital, seules à compter dans la précision mesurée. */
+export const deLHopital = (empreintes: readonly Empreinte[]) =>
+  empreintes.filter((e) => e.origine !== 'reference');
 
 export interface Proposition {
   instrument_id: string;

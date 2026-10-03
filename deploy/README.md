@@ -42,6 +42,8 @@ internet except the WireGuard port, and only if remote access is wanted.
    ```bash
    npx supabase db push --db-url "postgresql://postgres:<POSTGRES_PASSWORD>@<server-ip>:5432/postgres"
    psql "postgresql://postgres:<POSTGRES_PASSWORD>@<server-ip>:5432/postgres" -f supabase/seed.sql
+   # Instruments the AI recognises before anyone teaches it (open dataset, ODbL 1.0):
+   psql "postgresql://postgres:<POSTGRES_PASSWORD>@<server-ip>:5432/postgres" -f supabase/reference/instruments_reference.sql
    ```
    The seed creates the catalogues and the demonstration accounts. **Delete the
    seeded staff before real use** — they all share a published password.

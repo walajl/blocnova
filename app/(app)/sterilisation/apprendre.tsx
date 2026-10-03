@@ -14,7 +14,7 @@ import {
   useInstruments,
   useOublierEmpreintes,
 } from '@/features/sterilisation/hooks/useSterilisation';
-import { precisionMesuree } from '@/features/sterilisation/services/reconnaissance';
+import { deLHopital, precisionMesuree } from '@/features/sterilisation/services/reconnaissance';
 import { useTranslation } from '@/i18n';
 import { color, space } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
@@ -50,12 +50,20 @@ export default function ApprendreInstrumentsScreen() {
   // L'oubli se confirme : un premier geste l'arme, un second l'exécute.
   const [aOublier, setAOublier] = useState<string | null>(null);
 
-  const mesure = useMemo(() => (empreintes ? precisionMesuree(empreintes) : null), [empreintes]);
+  // Les photos de l'hôpital se comptent et se mesurent ; les références
+  // publiques ne font que dire quels instruments l'IA connaît d'office.
+  const hopital = useMemo(() => deLHopital(empreintes ?? []), [empreintes]);
+  const mesure = useMemo(() => (empreintes ? precisionMesuree(hopital) : null), [empreintes, hopital]);
   const photos = useMemo(() => {
     const n = new Map<string, number>();
-    for (const e of empreintes ?? []) n.set(e.instrument_id, (n.get(e.instrument_id) ?? 0) + 1);
+    for (const e of hopital) n.set(e.instrument_id, (n.get(e.instrument_id) ?? 0) + 1);
     return n;
-  }, [empreintes]);
+  }, [hopital]);
+  const references = useMemo(
+    () => new Set((empreintes ?? []).filter((e) => e.origine === 'reference').map((e) => e.instrument_id)),
+    [empreintes],
+  );
+  const reconnus = new Set([...photos.keys(), ...references]).size;
 
   const surLeWeb = Platform.OS === 'web';
   const peutApprendre = surLeWeb && peut(role, 'empreinte');
@@ -132,8 +140,9 @@ export default function ApprendreInstrumentsScreen() {
                 </Text>
               ) : null}
               <Row style={styles.statRow}>
-                <Stat label={t('iaInstrumentsLearned')} value={`${photos.size} / ${instruments?.length ?? 0}`} />
-                <Stat label={t('iaPhotosLearned')} value={String(empreintes.length)} />
+                <Stat label={t('iaInstrumentsLearned')} value={`${reconnus} / ${instruments?.length ?? 0}`} />
+                <Stat label={t('iaPhotosLearned')} value={String(hopital.length)} />
+                <Stat label={t('iaKnownOutOfBox')} value={String(references.size)} />
               </Row>
             </>
           )}
@@ -169,7 +178,9 @@ export default function ApprendreInstrumentsScreen() {
                   </View>
                   {/* L'état se lit à la pastille : un signe et un mot, pas une couleur seule. */}
                   <View style={!isCompact && styles.etatLarge}>
-                    {n === 0 ? (
+                    {n === 0 && references.has(ins.id) ? (
+                      <StatusChip tone="info" glyph="✓" label={t('iaChipReference')} />
+                    ) : n === 0 ? (
                       <StatusChip tone="neutral" glyph="○" label={t('iaChipNone')} />
                     ) : n < PHOTOS_MINIMUM ? (
                       <StatusChip tone="warning" glyph="!" label={t('iaChipFew', { n, min: PHOTOS_MINIMUM })} />
@@ -232,7 +243,7 @@ const styles = StyleSheet.create({
   panneau: { gap: space.sm },
   heroRow: { alignItems: 'baseline', flexDirection: 'row', gap: space.xs },
   hero: { color: color.primary, fontSize: 44, lineHeight: 52 },
-  statRow: { flexDirection: 'row', gap: space.lg, marginTop: space.xs, maxWidth: 420 },
+  statRow: { flexDirection: 'row', gap: space.lg, marginTop: space.xs, maxWidth: 560 },
   stat: { flex: 1, gap: 2 },
   ligne: {
     alignItems: 'center',

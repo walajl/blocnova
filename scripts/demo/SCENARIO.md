@@ -73,8 +73,11 @@ each with its resemblance as a bar and a number, and nothing enters the tray
 until the agent presses **Confirmer**. *Aucune de ces propositions* is always
 there.
 
-**Teach the instruments before the jury arrives**, or teach two in front of
-them: with nothing learned the card says so and proposes nothing.
+Three instruments are **known out of the box** (Mayo scissors, scalpel handle,
+dissecting forceps), from an open public dataset: photograph one of them with
+nothing taught and it is proposed. For the others, **teach them before the
+jury arrives**, or teach two in front of them. When the AI is not confident it
+says "not recognised, scan the code" rather than guess.
 
 > The model is a small public image network (MobileNetV3, Apache-2.0) shipped
 > with the application and run in the browser by WebAssembly: no key, no

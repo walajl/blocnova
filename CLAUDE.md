@@ -53,8 +53,20 @@ on this PC).
   It refuses to run once instruments have really been learned (it would forget them).
 - First trial, 36 public Wikimedia Commons photos of 7 instruments: 53 % top-1, 78 %
   top-3, chance 14 %. Look-alikes (Mayo/Metzenbaum, Kocher/Halsted) are what it
-  confuses. Commons has no usable photos for about half the catalogue, so there is no
-  seeded demo enrolment: teach the instruments on site.
+  confuses.
+- **Known out of the box** (since 03/10/2026): reference prints (`origine =
+  'reference'`) from the open dataset *Labeled Surgical Tools and Images* (ODbL 1.0, so
+  the derived prints are ODbL too) for Mayo scissors, scalpel handle n°4 and dissecting
+  forceps: 10 k-means prints per instrument, `supabase/reference/instruments_reference.sql`,
+  built by `scripts/reference/build_reference_sql.py`. Measured on photos never seen:
+  85 % right first time on the dataset's test split; on Commons photos of other
+  instruments, 10/18 right, 1 wrong, 7 "not recognised" (it declines rather than guess).
+  They propose but never count in the measured accuracy, are not removed by "oublier",
+  and do not count in the 30-photo cap. Load them after the seed on a new install. The
+  non-commercial SID-RAS dataset was deliberately not used (a public contract would be
+  commercial use). More of the ~100 common instruments need a dataset that allows
+  commercial use (Roboflow "Surgery", CC BY 4.0, needs a free account key) or a photo
+  session on site.
 
 ## Non-negotiable rules
 

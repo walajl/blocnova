@@ -108,7 +108,7 @@ export function useEnregistrerEmpreinte() {
     onSuccess: (_data, input) => {
       const key = sterilisationKeys.empreintes();
       if (qc.getQueryData(key)) {
-        qc.setQueryData<Empreinte[]>(key, (old) => (old ? [...old, input] : old));
+        qc.setQueryData<Empreinte[]>(key, (old) => (old ? [...old, { ...input, origine: 'hopital' }] : old));
       } else {
         void qc.invalidateQueries({ queryKey: key });
       }

@@ -8,7 +8,7 @@ import { useTranslation } from '@/i18n';
 import { color, radius, space } from '@/theme/tokens';
 
 import { useEmpreintes, useJournaliserReconnaissance } from '../hooks/useSterilisation';
-import { confiance, precisionMesuree, proposer, type Proposition } from '../services/reconnaissance';
+import { confiance, deLHopital, precisionMesuree, proposer, type Proposition } from '../services/reconnaissance';
 import type { Instrument } from '../types';
 import { Lien } from './Lien';
 import { PhotoIA } from './PhotoIA';
@@ -49,7 +49,7 @@ export function ReconnaissanceCard({
   const [inconnu, setInconnu] = useState(false);
   const [ajoute, setAjoute] = useState<Instrument | null>(null);
 
-  const mesure = useMemo(() => (empreintes ? precisionMesuree(empreintes) : null), [empreintes]);
+  const mesure = useMemo(() => (empreintes ? precisionMesuree(deLHopital(empreintes)) : null), [empreintes]);
   const parId = useMemo(() => new Map(instruments.map((i) => [i.id, i])), [instruments]);
 
   /**

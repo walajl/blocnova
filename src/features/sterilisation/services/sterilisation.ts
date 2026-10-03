@@ -85,7 +85,7 @@ export async function listInstruments(client: BlocNovaClient): Promise<Instrumen
  */
 export async function listEmpreintes(client: BlocNovaClient): Promise<Empreinte[]> {
   return unwrap(
-    await client.from('instrument_empreintes').select('instrument_id, vecteur').eq('modele', MODELE),
+    await client.from('instrument_empreintes').select('instrument_id, vecteur, origine').eq('modele', MODELE),
   );
 }
 
