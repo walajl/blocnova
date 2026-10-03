@@ -26,13 +26,14 @@ import {
   useInterventionConsommables,
   useJournaliserSuggestion,
 } from '@/features/interventions/hooks/useInterventions';
+import { signalerRefusCloture } from '@/features/interventions/services/interventions';
 import { peut } from '@/features/navigation/capabilities';
 import { useTranslation } from '@/i18n';
 import { color, radius, space, touchTarget } from '@/theme/tokens';
 
 export default function ClotureScreen() {
   const rowDirection = useRowDirection();
-  const { role } = useAuth();
+  const { role, client } = useAuth();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useTranslation();
   const router = useRouter();
@@ -95,6 +96,11 @@ export default function ClotureScreen() {
       // The server names the discrepancy — which consumable, declared versus
       // logged. That is exactly what the team needs in order to resolve it.
       setError(e instanceof Error ? e.message : t('stateError'));
+      // A refused closure leaves nothing in the database (its transaction is
+      // undone), yet "errors stopped before closing" is what a pilot measures.
+      if (client && e instanceof Error) {
+        void signalerRefusCloture(client, { interventionId: id, message: e.message }).catch(() => {});
+      }
     }
   }
 

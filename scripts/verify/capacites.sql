@@ -44,7 +44,9 @@ declare
     'resoudre_anomalie',           'instrumentiste,panseur,surveillant',
     'enregistrer_empreinte',       'agent_sterilisation,surveillant',
     'oublier_empreintes',          'agent_sterilisation,surveillant',
-    'journaliser_reconnaissance',  'agent_sterilisation,surveillant'
+    'journaliser_reconnaissance',  'agent_sterilisation,surveillant',
+    'signaler_refus_cloture',      'instrumentiste,panseur,surveillant',
+    'statistiques_pilote',         'chef_service,surveillant'
   );
   v_nom     text;
   v_def     text;

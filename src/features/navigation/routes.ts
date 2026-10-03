@@ -24,6 +24,8 @@ const PERSONNEL: NavItem = { href: '/personnel', labelKey: 'navPersonnel', icon:
 // Carnet, point 12 : retrouver un patient, un acte, une boîte, un instrument,
 // une salle, un collègue ou une équipe, depuis n'importe quel rôle.
 const RECHERCHE: NavItem = { href: '/recherche', labelKey: 'navRecherche', icon: 'search' };
+// Les chiffres d'un pilote en conditions réelles, agrégés et sans patient.
+const STATISTIQUES: NavItem = { href: '/statistiques', labelKey: 'navPilote', icon: 'insights' };
 
 /**
  * What each role sees.
@@ -36,8 +38,8 @@ const RECHERCHE: NavItem = { href: '/recherche', labelKey: 'navRecherche', icon:
  * confidentiality bug.
  */
 const NAV_BY_ROLE: Record<AppRole, NavItem[]> = {
-  chef_service: [DASHBOARD, PROGRAMME, SUPERVISION, INTERVENTIONS, STERILISATION, TRACABILITE, ALERTES, RECHERCHE, PERSONNEL, SETTINGS],
-  surveillant: [DASHBOARD, PROGRAMME, SUPERVISION, INTERVENTIONS, STERILISATION, TRACABILITE, ALERTES, RECHERCHE, PERSONNEL, SETTINGS],
+  chef_service: [DASHBOARD, PROGRAMME, SUPERVISION, INTERVENTIONS, STERILISATION, TRACABILITE, STATISTIQUES, ALERTES, RECHERCHE, PERSONNEL, SETTINGS],
+  surveillant: [DASHBOARD, PROGRAMME, SUPERVISION, INTERVENTIONS, STERILISATION, TRACABILITE, STATISTIQUES, ALERTES, RECHERCHE, PERSONNEL, SETTINGS],
   chirurgien: [AGENDA, INTERVENTIONS, ALERTES, RECHERCHE, SETTINGS],
   instrumentiste: [INTERVENTIONS, STERILISATION, ALERTES, RECHERCHE, SETTINGS],
   panseur: [INTERVENTIONS, ALERTES, RECHERCHE, SETTINGS],

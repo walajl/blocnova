@@ -31,6 +31,8 @@ const FONCTION_VERS_CAPACITE: Record<string, Capability> = {
   enregistrer_empreinte: 'empreinte',
   oublier_empreintes: 'empreinte',
   journaliser_reconnaissance: 'empreinte',
+  signaler_refus_cloture: 'cloturer',
+  statistiques_pilote: 'statistiques',
 };
 
 describe('capabilities.ts suit le contrat de capacites.sql', () => {

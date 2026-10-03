@@ -343,6 +343,33 @@ export async function closeIntervention(
   if (error) throw new Error(error.message);
 }
 
+/**
+ * Pourquoi une clôture a été refusée, d'après le message de la base : c'est
+ * l'un des chiffres qu'un pilote doit pouvoir montrer (combien d'erreurs ont
+ * été arrêtées avant la fermeture).
+ */
+export function motifDuRefus(message: string): 'comptage' | 'oms' | 'autre' {
+  if (/Écart de comptage|Recomptage/i.test(message)) return 'comptage';
+  if (/Sign Out/i.test(message)) return 'oms';
+  return 'autre';
+}
+
+/**
+ * Garde la trace d'une clôture refusée. Le refus annule sa propre transaction,
+ * il ne laisse donc rien en base : c'est l'écran qui le signale. Un échec ici
+ * ne doit rien bloquer, c'est une statistique.
+ */
+export async function signalerRefusCloture(
+  client: BlocNovaClient,
+  input: { interventionId: string; message: string },
+): Promise<void> {
+  if (usingSpring()) return;
+  await client.rpc('signaler_refus_cloture', {
+    p_intervention_id: input.interventionId,
+    p_motif: motifDuRefus(input.message),
+  });
+}
+
 /** Records what the safety net said and whether the team acted on it. */
 export async function journaliserSuggestion(
   client: BlocNovaClient,

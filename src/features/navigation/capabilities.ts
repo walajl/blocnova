@@ -36,7 +36,8 @@ export type Capability =
   | 'temps'            // enregistrer_temps_operatoire
   | 'anomalie'         // declarer_anomalie
   | 'resoudre'         // resoudre_anomalie
-  | 'empreinte';       // enregistrer_empreinte, oublier_empreintes, journaliser_reconnaissance
+  | 'empreinte'        // enregistrer_empreinte, oublier_empreintes, journaliser_reconnaissance
+  | 'statistiques';    // statistiques_pilote
 
 const PAR_CAPACITE: Record<Capability, readonly AppRole[]> = {
   planifier:  ['chef_service', 'surveillant'],
@@ -72,6 +73,8 @@ const PAR_CAPACITE: Record<Capability, readonly AppRole[]> = {
   // Point 5 : ceux qui composent les boîtes apprennent les instruments à l'IA
   // et confirment ce qu'elle propose.
   empreinte:  ['agent_sterilisation', 'surveillant'],
+  // Les chiffres d'un pilote : ceux qui en rendent compte.
+  statistiques: ['chef_service', 'surveillant'],
 };
 
 /** Ce rôle peut-il faire ce geste ? Sans rôle résolu, non — jamais « peut-être ». */

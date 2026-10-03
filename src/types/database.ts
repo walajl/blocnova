@@ -1228,6 +1228,45 @@ export type Database = {
           },
         ]
       }
+      refus_cloture: {
+        Row: {
+          created_at: string
+          created_by: string
+          id: string
+          intervention_id: string
+          motif: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          id?: string
+          intervention_id: string
+          motif: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          intervention_id?: string
+          motif?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "refus_cloture_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "refus_cloture_intervention_id_fkey"
+            columns: ["intervention_id"]
+            isOneToOne: false
+            referencedRelation: "interventions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       salles: {
         Row: {
           bloc_id: string | null
@@ -1913,6 +1952,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      signaler_refus_cloture: {
+        Args: { p_intervention_id: string; p_motif: string }
+        Returns: undefined
+      }
       statistiques_bloc: {
         Args: { p_jours?: number }
         Returns: {
@@ -1922,6 +1965,14 @@ export type Database = {
           prediction_n: number
           taux_occupation: number
         }[]
+      }
+      statistiques_pilote: {
+        Args: {
+          p_debut: string
+          p_fin: string
+          p_inclure_synthetiques?: boolean
+        }
+        Returns: Json
       }
       tableau_de_bord: {
         Args: never
