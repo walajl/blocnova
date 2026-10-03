@@ -6,6 +6,7 @@ import { Avatar, Button, Card, Input, Row, StatusChip, Text, useRowDirection } f
 import { useAuth } from '@/features/auth/AuthProvider';
 import { peut } from '@/features/navigation/capabilities';
 import { useTranslation, type TranslationKey } from '@/i18n';
+import type { AppRole } from '@/types/domain';
 import { color, space, touchTarget } from '@/theme/tokens';
 
 import {
@@ -186,7 +187,7 @@ export function EquipeCard({ intervention }: { intervention: Intervention }) {
   );
 }
 
-const DESTINATAIRES: { role: string; label: TranslationKey }[] = [
+const DESTINATAIRES: { role: AppRole; label: TranslationKey }[] = [
   { role: 'surveillant', label: 'roleSurveillant' },
   { role: 'instrumentiste', label: 'roleInstrumentiste' },
   { role: 'panseur', label: 'rolePanseur' },
@@ -207,7 +208,7 @@ export function RemarqueCard({ interventionId }: { interventionId: string | null
   const { t } = useTranslation();
   const envoyer = useEnvoyerRemarque(interventionId);
   const { data: equipes } = useEquipes();
-  const [choisis, setChoisis] = useState<string[]>(['surveillant']);
+  const [choisis, setChoisis] = useState<AppRole[]>(['surveillant']);
   const [equipesChoisies, setEquipesChoisies] = useState<string[]>([]);
   const [message, setMessage] = useState('');
   const [retour, setRetour] = useState<{ ok: boolean; texte: string } | null>(null);

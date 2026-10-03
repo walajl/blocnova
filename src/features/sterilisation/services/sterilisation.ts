@@ -1,5 +1,6 @@
 import { api, usingSpring } from '@/lib/api';
 import type { BlocNovaClient } from '@/lib/supabase';
+import type { Json } from '@/types/database';
 
 import type {
   Autoclave,
@@ -86,7 +87,7 @@ export async function listInstruments(client: BlocNovaClient): Promise<Instrumen
 export async function listEmpreintes(client: BlocNovaClient): Promise<Empreinte[]> {
   return unwrap(
     await client.from('instrument_empreintes').select('instrument_id, vecteur, origine').eq('modele', MODELE),
-  );
+  ) as Empreinte[]; // `origine` is held to these two values by a check constraint
 }
 
 export async function enregistrerEmpreinte(
@@ -114,7 +115,7 @@ export async function journaliserReconnaissance(
   const { error } = await client.rpc('journaliser_reconnaissance', {
     p_modele: MODELE,
     p_propositions: input.propositions.map((p) => ({ ...p, score: Number(p.score.toFixed(3)) })),
-    p_instrument_id: input.instrumentId,
+    p_instrument_id: input.instrumentId ?? undefined,
     p_latency_ms: input.ms,
   });
   if (error) throw new Error(error.message);
@@ -162,7 +163,9 @@ export async function creerBoite(
     await client.rpc('creer_boite', {
       p_code: input.code,
       p_libelle: input.libelle,
-      p_type: input.type,
+      // The SQL function takes NULL here; generated types cannot say so for a
+      // function argument without a default.
+      p_type: input.type as string,
       p_instruments: input.instruments,
     }),
   );
@@ -196,8 +199,8 @@ export async function verifierBoite(
   const { error } = await client.rpc('verifier_boite', {
     p_boite_id: input.boiteId,
     p_phase: input.phase,
-    p_lignes: input.lignes,
-    p_commentaire: input.commentaire ?? null,
+    p_lignes: input.lignes as unknown as Json,
+    p_commentaire: input.commentaire ?? undefined,
   });
   if (error) throw new Error(error.message);
 }
@@ -218,7 +221,7 @@ export async function demarrerCycle(
     await client.rpc('demarrer_cycle', {
       p_autoclave_id: input.autoclaveId,
       p_boite_ids: input.boiteIds,
-      p_duree_min: input.dureeMin ?? null,
+      p_duree_min: input.dureeMin ?? undefined,
     }),
   );
 }
@@ -249,9 +252,9 @@ export async function cloturerCycle(
       p_cycle_id: input.cycleId,
       p_physico: input.physicoChimique,
       p_biologique: input.biologique,
-      p_temperature: input.temperature ?? null,
-      p_pression: input.pression ?? null,
-      p_commentaire: input.commentaire ?? null,
+      p_temperature: input.temperature ?? undefined,
+      p_pression: input.pression ?? undefined,
+      p_commentaire: input.commentaire ?? undefined,
     }),
   );
 }

@@ -104,7 +104,7 @@ export function useExposedPatients(cycleId: string | null) {
     queryFn: async (): Promise<ExposedPatient[]> => {
       if (usingSpring()) return api.get<ExposedPatient[]>(`/api/rappel/cycles/${cycleId}/patients`);
       const { data, error } = await client!.rpc('patients_exposes_au_cycle', {
-        p_cycle_id: cycleId,
+        p_cycle_id: cycleId!, // the query only runs with a cycle
       });
       if (error) throw new Error(error.message);
       return data ?? [];

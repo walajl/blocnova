@@ -1,5 +1,7 @@
 import { api, usingSpring } from '@/lib/api';
 import type { BlocNovaClient } from '@/lib/supabase';
+import type { AppRole } from '@/types/domain';
+import type { Database, Json } from '@/types/database';
 
 import type {
   ChecklistFlags,
@@ -173,7 +175,7 @@ export async function enregistrerChecklist(
     p_alerte_chirurgien: input.flags.alerte_chirurgien,
     p_acte_annule: input.flags.acte_annule,
     p_rien_a_signaler: input.flags.rien_a_signaler,
-    p_commentaire: input.commentaire ?? null,
+    p_commentaire: input.commentaire ?? undefined,
   });
   if (error) throw new Error(error.message);
 }
@@ -207,7 +209,7 @@ export async function setInterventionStatut(
       `/api/interventions/${input.interventionId}/statut`, { statut: input.statut });
   }
 
-  const patch: Record<string, unknown> = { statut: input.statut };
+  const patch: Database['public']['Tables']['interventions']['Update'] = { statut: input.statut };
   // Starting the operation stamps the clock the duration model later learns from.
   if (input.statut === 'en_cours') patch.heure_debut = new Date().toISOString();
 
@@ -355,9 +357,9 @@ export async function journaliserSuggestion(
   const { error } = await client.rpc('journaliser_suggestion', {
     p_intervention_id: input.interventionId,
     p_module: input.module,
-    p_input: input.input,
-    p_output: input.output,
-    p_accepted: input.accepted,
+    p_input: input.input as Json,
+    p_output: input.output as Json,
+    p_accepted: input.accepted ?? undefined,
   });
   if (error) throw new Error(error.message);
 }
@@ -470,14 +472,14 @@ export async function prendrePoste(
 
 export async function envoyerRemarque(
   client: BlocNovaClient,
-  input: { interventionId: string; destinataires: string[]; equipes?: string[]; message: string },
+  input: { interventionId: string; destinataires: AppRole[]; equipes?: string[]; message: string },
 ): Promise<void> {
   if (usingSpring()) throw new Error(SPRING_ABSENT);
   const { error } = await client.rpc('envoyer_remarque', {
     p_intervention_id: input.interventionId,
     p_destinataires: input.destinataires,
     p_message: input.message,
-    p_equipes: input.equipes && input.equipes.length > 0 ? input.equipes : null,
+    p_equipes: input.equipes && input.equipes.length > 0 ? input.equipes : undefined,
   });
   if (error) throw new Error(error.message);
 }
@@ -541,7 +543,7 @@ export async function enregistrerTempsOperatoire(
   const { error } = await client.rpc('enregistrer_temps_operatoire', {
     p_intervention_id: input.interventionId,
     p_moment: input.moment,
-    p_heure: input.heure ? input.heure.toISOString() : null,
+    p_heure: input.heure ? input.heure.toISOString() : undefined,
   });
   if (error) throw new Error(error.message);
 }
@@ -623,5 +625,5 @@ export async function recommandations(client: BlocNovaClient, interventionId: st
   if (usingSpring()) throw new Error(SPRING_ABSENT);
   return unwrap(
     await client.rpc('recommandations_intervention', { p_intervention_id: interventionId }),
-  ) as Recommandations;
+  ) as unknown as Recommandations;
 }

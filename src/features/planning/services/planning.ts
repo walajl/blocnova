@@ -109,12 +109,12 @@ export async function planifierIntervention(
       // calendrier. C'est la distinction qui avait déjà été manquée une fois dans
       // les deux sens — voir `bornesDuJour`.
       p_date_prevue: input.datePrevue.toISOString(),
-      p_chirurgien_id: input.chirurgienId ?? null,
-      p_instrumentiste_id: input.instrumentisteId ?? null,
-      p_panseur_id: input.panseurId ?? null,
+      p_chirurgien_id: input.chirurgienId ?? undefined,
+      p_instrumentiste_id: input.instrumentisteId ?? undefined,
+      p_panseur_id: input.panseurId ?? undefined,
       p_urgence: input.urgence ?? false,
-      p_score_asa: input.scoreAsa ?? null,
-      p_duree_prevue_min: input.dureePrevueMin ?? null,
+      p_score_asa: input.scoreAsa ?? undefined,
+      p_duree_prevue_min: input.dureePrevueMin ?? undefined,
     }),
   ) as unknown as { id: string };
 }

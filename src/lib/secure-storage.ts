@@ -35,9 +35,23 @@ const chunkKey = (key: string, index: number) => `${key}.${index}`;
 const isWeb = Platform.OS === 'web';
 
 // A browser cannot provide the same hardware-backed guarantee as SecureStore.
-// Keep the session only for the lifetime of this tab instead of writing a
-// bearer token containing access to patient data into localStorage.
+// The session lives for the lifetime of this tab, never in localStorage, where
+// a bearer token to patient data would outlive the browser and every tab.
+//
+// sessionStorage rather than plain memory: memory signed staff out on every
+// page refresh, and a script able to read sessionStorage could already read
+// the session from memory, so nothing is exposed that was not before. It is
+// cleared when the tab or the browser closes, which on a shared ward PC is the
+// point. Where sessionStorage is unavailable, memory remains the fallback.
 const webMemory = new Map<string, string>();
+
+function tabStorage(): Storage | null {
+  try {
+    return typeof sessionStorage === 'undefined' ? null : sessionStorage;
+  } catch {
+    return null;
+  }
+}
 
 function splitIntoChunks(value: string): string[] {
   const chunks: string[] = [];
@@ -66,7 +80,8 @@ async function clearChunks(key: string, from: number, to: number): Promise<void>
 export const secureStorage = {
   async getItem(key: string): Promise<string | null> {
     if (isWeb) {
-      return webMemory.get(key) ?? null;
+      const tab = tabStorage();
+      return tab ? tab.getItem(key) : (webMemory.get(key) ?? null);
     }
 
     const count = await readChunkCount(key);
@@ -89,7 +104,9 @@ export const secureStorage = {
 
   async setItem(key: string, value: string): Promise<void> {
     if (isWeb) {
-      webMemory.set(key, value);
+      const tab = tabStorage();
+      if (tab) tab.setItem(key, value);
+      else webMemory.set(key, value);
       return;
     }
 
@@ -110,6 +127,7 @@ export const secureStorage = {
 
   async removeItem(key: string): Promise<void> {
     if (isWeb) {
+      tabStorage()?.removeItem(key);
       webMemory.delete(key);
       return;
     }

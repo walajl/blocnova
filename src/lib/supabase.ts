@@ -1,18 +1,19 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { Platform } from 'react-native';
 
+import type { Database } from '@/types/database';
+
 import { secureStorage } from './secure-storage';
 
 /**
- * Untyped until the schema types are generated.
+ * Typed against the schema: every table, column and function call is checked.
  *
- * `npx supabase gen types typescript --local > src/types/database.ts` produces
- * them from the live database; this alias then becomes
- * `SupabaseClient<Database>` and every query gains column-level type checking.
- * Hand-writing that file would defeat the point, since its whole value is being
- * derived from the migrations rather than restated alongside them.
+ * `src/types/database.ts` is generated from the live database
+ * (`npx supabase gen types typescript --project-id <ref> --schema public`),
+ * never written by hand: its whole value is being derived from the migrations
+ * rather than restated alongside them. Regenerate it after each migration.
  */
-export type BlocNovaClient = SupabaseClient;
+export type BlocNovaClient = SupabaseClient<Database>;
 
 /**
  * Build a client for a given hospital server.
@@ -22,7 +23,7 @@ export type BlocNovaClient = SupabaseClient;
  * bake in whatever address happened to be known before storage was read.
  */
 export function createBlocNovaClient(url: string, anonKey: string): BlocNovaClient {
-  return createClient(url, anonKey, {
+  return createClient<Database>(url, anonKey, {
     auth: {
       // Sessions live in the hardware-backed keychain on device, chunked to stay
       // under SecureStore's 2048-byte value limit. See secure-storage.ts.

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useAuth } from '@/features/auth/AuthProvider';
+import type { AppRole } from '@/types/domain';
 
 import * as api from '../services/interventions';
 import type { ChecklistFlags } from '../types';
@@ -278,7 +279,7 @@ export function useEnvoyerRemarque(interventionId: string | null) {
   const { client } = useAuth();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: { destinataires: string[]; equipes: string[]; message: string }) =>
+    mutationFn: (input: { destinataires: AppRole[]; equipes: string[]; message: string }) =>
       api.envoyerRemarque(client!, { interventionId: interventionId as string, ...input }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['alertes'] }),
   });

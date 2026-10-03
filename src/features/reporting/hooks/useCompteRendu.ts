@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api, usingSpring } from '@/lib/api';
 import { useAuth } from '@/features/auth/AuthProvider';
+import type { Json } from '@/types/database';
 
 import type { CompteRenduData } from '../types';
 
@@ -17,10 +18,10 @@ export function useCompteRenduData(interventionId: string | undefined) {
         return row.contenu;
       }
       const { data, error } = await client!.rpc('assembler_compte_rendu', {
-        p_intervention_id: interventionId,
+        p_intervention_id: interventionId!, // the query only runs with an id
       });
       if (error) throw new Error(error.message);
-      return data as CompteRenduData;
+      return data as unknown as CompteRenduData;
     },
     enabled: !!client && !!interventionId,
   });
@@ -44,7 +45,7 @@ export function useCompteRenduSignature(interventionId: string | undefined) {
       const { data, error } = await client!
         .from('comptes_rendus')
         .select('valide_at, valide_par')
-        .eq('intervention_id', interventionId)
+        .eq('intervention_id', interventionId!)
         .maybeSingle();
       if (error) throw new Error(error.message);
       return data as { valide_at: string | null; valide_par: string | null } | null;
@@ -66,7 +67,7 @@ export function useValiderCompteRendu(interventionId: string) {
       }
       const { error } = await client!.rpc('valider_compte_rendu', {
         p_intervention_id: interventionId,
-        p_contenu: contenu,
+        p_contenu: contenu as unknown as Json,
       });
       if (error) throw new Error(error.message);
     },
