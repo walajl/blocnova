@@ -47,6 +47,9 @@ export const color = {
   // screen actually draws is checked in src/theme/__tests__/contrast.test.ts.
   primary: '#005e55',
   onPrimary: '#ffffff',
+  // Une étiquette QR : noir et blanc purs, c'est ce que lit un scanner.
+  qrDark: '#000000',
+  qrLight: '#ffffff',
   primaryContainer: '#005950',
   onPrimaryContainer: '#e0f2f1',
   inversePrimary: '#4db6ac',

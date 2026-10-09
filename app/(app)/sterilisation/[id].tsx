@@ -14,6 +14,8 @@ import {
   useRowDirection,
 } from '@/components/ui';
 import { BoiteStatusChip } from '@/features/sterilisation/components/BoiteStatusChip';
+import { EtiquetteQr } from '@/features/sterilisation/components/EtiquetteQr';
+import { HistoriqueBoite } from '@/features/sterilisation/components/HistoriqueBoite';
 import {
   useBoite,
   useComposition,
@@ -132,6 +134,14 @@ export default function BoiteDetailScreen() {
           <Fact label={t('sterilExpiresOn')} value={formatDate(boite.date_expiration)} />
         </Row>
       </Card>
+
+      {/* Carnet : à chaque boîte, qui l'a stérilisée, à chaque fois. */}
+      <HistoriqueBoite boiteId={boite.id} />
+
+      {/* Ceux qui composent les boîtes impriment leur étiquette. */}
+      {peut(role, 'composer') ? (
+        <EtiquetteQr secret={boite.qr_hash} code={boite.code} libelle={boite.libelle} />
+      ) : null}
 
       {error ? (
         <Card style={styles.errorCard}>

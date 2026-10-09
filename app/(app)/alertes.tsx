@@ -9,6 +9,7 @@ import {
   useOpenAlerts,
   type Alerte,
 } from '@/features/alerts/hooks/useAlerts';
+import { RemarqueCard } from '@/features/interventions/components/Carnet';
 import { useTranslation } from '@/i18n';
 import { color, space } from '@/theme/tokens';
 
@@ -80,6 +81,10 @@ export default function AlertesScreen() {
       ) : (
         (alertes ?? []).map((alerte) => <LigneAlerte key={alerte.id} alerte={alerte} />)
       )}
+
+      {/* Carnet : « la partie alerte reçoit et envoie ». Envoyer à un rôle ou à
+          une équipe, depuis la même page où l'on reçoit. */}
+      <RemarqueCard interventionId={null} />
     </Screen>
   );
 }

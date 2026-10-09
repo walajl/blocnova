@@ -92,6 +92,8 @@ export interface InterventionConsommable {
   consommable_id: string;
   quantite_initiale: number;
   quantite_restante: number | null;
+  /** Compte final : retrouvées sur la table. Sur la table + restantes = ouvertes. */
+  quantite_sur_table: number | null;
   quantite_utilisee: number | null;
   consommable: Consommable;
 }

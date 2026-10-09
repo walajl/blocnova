@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { Button, Card, Input, Text } from '@/components/ui';
+import { preparerLecteurQr } from '@/features/interventions/services/lecteurQr';
 import { useTranslation } from '@/i18n';
 import { color, radius, space } from '@/theme/tokens';
 
@@ -14,18 +15,21 @@ export interface QrScannerProps {
   labels?: { manual: string; hint: string; camera: string };
 }
 
+preparerLecteurQr();
+
 /**
  * Tray QR scanner.
  *
- * Barcode scanning is unavailable on web, so the browser gets a manual entry
- * field instead. That is not a security hole: the field takes the QR payload
- * itself — 32 server-generated random bytes — not a tray code. Possessing it
- * still means a real label was read, which is the property the hash exists to
- * provide. It is simply slower than pointing a camera at it.
+ * The camera reads the label, in the installed app and in the browser alike.
+ * The web app used to offer only a typed field, and the QR holds 32 random
+ * bytes: on a phone opened in the browser, scanning a tray simply did not
+ * work (carnet: « scann plateau ma yemchich »). The typed field stays below
+ * the camera in the browser, for a PC without one. It is not a security hole:
+ * it takes the QR payload itself, not the tray code, so possessing it still
+ * means a real label was read.
  *
- * In practice this splits along the right lines anyway: the instrumentiste
- * scans at the instrument table with a phone, while the browser path exists
- * for supervision and for demonstrating the flow on a PC.
+ * The browser needs a secure origin for the camera: HTTPS, as on Vercel, and
+ * on the hospital server too.
  */
 export function QrScanner({ onScan, busy = false, labels }: QrScannerProps) {
   const { t } = useTranslation();
@@ -36,7 +40,12 @@ export function QrScanner({ onScan, busy = false, labels }: QrScannerProps) {
   };
 
   if (Platform.OS === 'web') {
-    return <ManualEntry onScan={onScan} busy={busy} label={l.manual} hint={l.hint} />;
+    return (
+      <View style={styles.web}>
+        <CameraScanner onScan={onScan} busy={busy} hint={l.camera} />
+        <ManualEntry onScan={onScan} busy={busy} label={l.manual} hint={l.hint} />
+      </View>
+    );
   }
   return <CameraScanner onScan={onScan} busy={busy} hint={l.camera} />;
 }
@@ -146,6 +155,7 @@ function ManualEntry({
 const CORNER = 28;
 
 const styles = StyleSheet.create({
+  web: { gap: space.md },
   permission: { alignItems: 'center', gap: space.md, padding: space.lg },
   centered: { textAlign: 'center' },
   manual: { gap: space.md },

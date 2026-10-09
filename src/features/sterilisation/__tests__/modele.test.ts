@@ -35,3 +35,14 @@ describe('moteur WebAssembly servi par l’application', () => {
     },
   );
 });
+
+// Le lecteur de QR des navigateurs sans BarcodeDetector (iPhone, PC Windows)
+// est en WebAssembly ; par défaut il le téléchargerait d'un CDN, que le
+// réseau de l'hôpital ne joint pas.
+describe('lecteur de QR servi par l’application', () => {
+  it('zxing_reader.wasm est celui du paquet installé', () => {
+    expect(sha256(join(racine, 'public/zxing/zxing_reader.wasm'))).toBe(
+      sha256(join(racine, 'node_modules/zxing-wasm/dist/reader/zxing_reader.wasm')),
+    );
+  });
+});

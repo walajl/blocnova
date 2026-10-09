@@ -35,6 +35,7 @@ const pairs: [string, keyof typeof color, keyof typeof color, number][] = [
   ['warning chip', 'onWarningContainer', 'warningContainer', AAA_TEXT],
   ['error chip and refusal cards', 'onErrorContainer', 'errorContainer', AAA_TEXT],
   ['neutral chip', 'onSurfaceVariant', 'surfaceContainerHigh', AAA_TEXT],
+  ['tray label QR code (read by a scanner)', 'qrDark', 'qrLight', AAA_TEXT],
   ['tray photo: number of an instrument to confirm', 'onPrimary', 'primary', AAA_TEXT],
   ['tray photo: number of an instrument already decided', 'onPrimary', 'onSurfaceVariant', AAA_TEXT],
   ['body text on a card', 'onSurface', 'surfaceContainerLowest', AAA_TEXT],

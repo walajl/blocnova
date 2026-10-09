@@ -155,6 +155,7 @@ public class InterventionService {
                  'consommable_id', ic.consommable_id,
                  'quantite_initiale', ic.quantite_initiale,
                  'quantite_restante', ic.quantite_restante,
+                'quantite_sur_table', ic.quantite_sur_table,
                  'quantite_utilisee', ic.quantite_utilisee,
                  'consommable', json_build_object(
                    'id', c.id, 'code', c.code, 'libelle', c.libelle,

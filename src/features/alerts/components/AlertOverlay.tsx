@@ -15,15 +15,19 @@ import { color, space } from '@/theme/tokens';
  * it. A surgeon looking at the field is not watching for a toast in a corner,
  * and an alert that can be swiped away by a stray glove is not an alert.
  *
- * Only critical alerts take over the screen. Escalating everything would make
- * the takeover routine, and a routine interruption gets ignored.
+ * Only critical alerts take over the screen, and personal calls to the room
+ * (« patient prêt » : come and scrub), which are addressed to one person and
+ * are time-critical for them. Escalating everything else would make the
+ * takeover routine, and a routine interruption gets ignored.
  */
 export function AlertOverlay() {
   const { t } = useTranslation();
   const { data: alerts } = useOpenAlerts();
   const acquitter = useAcquitterAlerte();
 
-  const critical = (alerts ?? []).find((a) => a.severite === 'critique');
+  const critical =
+    (alerts ?? []).find((a) => a.severite === 'critique') ?? (alerts ?? []).find((a) => a.personnelle);
+  const appel = critical?.severite !== 'critique';
   const pulse = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -56,7 +60,7 @@ export function AlertOverlay() {
           <MaterialIcons name="warning" size={72} color={color.onTertiary} />
         </Animated.View>
         <Text variant="displayLg" style={styles.title}>
-          {t('alertTitle')}
+          {t(appel ? 'alertCallTitle' : 'alertTitle')}
         </Text>
         <Text variant="titleMd" style={styles.message}>
           {critical.message}

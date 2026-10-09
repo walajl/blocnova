@@ -47,12 +47,14 @@ export default function ClotureScreen() {
   const cloturer = useCloseIntervention(id);
   const journaliser = useJournaliserSuggestion(id);
 
+  // Le compte final, deux nombres par consommable : sur la table, dans le paquet.
   const [remaining, setRemaining] = useState<Record<string, number>>({});
+  const [onTable, setOnTable] = useState<Record<string, number>>({});
   const [error, setError] = useState<string | null>(null);
   const [closed, setClosed] = useState(false);
 
-  /** What the append-only log says was used, per consumable. */
-  const logged = useMemo(() => {
+  /** Ce qui a été ouvert pendant l'acte, par consommable (le journal per-opératoire). */
+  const added = useMemo(() => {
     const map: Record<string, number> = {};
     for (const e of events ?? []) map[e.consommable_id] = (map[e.consommable_id] ?? 0) + e.quantite;
     return map;
@@ -67,6 +69,7 @@ export default function ClotureScreen() {
     const lignes = (declared ?? []).map((d) => ({
       consommable_id: d.consommable_id,
       quantite_restante: remaining[d.consommable_id] ?? d.quantite_restante ?? 0,
+      quantite_sur_table: onTable[d.consommable_id] ?? d.quantite_sur_table ?? 0,
     }));
     if (lignes.length === 0) return;
     try {
@@ -125,40 +128,49 @@ export default function ClotureScreen() {
     <Card style={styles.gap}>
       <Text variant="labelSm" tone="onSurfaceVariant">{t('closureRemaining').toUpperCase()}</Text>
       {(declared ?? []).map((line) => {
-        const value = remaining[line.consommable_id] ?? line.quantite_restante ?? 0;
-        const used = line.quantite_initiale - value;
-        const loggedTotal = logged[line.consommable_id] ?? 0;
-        // The two independent measurements shown side by side before anyone
-        // attempts to close, so a mismatch is visible rather than a surprise.
-        const agrees = used === loggedTotal;
+        const paquet = remaining[line.consommable_id] ?? line.quantite_restante ?? 0;
+        const table = onTable[line.consommable_id] ?? line.quantite_sur_table ?? 0;
+        const ouvert = line.quantite_initiale;
+        // Carnet : « sur la table et dans le paquet, ça doit être égal, exactement ».
+        // Le verdict s'affiche avant toute tentative de clôture.
+        const juste = table + paquet === ouvert;
 
         return (
-          <Row key={line.id} style={styles.countRow}>
-            <View style={styles.flex}>
-              <Text variant="bodyLg" tone="onSurface" numberOfLines={1}>
+          <View key={line.id} style={styles.countLine}>
+            <Row style={styles.countRow}>
+              <Text variant="bodyLg" tone="onSurface" numberOfLines={1} style={styles.flex}>
                 {line.consommable.libelle}
               </Text>
-              <Text variant="labelSm" tone={agrees ? 'onSurfaceVariant' : 'error'}>
-                {t('closureUsed')} {used} · {t('closureLogged')} {loggedTotal}
+              <Text variant="labelSm" tone="onSurfaceVariant">{t('closureOpened').toUpperCase()}</Text>
+              <Text variant="monoData" tone="onSurface" style={styles.count}>{ouvert}</Text>
+            </Row>
+            {added[line.consommable_id] ? (
+              <Text variant="labelSm" tone="onSurfaceVariant">
+                {t('perOpAdded', { n: added[line.consommable_id] })}
               </Text>
-            </View>
-            <Step
-              icon="remove"
-              onPress={() =>
-                setRemaining((p) => ({ ...p, [line.consommable_id]: Math.max(0, value - 1) }))
-              }
+            ) : null}
+            <Compteur
+              label={t('closureOnTable')}
+              value={table}
+              onChange={(v) => setOnTable((p) => ({ ...p, [line.consommable_id]: v }))}
             />
-            <Text variant="monoData" tone="onSurface" style={styles.count}>{value}</Text>
-            <Step
-              icon="add"
-              onPress={() =>
-                setRemaining((p) => ({
-                  ...p,
-                  [line.consommable_id]: Math.min(line.quantite_initiale, value + 1),
-                }))
-              }
+            <Compteur
+              label={t('closureInPacket')}
+              value={paquet}
+              max={ouvert}
+              onChange={(v) => setRemaining((p) => ({ ...p, [line.consommable_id]: v }))}
             />
-          </Row>
+            <Row style={styles.row}>
+              <StatusChip
+                tone={juste ? 'success' : 'danger'}
+                glyph={juste ? '✓' : '!'}
+                label={juste ? 'OK' : String(table + paquet - ouvert)}
+              />
+              <Text variant="labelSm" tone={juste ? 'onSurfaceVariant' : 'error'} style={styles.flex}>
+                {juste ? t('closureCountMatches') : t('closureCountGap', { somme: table + paquet, ouvert })}
+              </Text>
+            </Row>
+          </View>
         );
       })}
       <Button
@@ -277,9 +289,37 @@ export default function ClotureScreen() {
   );
 }
 
-function Step({ icon, onPress }: { icon: 'add' | 'remove'; onPress: () => void }) {
+/** Un nombre du compte final, au pas d'une compresse : gros boutons, gants. */
+function Compteur({
+  label,
+  value,
+  max,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  max?: number;
+  onChange: (value: number) => void;
+}) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={styles.stepButton}>
+    <Row style={styles.countRow}>
+      <Text variant="bodyMd" tone="onSurface" style={styles.flex}>
+        {label}
+      </Text>
+      <Step icon="remove" label={`${label} : -1`} onPress={() => onChange(Math.max(0, value - 1))} />
+      <Text variant="monoData" tone="onSurface" style={styles.count}>{value}</Text>
+      <Step
+        icon="add"
+        label={`${label} : +1`}
+        onPress={() => onChange(max === undefined ? value + 1 : Math.min(max, value + 1))}
+      />
+    </Row>
+  );
+}
+
+function Step({ icon, label, onPress }: { icon: 'add' | 'remove'; label?: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.stepButton}>
       <MaterialIcons name={icon} size={20} color={color.onSurface} />
     </Pressable>
   );
@@ -291,6 +331,7 @@ const styles = StyleSheet.create({
   row: { alignItems: 'center', flexDirection: 'row', gap: space.sm },
   back: { alignItems: 'center', flexDirection: 'row', gap: space.xs },
   countRow: { alignItems: 'center', flexDirection: 'row', gap: space.sm, minHeight: touchTarget },
+  countLine: { borderTopColor: color.outlineVariant, borderTopWidth: 1, gap: space.xs, paddingTop: space.sm },
   assessRow: { alignItems: 'center', flexDirection: 'row', gap: space.sm, minHeight: touchTarget },
   count: { minWidth: 32, textAlign: 'center' },
   stepButton: {

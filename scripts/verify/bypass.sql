@@ -53,7 +53,7 @@ insert into public.intervention_consommables
 select 'dddddddd-0000-0000-0000-000000000001',
        (select id from public.consommables order by code limit 1), 4, 0;
 
--- A second case, correctly reconciled: 2 opened, 0 remaining, 2 logged, and a
+-- A second case, correctly reconciled: 2 opened, 2 on the table, 0 in the packet, and a
 -- closing checklist. Section 8 closes and signs it. Without that control this
 -- suite would pass just as well if the guards refused everything.
 insert into public.interventions
@@ -64,16 +64,9 @@ select 'dddddddd-0000-0000-0000-000000000002',
        :'chir_id', now(), 'en_cours';
 
 insert into public.intervention_consommables
-  (intervention_id, consommable_id, quantite_initiale, quantite_restante)
+  (intervention_id, consommable_id, quantite_initiale, quantite_restante, quantite_sur_table)
 select 'dddddddd-0000-0000-0000-000000000002',
-       (select id from public.consommables order by code limit 1), 2, 0;
-
-insert into public.intervention_consommations
-  (intervention_id, consommable_id, quantite, enregistre_par, client_event_id)
-select 'dddddddd-0000-0000-0000-000000000002',
-       (select id from public.consommables order by code limit 1), 1,
-       :'pans_id', gen_random_uuid()
-from generate_series(1, 2);
+       (select id from public.consommables order by code limit 1), 2, 0, 2;
 
 insert into public.checklists_securite
   (intervention_id, phase, rien_a_signaler, created_by)
@@ -326,7 +319,7 @@ end;
 $t$;
 
 \echo ''
-\echo '=== 10. Robustesse de auth_role() et voie d'administration ==='
+\echo '=== 10. Robustesse de auth_role() et voie d''administration ==='
 
 do $t$
 declare v_role text; v_count integer;
@@ -420,7 +413,7 @@ begin
     (intervention_id, consommable_id, quantite, enregistre_par, client_event_id)
   select v_case, id, 3, v_pans, gen_random_uuid()
     from public.consommables where id <> v_cons limit 1;
-  update public.intervention_consommables set quantite_restante = 10
+  update public.intervention_consommables set quantite_restante = 10, quantite_sur_table = 0
    where intervention_id = v_case;
   insert into public.checklists_securite (intervention_id, phase, created_by, rien_a_signaler)
   values (v_case, 'apres_intervention', v_pans, true)
@@ -496,11 +489,8 @@ begin
                                     date_prevue, statut, is_synthetic)
   values (v_pat, v_acte, v_chir, v_pans, now(), 'en_cours', true) returning id into v_case;
   insert into public.intervention_consommables
-    (intervention_id, consommable_id, quantite_initiale, quantite_restante)
-  values (v_case, v_cons, 10, 6);
-  insert into public.intervention_consommations
-    (intervention_id, consommable_id, quantite, enregistre_par, client_event_id)
-  values (v_case, v_cons, 4, v_pans, gen_random_uuid());
+    (intervention_id, consommable_id, quantite_initiale, quantite_restante, quantite_sur_table)
+  values (v_case, v_cons, 10, 6, 4);
   insert into public.checklists_securite (intervention_id, phase, created_by, rien_a_signaler)
   values (v_case, 'apres_intervention', v_pans, true);
 -- La clôture exige désormais le Sign Out OMS complet (carnet du 19/09).
@@ -525,7 +515,8 @@ on conflict (intervention_id, moment) do update set complete = true;
   begin
     perform public.enregistrer_comptage_final(
       v_case, json_build_array(json_build_object('consommable_id', v_cons,
-                                                 'quantite_restante', 0))::jsonb);
+                                                 'quantite_restante', 0,
+                                                 'quantite_sur_table', 10))::jsonb);
   exception when others then v_msg := sqlerrm; end;
   execute 'reset role';
   perform pg_temp.assert(v_msg is not null,
@@ -546,10 +537,7 @@ on conflict (intervention_id, moment) do update set complete = true;
   select count(*) into v_n
     from public.intervention_consommables ic
    where ic.intervention_id = v_case
-     and ic.quantite_utilisee is distinct from coalesce((
-       select sum(q.quantite) from public.intervention_consommations q
-        where q.intervention_id = ic.intervention_id
-          and q.consommable_id = ic.consommable_id), 0);
+     and ic.quantite_sur_table + ic.quantite_restante is distinct from ic.quantite_initiale;
   perform pg_temp.assert(v_n = 0,
     'A closed case stays reconciled — the guarantee outlives the moment of closure');
 

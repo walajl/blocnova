@@ -221,6 +221,12 @@ export const fr = {
   sterilTrayLabel: 'Libellé',
   sterilTrayType: 'Spécialité',
   sterilInstruments: 'Instruments',
+  sterilLabel: 'Étiquette de la boîte',
+  sterilHistory: 'Stérilisations de la boîte',
+  sterilHistoryNone: "Cette boîte n'est encore passée par aucun autoclave.",
+  sterilHistoryBy: 'par {{nom}}',
+  sterilLabelQr: 'QR de la boîte {{code}}',
+  sterilLabelPrint: "Imprimer l'étiquette",
   sterilSearch: 'Chercher un instrument',
   sterilSearchHint: 'Kocher, écarteur, INS-PIN…',
   sterilSearchNone: 'Aucun instrument ne correspond à « {{q}} ».',
@@ -360,8 +366,9 @@ export const fr = {
 
   // During the intervention
   perOpTitle: "Pendant l'intervention",
-  perOpTap: 'Appuyez pour ajouter une unité',
-  perOpTotal: 'Total',
+  perOpTap: 'Ajoutez chaque compresse ouverte pendant l’acte : elle s’ajoute au total ouvert.',
+  perOpTotal: 'Total ouvert',
+  perOpAdded: 'dont {{n}} ajoutées pendant l’acte',
   perOpRecent: 'Derniers enregistrements',
   perOpUndo: 'Corriger (-1)',
   perOpOpen: "Suivi per-opératoire",
@@ -370,7 +377,12 @@ export const fr = {
   // Closure
   closureTitle: "Fin d'intervention",
   closureOpen: 'Clôture',
-  closureRemaining: 'Quantité restante',
+  closureRemaining: 'Compte final',
+  closureOpened: 'Ouvertes',
+  closureOnTable: 'Sur la table',
+  closureInPacket: 'Dans le paquet',
+  closureCountMatches: 'Sur la table + dans le paquet = ouvertes : le compte est juste.',
+  closureCountGap: 'Sur la table + dans le paquet = {{somme}}, ouvertes {{ouvert}} : recomptez.',
   closureUsed: 'Utilisé',
   closureTypical: 'Habituel',
   closureLogged: 'Journalisé',
@@ -384,6 +396,7 @@ export const fr = {
 
   // Alerts — the surgeon's takeover screen
   alertTitle: 'ALERTE BLOC',
+  alertCallTitle: 'APPEL EN SALLE',
   alertAcknowledge: 'Acquitter',
   alertNone: 'Aucune alerte',
 
@@ -707,6 +720,12 @@ export const ar: Record<TranslationKey, string> = {
   sterilTrayLabel: 'التسمية',
   sterilTrayType: 'الاختصاص',
   sterilInstruments: 'الأدوات',
+  sterilLabel: 'ملصق الصندوق',
+  sterilHistory: 'تعقيمات الصندوق',
+  sterilHistoryNone: 'لم يمر هذا الصندوق بعد بأي جهاز تعقيم.',
+  sterilHistoryBy: 'بواسطة {{nom}}',
+  sterilLabelQr: 'رمز QR للصندوق {{code}}',
+  sterilLabelPrint: 'طباعة الملصق',
   sterilSearch: 'البحث عن أداة',
   sterilSearchHint: 'كوخر، مبعد، INS-PIN…',
   sterilSearchNone: 'لا توجد أداة تطابق « {{q}} ».',
@@ -835,8 +854,9 @@ export const ar: Record<TranslationKey, string> = {
   checklistSave: 'حفظ قائمة التحقق',
 
   perOpTitle: 'أثناء العملية',
-  perOpTap: 'اضغط لإضافة وحدة',
-  perOpTotal: 'المجموع',
+  perOpTap: 'أضف كل ضمادة تُفتح أثناء العملية: تُضاف إلى المجموع المفتوح.',
+  perOpTotal: 'المجموع المفتوح',
+  perOpAdded: 'منها {{n}} أضيفت أثناء العملية',
   perOpRecent: 'آخر التسجيلات',
   perOpUndo: 'تصحيح (-1)',
   perOpOpen: 'المتابعة أثناء العملية',
@@ -844,7 +864,12 @@ export const ar: Record<TranslationKey, string> = {
 
   closureTitle: 'نهاية العملية',
   closureOpen: 'الإقفال',
-  closureRemaining: 'الكمية المتبقية',
+  closureRemaining: 'العدّ النهائي',
+  closureOpened: 'المفتوحة',
+  closureOnTable: 'على الطاولة',
+  closureInPacket: 'في العلبة',
+  closureCountMatches: 'على الطاولة + في العلبة = المفتوحة: العدّ صحيح.',
+  closureCountGap: 'على الطاولة + في العلبة = {{somme}}، المفتوحة {{ouvert}}: أعد العدّ.',
   closureUsed: 'المستعمل',
   closureTypical: 'المعتاد',
   closureLogged: 'المسجّل',
@@ -856,6 +881,7 @@ export const ar: Record<TranslationKey, string> = {
   closureObservations: '{{count}} حالة مماثلة',
 
   alertTitle: 'إنذار الجناح',
+  alertCallTitle: 'نداء إلى القاعة',
   alertAcknowledge: 'إقرار بالاستلام',
   alertNone: 'لا توجد إنذارات',
 

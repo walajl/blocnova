@@ -16,6 +16,7 @@
     "@tensorflow/tfjs-core": "4.22.0",
     "@types/jest": "29.5.14",
     "babel-preset-expo": "~57.0.0",
+    "barcode-detector": "3.2.2",
     "expo": "~57.0.19",
     "expo-camera": "~57.0.4",
     "expo-constants": "~57.0.17",
@@ -36,7 +37,8 @@
     "react-native": "0.86.3",
     "react-native-safe-area-context": "~5.7.0",
     "react-native-screens": "~4.26.0",
-    "react-native-web": "^0.21.2"
+    "react-native-web": "^0.21.2",
+    "toqr": "0.1.1"
   },
   "devDependencies": {
     "@testing-library/react-native": "^14.0.1",

@@ -144,12 +144,13 @@ export default function PerOpScreen() {
                 {/* Large monospace: read across a room, and digits that cannot
                     be confused with one another. */}
                 <Text variant="monoData" tone="onSurface" style={styles.bigNumber}>
-                  {total}
-                </Text>
-                <Text variant="labelSm" tone="onSurfaceVariant">
-                  / {line.quantite_initiale}
+                  {line.quantite_initiale}
                 </Text>
               </Row>
+              {/* Ce qui s'est ajouté pendant l'acte, appui par appui. */}
+              {total !== 0 ? (
+                <Text variant="labelSm" tone="onSurfaceVariant">{t('perOpAdded', { n: total })}</Text>
+              ) : null}
 
               {/* The whole card is the target, not a small button: gloved hands,
                   one-handed, under time pressure. */}

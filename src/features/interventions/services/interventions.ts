@@ -114,7 +114,7 @@ export async function listInterventionConsommables(
     await client
       .from('intervention_consommables')
       .select(
-        'id, consommable_id, quantite_initiale, quantite_restante, quantite_utilisee, consommable:consommables(id, code, libelle, type, unite)',
+        'id, consommable_id, quantite_initiale, quantite_restante, quantite_sur_table, quantite_utilisee, consommable:consommables(id, code, libelle, type, unite)',
       )
       .eq('intervention_id', interventionId),
   ) as unknown as InterventionConsommable[];
@@ -282,7 +282,7 @@ export async function enregistrerComptageFinal(
   client: BlocNovaClient,
   input: {
     interventionId: string;
-    lignes: { consommable_id: string; quantite_restante: number }[];
+    lignes: { consommable_id: string; quantite_restante: number; quantite_sur_table: number }[];
   },
 ): Promise<void> {
   if (usingSpring()) {

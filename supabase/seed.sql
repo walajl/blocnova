@@ -496,39 +496,23 @@ begin
       v_compresses := v_compresses * 3;
     end if;
 
+    -- Compté comme au bloc : ouvert = sur la table + resté dans le paquet.
     insert into public.intervention_consommables
-      (intervention_id, consommable_id, quantite_initiale, quantite_restante)
+      (intervention_id, consommable_id, quantite_initiale, quantite_restante, quantite_sur_table)
     values
-      (r.id, v_compresse, v_compresses + 10, 10),
-      (r.id, v_champ,     v_champs + 4,      4),
-      (r.id, v_fil,       v_fils + 2,        2)
+      (r.id, v_compresse, v_compresses + 10, 10, v_compresses),
+      (r.id, v_champ,     v_champs + 4,      4,  v_champs),
+      (r.id, v_fil,       v_fils + 2,        2,  v_fils)
     on conflict (intervention_id, consommable_id) do nothing;
 
     n := n + 1;
   end loop;
 
-  -- Le journal per-opératoire correspondant.
-  --
-  -- Sans lui, chaque intervention historique est clôturée avec « 7 utilisés,
-  -- 0 journalisés » : la base du projet contiendrait 1 920 opérations que son
-  -- propre contrôle de sécurité aurait refusées, ce qui est la première requête
-  -- qu'un jury attentif écrit. Un événement par ligne portant la quantité
-  -- totale : le détail per-opératoire d'un cas historique n'est affiché nulle
-  -- part, et seules les sommes alimentent la ligne de base statistique — une
-  -- granularité fabriquée plus fine serait de la fausse précision.
-  insert into public.intervention_consommations
-    (intervention_id, consommable_id, quantite, enregistre_par, enregistre_at, client_event_id)
-  select ic.intervention_id, ic.consommable_id, ic.quantite_utilisee,
-         coalesce(i.panseur_id, i.instrumentiste_id, i.chirurgien_id),
-         coalesce(i.heure_fin, i.date_prevue),
-         -- Dérivée de la ligne : rejouer le seed ne double aucun comptage.
-         md5(ic.intervention_id::text || ':' || ic.consommable_id::text)::uuid
-    from public.intervention_consommables ic
-    join public.interventions i on i.id = ic.intervention_id
-   where i.statut = 'terminee' and i.is_synthetic
-     and ic.quantite_utilisee > 0
-     and coalesce(i.panseur_id, i.instrumentiste_id, i.chirurgien_id) is not null
-  on conflict (client_event_id) do nothing;
+  -- Pas de journal per-opératoire pour l'historique : le journal compte les
+  -- compresses ouvertes EN COURS d'acte (migration 20261009100000), et chaque
+  -- ligne s'ajoute au total ouvert. Des lignes fabriquées doubleraient les
+  -- totaux de 1 920 actes et la ligne de base du filet de sécurité avec eux.
+  -- Le compte final (sur la table + dans le paquet) suffit à les réconcilier.
 
   raise notice 'consumable history generated for % interventions', n;
 end;

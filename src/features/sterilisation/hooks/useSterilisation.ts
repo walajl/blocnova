@@ -18,6 +18,7 @@ export const sterilisationKeys = {
   boites: () => [...sterilisationKeys.all, 'boites'] as const,
   boite: (id: string) => [...sterilisationKeys.all, 'boite', id] as const,
   composition: (id: string) => [...sterilisationKeys.all, 'composition', id] as const,
+  historique: (id: string) => [...sterilisationKeys.all, 'historique', id] as const,
   instruments: () => [...sterilisationKeys.all, 'instruments'] as const,
   autoclaves: () => [...sterilisationKeys.all, 'autoclaves'] as const,
   cycles: () => [...sterilisationKeys.all, 'cycles'] as const,
@@ -39,6 +40,15 @@ export function useBoite(id: string | undefined) {
     queryKey: sterilisationKeys.boite(id ?? ''),
     queryFn: () => api.getBoite(client!, id!),
     enabled: !!client && !!id,
+  });
+}
+
+export function useHistoriqueBoite(boiteId: string | undefined) {
+  const { client } = useAuth();
+  return useQuery({
+    queryKey: sterilisationKeys.historique(boiteId ?? ''),
+    queryFn: () => api.historiqueBoite(client!, boiteId!),
+    enabled: !!client && !!boiteId,
   });
 }
 

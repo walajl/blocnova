@@ -13,6 +13,8 @@ export interface Alerte {
   created_at: string;
   acquittee_at: string | null;
   destinataire_role: string | null;
+  /** Adressée à l'utilisateur en personne : un appel en salle (« patient prêt »). */
+  personnelle?: boolean;
 }
 
 const alertKeys = { open: ['alertes', 'open'] as const };

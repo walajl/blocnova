@@ -63,15 +63,14 @@ begin
 
   v_lignes := json_build_array(json_build_object('consommable_id', v_cons, 'quantite_initiale', 10))::text;
 
-  -- Un cas en cours, compte juste : 10 ouverts, 6 restants, 4 journalisés.
+  -- Un cas en cours, compte juste : 10 ouverts, 4 sur la table, 6 dans le paquet.
   insert into public.interventions (patient_id, acte_id, salle_id, chirurgien_id, instrumentiste_id,
                                     panseur_id, date_prevue, statut, is_synthetic)
   values (v_pat, v_acte, v_salle, v_chir, v_instru, v_pans, now(), 'en_cours', true)
   returning id into v_case;
-  insert into public.intervention_consommables (intervention_id, consommable_id, quantite_initiale, quantite_restante)
-  values (v_case, v_cons, 10, 6);
-  insert into public.intervention_consommations (intervention_id, consommable_id, quantite, enregistre_par, client_event_id)
-  values (v_case, v_cons, 4, v_pans, gen_random_uuid());
+  insert into public.intervention_consommables
+    (intervention_id, consommable_id, quantite_initiale, quantite_restante, quantite_sur_table)
+  values (v_case, v_cons, 10, 6, 4);
   -- Un plateau utilisé pour cet acte.
   update public.boites set statut = 'en_utilisation' where id = v_boite;
   insert into public.intervention_boites (intervention_id, boite_id, scanne_at, scanne_par, sterilite_confirmee)
@@ -110,8 +109,9 @@ begin
   perform pg_temp.verdict(
     pg_temp.essayer(v_surv, format('select public.enregistrer_consommation(%L, %L, 1, gen_random_uuid())', v_case, v_cons)) is null,
     'CONTRÔLE POSITIF : le surveillant garde la main sur le comptage');
-  -- On retire l'unité de contrôle pour garder le compte juste.
-  delete from public.intervention_consommations where intervention_id = v_case and enregistre_par = v_surv;
+  -- On annule l'ouverture de contrôle, comme le bouton « Annuler » : le total
+  -- ouvert redescend à 10 et le compte reste juste.
+  perform pg_temp.essayer(v_surv, format('select public.enregistrer_consommation(%L, %L, -1, gen_random_uuid())', v_case, v_cons));
 
   -- ===== 3. Clôture : panseur et instrumentiste, plus le chirurgien ========
   perform pg_temp.verdict(

@@ -119,11 +119,7 @@ select pg_temp.assert(
      from public.intervention_consommables ic
      join public.interventions i on i.id = ic.intervention_id
     where i.statut = 'terminee'
-      and ic.quantite_utilisee is distinct from (
-            select coalesce(sum(quantite), 0)
-              from public.intervention_consommations c
-             where c.intervention_id = ic.intervention_id
-               and c.consommable_id = ic.consommable_id)) = 0,
+      and ic.quantite_sur_table + ic.quantite_restante is distinct from ic.quantite_initiale) = 0,
   'Every closed intervention reconciles its counts, history included'
 );
 
@@ -177,13 +173,11 @@ begin
   insert into public.intervention_consommables (intervention_id, consommable_id, quantite_initiale, quantite_restante)
   values ('aaaaaaaa-0000-0000-0000-000000000001', v_compresse, 10, null);
 
-  -- (B) Both counts present but contradicting: 7 declared used, 5 logged.
+  -- (B) Both counts present but contradicting: 10 opened, 5 on the table + 3 in the packet.
   insert into public.interventions (id, patient_id, acte_id, date_prevue, heure_debut, statut)
   values ('aaaaaaaa-0000-0000-0000-000000000002', v_patient, v_acte, now(), now(), 'en_cours');
-  insert into public.intervention_consommables (intervention_id, consommable_id, quantite_initiale, quantite_restante)
-  values ('aaaaaaaa-0000-0000-0000-000000000002', v_compresse, 10, 3);
-  insert into public.intervention_consommations (intervention_id, consommable_id, quantite, enregistre_par, client_event_id)
-  values ('aaaaaaaa-0000-0000-0000-000000000002', v_compresse, 5, v_panseur, gen_random_uuid());
+  insert into public.intervention_consommables (intervention_id, consommable_id, quantite_initiale, quantite_restante, quantite_sur_table)
+  values ('aaaaaaaa-0000-0000-0000-000000000002', v_compresse, 10, 3, 5);
   insert into public.checklists_securite (intervention_id, phase, created_by, rien_a_signaler)
   values ('aaaaaaaa-0000-0000-0000-000000000002', 'apres_intervention', v_panseur, true);
 -- La clôture exige désormais le Sign Out OMS complet (carnet du 19/09).
@@ -191,11 +185,12 @@ insert into public.checklist_oms (intervention_id, moment, items, complete)
 values ('aaaaaaaa-0000-0000-0000-000000000002', 'sign_out', '{"comptage_correct": true}'::jsonb, true)
 on conflict (intervention_id, moment) do update set complete = true;
 
-  -- (C) Everything reconciles: 7 declared, 4 + 3 logged, checklist present.
+  -- (C) Everything reconciles: 3 declared at the start, 4 + 3 opened during the
+  --     case (10), 7 on the table + 3 in the packet, checklist present.
   insert into public.interventions (id, patient_id, acte_id, date_prevue, heure_debut, statut)
   values ('aaaaaaaa-0000-0000-0000-000000000003', v_patient, v_acte, now(), now(), 'en_cours');
-  insert into public.intervention_consommables (intervention_id, consommable_id, quantite_initiale, quantite_restante)
-  values ('aaaaaaaa-0000-0000-0000-000000000003', v_compresse, 10, 3);
+  insert into public.intervention_consommables (intervention_id, consommable_id, quantite_initiale, quantite_restante, quantite_sur_table)
+  values ('aaaaaaaa-0000-0000-0000-000000000003', v_compresse, 3, 3, 7);
   insert into public.intervention_consommations (intervention_id, consommable_id, quantite, enregistre_par, client_event_id)
   values ('aaaaaaaa-0000-0000-0000-000000000003', v_compresse, 4, v_panseur, gen_random_uuid()),
          ('aaaaaaaa-0000-0000-0000-000000000003', v_compresse, 3, v_panseur, gen_random_uuid());
@@ -209,8 +204,8 @@ on conflict (intervention_id, moment) do update set complete = true;
   -- (D) Reconciles, but the closing checklist was never completed.
   insert into public.interventions (id, patient_id, acte_id, date_prevue, heure_debut, statut)
   values ('aaaaaaaa-0000-0000-0000-000000000004', v_patient, v_acte, now(), now(), 'en_cours');
-  insert into public.intervention_consommables (intervention_id, consommable_id, quantite_initiale, quantite_restante)
-  values ('aaaaaaaa-0000-0000-0000-000000000004', v_compresse, 5, 5);
+  insert into public.intervention_consommables (intervention_id, consommable_id, quantite_initiale, quantite_restante, quantite_sur_table)
+  values ('aaaaaaaa-0000-0000-0000-000000000004', v_compresse, 5, 5, 0);
 end;
 $fx$;
 

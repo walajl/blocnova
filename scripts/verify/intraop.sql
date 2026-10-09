@@ -114,10 +114,11 @@ begin
   perform public.enregistrer_consommation(
     'dddddddd-0000-0000-0000-000000000001', v_cmp, v_cible - v_logged, gen_random_uuid());
 
-  -- Declared usage now agrees with the log, so the deterministic check passes
-  -- while the statistical one still says "unusual for this procedure".
+  -- The final count agrees with what was opened (on the table + in the packet
+  -- = opened), so the deterministic check passes while the statistical one
+  -- still says "unusual for this procedure".
   update public.intervention_consommables
-     set quantite_initiale = v_cible + 10, quantite_restante = 10
+     set quantite_initiale = v_cible + 10, quantite_restante = 10, quantite_sur_table = v_cible
    where intervention_id = 'dddddddd-0000-0000-0000-000000000001' and consommable_id = v_cmp;
 
   insert into public.checklists_securite (intervention_id, phase, created_by, rien_a_signaler)

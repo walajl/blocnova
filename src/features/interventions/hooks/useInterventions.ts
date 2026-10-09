@@ -180,6 +180,8 @@ export function useEnregistrerConsommation(interventionId: string) {
 
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: countKeys.consommations(interventionId) });
+      // Chaque ouverture s'ajoute au total ouvert, côté base.
+      void qc.invalidateQueries({ queryKey: interventionKeys.consommables(interventionId) });
     },
   });
 }
@@ -188,7 +190,7 @@ export function useComptageFinal(interventionId: string) {
   const { client } = useAuth();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (lignes: { consommable_id: string; quantite_restante: number }[]) =>
+    mutationFn: (lignes: { consommable_id: string; quantite_restante: number; quantite_sur_table: number }[]) =>
       api.enregistrerComptageFinal(client!, { interventionId, lignes }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: interventionKeys.consommables(interventionId) });

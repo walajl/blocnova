@@ -68,7 +68,7 @@ public class DashboardController {
   public List<Map<String, Object>> alertes(@AuthenticationPrincipal CurrentUser user) {
     return rls.asUser(user, j -> j.queryForList("""
         select id::text, intervention_id::text, severite::text, message,
-               created_at, acquittee_at, destinataire_role::text
+               created_at, acquittee_at, destinataire_role::text, personnelle
           from public.alertes_ouvertes(50)
         """));
   }

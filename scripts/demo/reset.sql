@@ -100,8 +100,9 @@ delete from public.comptes_rendus
 -- Resetting quantite_restante alone was not enough either: the fixture itself
 -- had drifted (2 compresses and 10 drapes declared, events appended by earlier
 -- runs), and nothing here rebuilt it. It is now rebuilt from scratch — one line,
--- 20 compresses opened and none returned, and five compresses logged one by one
--- during the operation, as the panseur would have tapped them.
+-- 15 compresses declared at the start, then five more opened one by one during
+-- the operation, as the panseur would have added them: 20 opened, no final
+-- count yet (on the table + in the packet must come to 20).
 delete from public.intervention_consommations
  where intervention_id = 'cccccccc-0000-0000-0000-000000000004';
 delete from public.intervention_consommables
@@ -109,7 +110,7 @@ delete from public.intervention_consommables
 
 insert into public.intervention_consommables
   (intervention_id, consommable_id, quantite_initiale, quantite_restante)
-select 'cccccccc-0000-0000-0000-000000000004', id, 20, 0
+select 'cccccccc-0000-0000-0000-000000000004', id, 15, null
   from public.consommables where code = 'CMP-10';
 
 insert into public.intervention_consommations
@@ -204,8 +205,8 @@ select 'trays sterile'   as item, count(*)::text from public.boites where statut
 union all select 'trays awaiting', count(*)::text from public.boites where statut = 'a_steriliser'
 union all select 'cases today',    count(*)::text from public.interventions
     where date_prevue >= date_trunc('day', now()) and date_prevue < date_trunc('day', now()) + interval '1 day'
-union all select 'case 4 declared used / logged',
-    (select sum(quantite_utilisee)::text from public.intervention_consommables
+union all select 'case 4 opened / added during the case',
+    (select sum(quantite_initiale)::text from public.intervention_consommables
       where intervention_id = 'cccccccc-0000-0000-0000-000000000004') || ' / ' ||
     (select sum(quantite)::text from public.intervention_consommations
       where intervention_id = 'cccccccc-0000-0000-0000-000000000004')

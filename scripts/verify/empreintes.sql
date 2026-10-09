@@ -137,10 +137,14 @@ begin
      and (output ->> 'retenu')::uuid = v_ins and (input_summary ->> 'photos_apprises')::int = 32;
   perform pg_temp.verdict(v_n = 1, 'avec l''instrument retenu, son auteur et ce que l''IA avait appris');
 
-  v_msg := pg_temp.essayer(v_agent, 'select public.journaliser_reconnaissance(''modele_test'', ''[]''::jsonb)');
+  -- Compté avant et après : sur une base en service, l'agent a déjà un journal.
   select count(*) into v_n from public.ai_suggestions
    where module = 'instrument_recognition' and accepted = false and accepted_by = v_agent;
-  perform pg_temp.verdict(v_msg is null and v_n = 1, 'une proposition écartée est journalisée comme refusée');
+  v_msg := pg_temp.essayer(v_agent, 'select public.journaliser_reconnaissance(''modele_test'', ''[]''::jsonb)');
+  perform pg_temp.verdict(
+    v_msg is null and (select count(*) from public.ai_suggestions
+                        where module = 'instrument_recognition' and accepted = false and accepted_by = v_agent) = v_n + 1,
+    'une proposition écartée est journalisée comme refusée');
 
   v_msg := pg_temp.essayer(v_agent, 'select public.journaliser_reconnaissance(''modele_test'', ''{"a":1}''::jsonb)');
   perform pg_temp.verdict(v_msg like '%Propositions invalides%', 'le journal refuse autre chose qu''une liste');

@@ -151,12 +151,17 @@ const state = async () => {
 const pans = await browser.newPage({ viewport: { width: 1400, height: 1000 } });
 await signIn(pans, 'BN-10005');
 await go(pans, `/interventions/${CASE4}/cloture`);
-await shown(pans, ['Utilisé', 'Habituel']);
+await shown(pans, ['OUVERTES', 'Sur la table']);
 
-
-const usedNow = async () => (await pans.locator('body').innerText()).match(/Utilisé (\d+)/)?.[1];
-
-check('step 6 · the mismatch is visible before anyone closes', (await usedNow()) === '20');
+// Carnet : 15 déclarées au départ, 5 ajoutées pendant l'acte = 20 ouvertes. Le
+// panseur compte 15 sur la table et n'a pas encore regardé le paquet.
+const plus = (quoi) => pans.locator(`[aria-label="${quoi} : +1"]`).first();
+for (let i = 0; i < 15; i++) { await plus('Sur la table').click(); await pans.waitForTimeout(60); }
+const t6 = await pans.locator('body').innerText();
+check('step 6 · the mismatch is visible before anyone closes', /= 15, ouvertes 20 : recomptez/.test(t6),
+  t6.match(/Sur la table \+ dans le paquet = [^\n]*/)?.[0]);
+await pans.getByRole('button').filter({ hasText: 'Enregistrer le comptage' }).click();
+await pans.waitForTimeout(4000);
 check('step 6 · the safety net still calls the total normal',
   (await pans.locator('body').innerText()).includes('Habituel 18'));
 
@@ -167,11 +172,11 @@ check('step 6 · closure is refused, with the reason on screen', /Écart de comp
   t.match(/Écart de comptage.*/)?.[0]?.slice(0, 70));
 check('step 6 · and the case is still open in the database', (await state()).statut === 'en_cours');
 
-// 20 opened, 5 logged, so 15 come back to the tray.
-const addBtn = (await pans.getByRole('button').all())[2];
-for (let i = 0; i < 15; i++) { await addBtn.click(); await pans.waitForTimeout(90); }
-await pans.waitForTimeout(1000);
-check('step 6 · the counts reconcile once the tray is counted back', (await usedNow()) === '5');
+// Les 5 qui manquaient sont dans le paquet : 15 + 5 = 20.
+for (let i = 0; i < 5; i++) { await plus('Dans le paquet').click(); await pans.waitForTimeout(60); }
+await pans.waitForTimeout(500);
+check('step 6 · the counts reconcile once the packet is counted',
+  (await pans.locator('body').innerText()).includes('le compte est juste'));
 
 await pans.getByRole('button').filter({ hasText: 'Enregistrer le comptage' }).click();
 await pans.waitForTimeout(5000);

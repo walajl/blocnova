@@ -7,6 +7,7 @@ import type {
   Boite,
   CompositionLine,
   CycleAutoclave,
+  CycleStatus,
   Instrument,
   VerificationLine,
 } from '../types';
@@ -257,4 +258,39 @@ export async function cloturerCycle(
       p_commentaire: input.commentaire ?? undefined,
     }),
   );
+}
+
+/** Un passage de la boîte à l'autoclave, et qui l'a fait. */
+export interface PassageAutoclave {
+  cycle_id: string;
+  debut: string;
+  fin: string | null;
+  statut: CycleStatus;
+  autoclave: string | null;
+  operateur: string | null;
+}
+
+/**
+ * Carnet : « à chaque boîte, le nom de celui qui l'a stérilisée, à chaque
+ * fois ». Le cycle portait déjà son opérateur ; il n'était affiché nulle part.
+ */
+export async function historiqueBoite(client: BlocNovaClient, boiteId: string): Promise<PassageAutoclave[]> {
+  const lignes = unwrap(
+    await client
+      .from('cycle_boites')
+      .select(
+        'cycle:cycles_autoclave(id, debut, fin, statut, autoclave:autoclaves(code), operateur:profiles!cycles_autoclave_operateur_id_fkey(nom, prenom))',
+      )
+      .eq('boite_id', boiteId),
+  );
+  return lignes
+    .map(({ cycle }) => ({
+      cycle_id: cycle.id,
+      debut: cycle.debut,
+      fin: cycle.fin,
+      statut: cycle.statut,
+      autoclave: cycle.autoclave?.code ?? null,
+      operateur: cycle.operateur ? `${cycle.operateur.prenom} ${cycle.operateur.nom}` : null,
+    }))
+    .sort((a, b) => b.debut.localeCompare(a.debut));
 }

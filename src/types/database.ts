@@ -104,6 +104,7 @@ export type Database = {
           acquittee_par: string | null
           created_at: string
           destinataire_equipe_id: string | null
+          destinataire_id: string | null
           destinataire_role: Database["public"]["Enums"]["app_role"] | null
           emetteur_id: string
           id: string
@@ -116,6 +117,7 @@ export type Database = {
           acquittee_par?: string | null
           created_at?: string
           destinataire_equipe_id?: string | null
+          destinataire_id?: string | null
           destinataire_role?: Database["public"]["Enums"]["app_role"] | null
           emetteur_id: string
           id?: string
@@ -128,6 +130,7 @@ export type Database = {
           acquittee_par?: string | null
           created_at?: string
           destinataire_equipe_id?: string | null
+          destinataire_id?: string | null
           destinataire_role?: Database["public"]["Enums"]["app_role"] | null
           emetteur_id?: string
           id?: string
@@ -148,6 +151,13 @@ export type Database = {
             columns: ["destinataire_equipe_id"]
             isOneToOne: false
             referencedRelation: "equipes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "alertes_destinataire_id_fkey"
+            columns: ["destinataire_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
@@ -917,6 +927,7 @@ export type Database = {
           intervention_id: string
           quantite_initiale: number
           quantite_restante: number | null
+          quantite_sur_table: number | null
           quantite_utilisee: number | null
           updated_at: string
         }
@@ -929,6 +940,7 @@ export type Database = {
           intervention_id: string
           quantite_initiale: number
           quantite_restante?: number | null
+          quantite_sur_table?: number | null
           quantite_utilisee?: number | null
           updated_at?: string
         }
@@ -941,6 +953,7 @@ export type Database = {
           intervention_id?: string
           quantite_initiale?: number
           quantite_restante?: number | null
+          quantite_sur_table?: number | null
           quantite_utilisee?: number | null
           updated_at?: string
         }
@@ -1383,6 +1396,7 @@ export type Database = {
           id: string
           intervention_id: string
           message: string
+          personnelle: boolean
           severite: Database["public"]["Enums"]["alert_severity"]
         }[]
       }
@@ -1534,6 +1548,7 @@ export type Database = {
           intervention_id: string
           quantite_initiale: number
           quantite_restante: number | null
+          quantite_sur_table: number | null
           quantite_utilisee: number | null
           updated_at: string
         }[]
@@ -1655,6 +1670,7 @@ export type Database = {
           intervention_id: string
           quantite_initiale: number
           quantite_restante: number | null
+          quantite_sur_table: number | null
           quantite_utilisee: number | null
           updated_at: string
         }[]
@@ -1724,6 +1740,7 @@ export type Database = {
           acquittee_par: string | null
           created_at: string
           destinataire_equipe_id: string | null
+          destinataire_id: string | null
           destinataire_role: Database["public"]["Enums"]["app_role"] | null
           emetteur_id: string
           id: string
