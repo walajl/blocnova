@@ -5,26 +5,11 @@ import { Button, Text } from '@/components/ui';
 import { useTranslation } from '@/i18n';
 import { color, radius, space } from '@/theme/tokens';
 
-import type { Encodeur } from '../services/encodeur.web';
+import { chargerEncodeur as charger } from '../services/chargeur.web';
 import { Lien } from './Lien';
 // `./PhotoIA` désigne ici le fichier natif. L'import ne porte que le type : il
 // disparaît à la compilation, et les deux fichiers gardent une seule signature.
 import type { PhotoIAProps } from './PhotoIA';
-
-let encodeur: Promise<Encodeur> | null = null;
-
-/** Le modèle se charge à la première photo, une fois pour toute la session. */
-function charger(): Promise<Encodeur> {
-  if (encodeur) return encodeur;
-
-  const chargement = import('../services/encodeur.web').then((m) => m.creerEncodeur());
-  encodeur = chargement;
-  // Un chargement raté (réseau coupé au mauvais moment) doit pouvoir être retenté.
-  chargement.catch(() => {
-    encodeur = null;
-  });
-  return chargement;
-}
 
 /**
  * Prend une photo et en rend l'empreinte.

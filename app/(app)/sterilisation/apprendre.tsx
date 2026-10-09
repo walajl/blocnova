@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
-import { Button, Card, Row, Screen, SkeletonList, StatusChip, Text, useRowDirection } from '@/components/ui';
+import { Button, Card, Input, Row, Screen, SkeletonList, StatusChip, Text, useRowDirection } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { peut } from '@/features/navigation/capabilities';
 import { Lien } from '@/features/sterilisation/components/Lien';
@@ -14,6 +14,7 @@ import {
   useInstruments,
   useOublierEmpreintes,
 } from '@/features/sterilisation/hooks/useSterilisation';
+import { chercherInstruments } from '@/features/sterilisation/services/catalogue';
 import { deLHopital, precisionMesuree } from '@/features/sterilisation/services/reconnaissance';
 import { useTranslation } from '@/i18n';
 import { color, space } from '@/theme/tokens';
@@ -49,6 +50,8 @@ export default function ApprendreInstrumentsScreen() {
   const [erreur, setErreur] = useState<string | null>(null);
   // L'oubli se confirme : un premier geste l'arme, un second l'exécute.
   const [aOublier, setAOublier] = useState<string | null>(null);
+  const [recherche, setRecherche] = useState('');
+  const visibles = useMemo(() => chercherInstruments(instruments ?? [], recherche), [instruments, recherche]);
 
   // Les photos de l'hôpital se comptent et se mesurent ; les références
   // publiques ne font que dire quels instruments l'IA connaît d'office.
@@ -155,12 +158,28 @@ export default function ApprendreInstrumentsScreen() {
         </Text>
       ) : null}
 
+      <Input
+        label={t('sterilSearch')}
+        placeholder={t('sterilSearchHint')}
+        icon="search"
+        value={recherche}
+        onChangeText={setRecherche}
+        autoCorrect={false}
+      />
+      {instruments && recherche.trim() ? (
+        <Text variant="bodyMd" tone="onSurfaceVariant">
+          {visibles.length === 0
+            ? t('sterilSearchNone', { q: recherche.trim() })
+            : t('sterilSearchCount', { n: visibles.length, total: instruments.length })}
+        </Text>
+      ) : null}
+
       {isPending ? (
         <SkeletonList rows={4} />
-      ) : (
-        // Une liste, pas douze cartes : un seul filet entre deux lignes.
+      ) : visibles.length === 0 ? null : (
+        // Une liste, pas cent cartes : un seul filet entre deux lignes.
         <Card flush>
-          {(instruments ?? []).map((ins, rang) => {
+          {visibles.map((ins, rang) => {
             const n = photos.get(ins.id) ?? 0;
             return (
               <View

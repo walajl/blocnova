@@ -35,6 +35,8 @@ const pairs: [string, keyof typeof color, keyof typeof color, number][] = [
   ['warning chip', 'onWarningContainer', 'warningContainer', AAA_TEXT],
   ['error chip and refusal cards', 'onErrorContainer', 'errorContainer', AAA_TEXT],
   ['neutral chip', 'onSurfaceVariant', 'surfaceContainerHigh', AAA_TEXT],
+  ['tray photo: number of an instrument to confirm', 'onPrimary', 'primary', AAA_TEXT],
+  ['tray photo: number of an instrument already decided', 'onPrimary', 'onSurfaceVariant', AAA_TEXT],
   ['body text on a card', 'onSurface', 'surfaceContainerLowest', AAA_TEXT],
   ['secondary text on a card', 'onSurfaceVariant', 'surfaceContainerLowest', AAA_TEXT],
   ['secondary text on the page', 'onSurfaceVariant', 'background', AAA_TEXT],

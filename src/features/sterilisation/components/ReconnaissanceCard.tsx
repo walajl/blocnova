@@ -12,6 +12,7 @@ import { confiance, deLHopital, precisionMesuree, proposer, type Proposition } f
 import type { Instrument } from '../types';
 import { Lien } from './Lien';
 import { PhotoIA } from './PhotoIA';
+import { ReconnaissanceBoite } from './ReconnaissanceBoite';
 
 /**
  * « Scanner la boîte, l'IA détecte les instruments » — dans sa portée honnête.
@@ -19,8 +20,10 @@ import { PhotoIA } from './PhotoIA';
  * Une photo, un instrument. Le modèle embarqué en tire une empreinte, comparée
  * à celles que l'hôpital a apprises ; les trois instruments les plus proches
  * sont proposés, et rien n'entre dans la boîte tant que l'agent n'a pas
- * confirmé. Détecter d'un coup tous les instruments d'une boîte ouverte
- * demande des photos annotées de vraies boîtes, qui n'existent pas encore.
+ * confirmé. Ou toute la boîte, étalée sur le champ (`ReconnaissanceBoite`) :
+ * chaque instrument est découpé de la photo, puis proposé et confirmé de même.
+ * Une boîte fermée, instruments empilés, reste hors de portée : il faudrait des
+ * milliers de photos annotées de vraies boîtes, qui n'existent pas.
  *
  * La précision affichée est mesurée sur les photos de l'hôpital, pas annoncée.
  *
@@ -205,6 +208,16 @@ export function ReconnaissanceCard({
             ) : null}
           </View>
 
+          {/* Toute la boîte d'un coup : chaque instrument trouvé se confirme comme une photo seule. */}
+          <View style={styles.boite}>
+            <ReconnaissanceBoite
+              instruments={parId}
+              empreintes={empreintes ?? []}
+              onConfirmer={onConfirmer}
+              journal={journal}
+            />
+          </View>
+
           <Lien label={t('iaLearn')} icon="school" onPress={versApprentissage} />
         </>
       )}
@@ -278,4 +291,5 @@ const styles = StyleSheet.create({
   trait: { backgroundColor: color.dataMark, borderRadius: radius.full, height: 6 },
   // Une ligne de texte se lit mal au-delà de 65 caractères environ.
   paragraphe: { maxWidth: 640 },
+  boite: { borderTopColor: color.outlineVariant, borderTopWidth: 1, paddingTop: space.md },
 });

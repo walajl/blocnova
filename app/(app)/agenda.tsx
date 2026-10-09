@@ -111,26 +111,26 @@ function AgendaCard({
 
   return (
     <Card accent={intervention.urgence ? 'error' : null} style={styles.card}>
+      {/* L'ordre du carnet : nom du patient, salle, heure, instrumentiste. */}
       <Row style={styles.headRow}>
-        <Text variant="monoData" tone="onSurfaceVariant">
-          {new Date(intervention.date_prevue).toLocaleTimeString('fr-FR', {
-            hour: '2-digit',
-            minute: '2-digit',
-          })}
-          {intervention.salle ? `  ·  ${nomSalle(intervention.salle)}` : ''}
+        <Text variant="titleMd" tone="onSurface" numberOfLines={1} style={styles.flex}>
+          {intervention.patient.nom.toUpperCase()} {intervention.patient.prenom}
         </Text>
         <InterventionStatusChip statut={intervention.statut} />
       </Row>
-
-      <Text variant="titleMd" tone="onSurface" numberOfLines={1}>
-        {intervention.patient.nom.toUpperCase()} {intervention.patient.prenom}
-      </Text>
-      <Text variant="bodyMd" tone="onSurfaceVariant" numberOfLines={2}>
-        {intervention.acte.libelle}
+      <Text variant="monoData" tone="onSurface">
+        {intervention.salle ? `${nomSalle(intervention.salle)}  ·  ` : ''}
+        {new Date(intervention.date_prevue).toLocaleTimeString('fr-FR', {
+          hour: '2-digit',
+          minute: '2-digit',
+        })}
       </Text>
       <Text variant="labelSm" tone="onSurfaceVariant" numberOfLines={1}>
         {t('roleInstrumentiste')} {nomCourt(intervention.instrumentiste)} · {t('rolePanseur')}{' '}
         {nomCourt(intervention.panseur)}
+      </Text>
+      <Text variant="bodyMd" tone="onSurfaceVariant" numberOfLines={2}>
+        {intervention.acte.libelle}
       </Text>
 
       <Row style={styles.metaRow}>

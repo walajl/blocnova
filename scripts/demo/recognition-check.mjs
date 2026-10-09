@@ -126,6 +126,42 @@ async function picture(kind, pose) {
   };
 }
 
+// The three drawn instruments laid out apart on one drape, as for a count:
+// the first top left, the second top right, the third below.
+async function tray() {
+  const cells = [];
+  for (let kind = 0; kind < TAUGHT; kind++) cells.push((await picture(kind, 3)).buffer.toString('base64'));
+  const dataUrl = await page.evaluate(async (images) => {
+    const c = document.createElement('canvas');
+    c.width = 1400;
+    c.height = 1100;
+    const g = c.getContext('2d');
+    g.fillStyle = 'rgb(64, 127, 96)';
+    g.fillRect(0, 0, c.width, c.height);
+    const spots = [[40, 40], [740, 40], [390, 580]];
+    for (let i = 0; i < images.length; i++) {
+      const img = new Image();
+      img.src = `data:image/jpeg;base64,${images[i]}`;
+      await img.decode();
+      // Only the instrument: each drawing's own drape is cut away by a mask.
+      const cell = document.createElement('canvas');
+      cell.width = 640;
+      cell.height = 480;
+      const k = cell.getContext('2d');
+      k.drawImage(img, 0, 0);
+      const px = k.getImageData(0, 0, 640, 480);
+      for (let p = 0; p < px.data.length; p += 4) {
+        const [r, gr, b] = [px.data[p], px.data[p + 1], px.data[p + 2]];
+        if (gr - r > 40 && gr - b > 5) px.data[p + 3] = 0;
+      }
+      k.putImageData(px, 0, 0);
+      g.drawImage(cell, spots[i][0], spots[i][1]);
+    }
+    return c.toDataURL('image/jpeg', 0.92);
+  }, cells);
+  return { name: 'tray.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(dataUrl.split(',')[1], 'base64') };
+}
+
 // ---- 1. Learn ----
 await go('/sterilisation/apprendre');
 // The guard below must see what has really been learned, so wait until both
@@ -155,7 +191,7 @@ if (/\bOUBLIER\b/.test(opened) && !process.env.FORCE) {
 
 const instruments = await page.evaluate(() =>
   [...document.querySelectorAll('div')]
-    .filter((d) => d.children.length === 0 && /^INS-[A-Z]{3}-[A-Z]{3}$/.test(d.textContent ?? ''))
+    .filter((d) => d.children.length === 0 && /^INS-[A-Z]{3}-[A-Z0-9]{3}$/.test(d.textContent ?? ''))
     .map((d) => ({ code: d.textContent, libelle: d.previousElementSibling?.textContent ?? '' })),
 );
 check('lists the instrument catalogue', instruments.length >= TAUGHT, `${instruments.length} instruments`);
@@ -187,7 +223,7 @@ await go('/sterilisation/nouveau');
 await page.locator('text=Reconnaître par photo (IA)').click();
 await page.waitForTimeout(2500);
 const card = await body();
-check('recognition states its scope', /Proposition de l'IA, à confirmer/.test(card) && /Une photo, un seul instrument/.test(card));
+check('recognition states its scope', /Proposition de l'IA, à confirmer/.test(card) && /Un instrument par photo, ou toute la boîte étalée/.test(card));
 
 // Earlier screens stay mounted under the stack: aim at this card's own input.
 await page
@@ -204,7 +240,7 @@ const proposed = await body();
 // Each proposal reads: name, code, then its resemblance as a bar and a number.
 const lines = proposed.split('\n').map((l) => l.trim());
 const scores = lines
-  .map((l, i) => (/^INS-[A-Z]{3}-[A-Z]{3}$/.test(l) && /^-?\d\.\d\d$/.test(lines[i + 1] ?? '') ? `${l} ${lines[i + 1]}` : null))
+  .map((l, i) => (/^INS-[A-Z]{3}-[A-Z0-9]{3}$/.test(l) && /^-?\d\.\d\d$/.test(lines[i + 1] ?? '') ? `${l} ${lines[i + 1]}` : null))
   .filter(Boolean);
 check('a picture kept aside yields scored proposals', scores.length > 0, scores.join(' | '));
 check('its instrument comes first', (scores[0] ?? '').startsWith(instruments[0].code), instruments[0].libelle);
@@ -214,6 +250,30 @@ check('nothing is added before confirmation', !/: \d+ dans la boîte/.test(propo
 await page.locator(`[aria-label="Confirmer : ${instruments[0].libelle}"]`).click();
 await page.waitForTimeout(2000);
 check('confirming adds one to the tray', (await body()).includes(`${instruments[0].libelle} : 1 dans la boîte`));
+
+// The whole tray at once: each instrument found, numbered, confirmed one by one.
+await page
+  .locator("div:has(> input[type='file'])", { hasText: 'Photographier la boîte étalée' })
+  .locator("input[type='file']")
+  .last()
+  .setInputFiles(await tray());
+await page.waitForFunction(
+  () => /instruments trouvés sur la photo|ne se détache du champ|pas pu être analysée/.test(document.body.innerText),
+  null,
+  { timeout: 120000 },
+);
+const trayText = await body();
+const found = trayText.match(/(\d+) instruments trouvés sur la photo/);
+check('a tray photo finds each instrument laid out', found?.[1] === String(TAUGHT), found ? `${found[1]} found` : trayText.match(/Aucun instrument[^\n]*/)?.[0] ?? 'nothing');
+const firstZone = await page.locator('[aria-label^="Confirmer : Instrument 1, "]').first().getAttribute('aria-label').catch(() => null);
+check('instrument 1 is proposed as the first one laid out', firstZone === `Confirmer : Instrument 1, ${instruments[0].libelle}`, firstZone ?? 'no proposal');
+check('the tray photo shows numbered zones', (await page.locator('img[aria-label="Photo analysée"], img[alt="Photo analysée"]').count()) >= 2);
+check('nothing from the tray is added before confirmation', (await body()).includes(`${instruments[0].libelle} : 1 dans la boîte`));
+if (firstZone) {
+  await page.locator(`[aria-label="${firstZone}"]`).click();
+  await page.waitForTimeout(1500);
+}
+check('confirming a tray instrument adds it', (await body()).includes(`${instruments[0].libelle} : 2 dans la boîte`));
 
 const foreign = [...hosts].filter((h) => !known.has(h));
 check('no host beyond the application and its API is contacted', foreign.length === 0, foreign.join(', '));

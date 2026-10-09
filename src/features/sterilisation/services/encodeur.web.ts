@@ -25,7 +25,8 @@ import Constants from 'expo-constants';
 
 const COTE = 224;
 
-export type Encodeur = (image: ImageBitmap) => number[];
+/** Une photo entière, ou une zone de la photo (un instrument d'une boîte étalée). */
+export type Encodeur = (image: ImageBitmap, zone?: { x: number; y: number; w: number; h: number }) => number[];
 
 export async function creerEncodeur(): Promise<Encodeur> {
   const base = Constants.expoConfig?.experiments?.baseUrl ?? '';
@@ -47,9 +48,10 @@ export async function creerEncodeur(): Promise<Encodeur> {
   if (!trait) throw new Error('canvas 2d indisponible');
   trait.imageSmoothingQuality = 'high';
 
-  return (image) => {
+  return (image, zone) => {
     // Ce que le modèle attend : 224 × 224, trois couleurs, de 0 à 1.
-    trait.drawImage(image, 0, 0, COTE, COTE);
+    if (zone) trait.drawImage(image, zone.x, zone.y, zone.w, zone.h, 0, 0, COTE, COTE);
+    else trait.drawImage(image, 0, 0, COTE, COTE);
     const rgba = trait.getImageData(0, 0, COTE, COTE).data;
     const entree = new Float32Array(COTE * COTE * 3);
     for (let i = 0, j = 0; i < rgba.length; i += 4) {

@@ -55,18 +55,20 @@ insert into public.autoclaves (code, modele, actif) values
 
 -- ----------------------------- Instruments ----------------------------------
 insert into public.instruments (code, libelle, categorie) values
-  ('INS-PIN-KOC', 'Pince de Kocher',        'Pince'),
-  ('INS-PIN-HAL', 'Pince de Halsted',       'Pince'),
-  ('INS-PIN-ANA', 'Pince anatomique',       'Pince'),
+  ('INS-PIN-KOC', 'Pince de Kocher',        'Pince hémostatique'),
+  ('INS-PIN-HAL', 'Pince de Halsted',       'Pince hémostatique'),
+  ('INS-PIN-ANA', 'Pince anatomique',       'Pince à disséquer'),
   ('INS-CIS-MAY', 'Ciseaux de Mayo',        'Ciseaux'),
   ('INS-CIS-MET', 'Ciseaux de Metzenbaum',  'Ciseaux'),
   ('INS-POR-AIG', 'Porte-aiguille',         'Porte-aiguille'),
   ('INS-ECA-FAR', 'Écarteur de Farabeuf',   'Écarteur'),
   ('INS-ECA-GOS', 'Écarteur de Gosset',     'Écarteur'),
   ('INS-MAN-BIS', 'Manche de bistouri n°4', 'Bistouri'),
-  ('INS-CUR-VOL', 'Curette de Volkmann',    'Curette'),
-  ('INS-RUG-DOY', 'Rugine de Doyen',        'Rugine'),
+  ('INS-CUR-VOL', 'Curette de Volkmann',    'Os'),
+  ('INS-RUG-DOY', 'Rugine de Doyen',        'Os'),
   ('INS-DAV-ECA', 'Écarteur de Davidson',   'Écarteur');
+-- The other common instruments (108 in all) come from
+-- supabase/reference/instruments_catalogue.sql, loaded after this seed.
 
 -- ============================================================================
 -- Staff accounts, one per role.

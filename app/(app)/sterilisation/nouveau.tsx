@@ -1,6 +1,6 @@
 import { MaterialIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import {
@@ -17,6 +17,7 @@ import {
 import { QrScanner } from '@/features/interventions/components/QrScanner';
 import { ReconnaissanceCard } from '@/features/sterilisation/components/ReconnaissanceCard';
 import { useCreerBoite, useInstruments } from '@/features/sterilisation/hooks/useSterilisation';
+import { chercherInstruments } from '@/features/sterilisation/services/catalogue';
 import { useTranslation } from '@/i18n';
 import { color, radius, space, touchTarget } from '@/theme/tokens';
 
@@ -35,8 +36,19 @@ export default function NouvelleBoiteScreen() {
   const [scanning, setScanning] = useState(false);
   const [scanned, setScanned] = useState<{ ok: boolean; texte: string } | null>(null);
   const [recognising, setRecognising] = useState(false);
+  const [recherche, setRecherche] = useState('');
 
   const chosen = Object.entries(quantities).filter(([, q]) => q > 0);
+
+  // Une centaine d'instruments : on cherche. Ceux déjà dans la boîte restent en
+  // tête et toujours visibles, pour qu'une recherche ne cache jamais un compte.
+  const visibles = useMemo(() => {
+    const trouves = new Set(chercherInstruments(instruments ?? [], recherche));
+    const rang = (id: string) => ((quantities[id] ?? 0) > 0 ? 0 : 1);
+    return (instruments ?? [])
+      .filter((i) => trouves.has(i) || rang(i.id) === 0)
+      .sort((a, b) => rang(a.id) - rang(b.id));
+  }, [instruments, recherche, quantities]);
 
   /**
    * One scan, one instrument, matched on its code — exactly or not at all.
@@ -177,11 +189,27 @@ export default function NouvelleBoiteScreen() {
         </Card>
       ) : null}
 
+      <Input
+        label={t('sterilSearch')}
+        placeholder={t('sterilSearchHint')}
+        icon="search"
+        value={recherche}
+        onChangeText={setRecherche}
+        autoCorrect={false}
+      />
+      {instruments && recherche.trim() ? (
+        <Text variant="bodyMd" tone="onSurfaceVariant">
+          {visibles.length === 0
+            ? t('sterilSearchNone', { q: recherche.trim() })
+            : t('sterilSearchCount', { n: visibles.length, total: instruments.length })}
+        </Text>
+      ) : null}
+
       {isPending ? (
         <SkeletonList rows={4} />
       ) : (
         <Grid minColumnWidth={320}>
-        {(instruments ?? []).map((ins) => {
+        {visibles.map((ins) => {
           const qty = quantities[ins.id] ?? 0;
           return (
             <Card key={ins.id} style={[styles.row, rowDirection]}>
