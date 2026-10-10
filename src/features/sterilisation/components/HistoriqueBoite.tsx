@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Card, Row, SkeletonList, StatusChip, Text } from '@/components/ui';
@@ -5,6 +6,10 @@ import { useTranslation } from '@/i18n';
 import { color, space } from '@/theme/tokens';
 
 import { useHistoriqueBoite } from '../hooks/useSterilisation';
+import { Lien } from './Lien';
+
+/** Les derniers passages d'abord ; une boîte en service en compte des dizaines. */
+const VISIBLES = 5;
 
 /**
  * Chaque passage de la boîte à l'autoclave : quand, sur quel appareil, par qui,
@@ -13,6 +18,8 @@ import { useHistoriqueBoite } from '../hooks/useSterilisation';
 export function HistoriqueBoite({ boiteId }: { boiteId: string }) {
   const { t } = useTranslation();
   const { data: passages, isPending } = useHistoriqueBoite(boiteId);
+  const [tout, setTout] = useState(false);
+  const montres = tout ? (passages ?? []) : (passages ?? []).slice(0, VISIBLES);
 
   return (
     <Card flush>
@@ -26,7 +33,7 @@ export function HistoriqueBoite({ boiteId }: { boiteId: string }) {
           {t('sterilHistoryNone')}
         </Text>
       ) : (
-        (passages ?? []).map((p) => {
+        montres.map((p) => {
           const ok = p.statut === 'termine';
           return (
             <View key={p.cycle_id} style={[styles.ligne, styles.separee]}>
@@ -52,6 +59,11 @@ export function HistoriqueBoite({ boiteId }: { boiteId: string }) {
           );
         })
       )}
+      {!tout && (passages ?? []).length > VISIBLES ? (
+        <View style={styles.ligne}>
+          <Lien label={t('sterilHistoryAll', { n: (passages ?? []).length })} icon="history" onPress={() => setTout(true)} />
+        </View>
+      ) : null}
     </Card>
   );
 }

@@ -12,7 +12,9 @@ import {
   useCompteRenduSignature,
   useValiderCompteRendu,
 } from '@/features/reporting/hooks/useCompteRendu';
+import { CompteRenduOperatoireCard } from '@/features/reporting/components/CompteRenduOperatoireCard';
 import { renderCompteRendu } from '@/features/reporting/template';
+import { useIntervention } from '@/features/interventions/hooks/useInterventions';
 import { useTranslation } from '@/i18n';
 import { color, space } from '@/theme/tokens';
 
@@ -26,6 +28,7 @@ export default function CompteRenduScreen() {
   const { data, isPending, isError } = useCompteRenduData(id);
   const { data: signature } = useCompteRenduSignature(id);
   const valider = useValiderCompteRendu(id);
+  const { data: intervention } = useIntervention(id);
 
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -109,6 +112,9 @@ export default function CompteRenduScreen() {
         <Ligne label={t('preopConsumables')} value={String(data.consommables.length)} mono />
         <Ligne label={t('reportIncidents')} value={String(data.alertes.length)} mono />
       </Card>
+
+      {/* Le récit du chirurgien, à part du compte rendu assemblé du bloc. */}
+      <CompteRenduOperatoireCard interventionId={id} chirurgienId={intervention?.chirurgien_id ?? null} />
 
       {error ? (
         <Card style={styles.errCard}>

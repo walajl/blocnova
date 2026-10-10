@@ -46,7 +46,11 @@ declare
     'oublier_empreintes',          'agent_sterilisation,surveillant',
     'journaliser_reconnaissance',  'agent_sterilisation,surveillant',
     'signaler_refus_cloture',      'instrumentiste,panseur,surveillant',
-    'statistiques_pilote',         'chef_service,surveillant'
+    'statistiques_pilote',         'chef_service,surveillant',
+    'signer_compte_rendu_operatoire', 'chirurgien',
+    'creer_patient',               'chef_service,surveillant',
+    'ajouter_document_patient',    'chef_service,surveillant',
+    'joindre_trace_cycle',         'agent_sterilisation,surveillant'
   );
   v_nom     text;
   v_def     text;

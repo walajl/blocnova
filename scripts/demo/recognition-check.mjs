@@ -169,7 +169,7 @@ await go('/sterilisation/apprendre');
 const loaded = await page
   .waitForFunction(
     () =>
-      /INS-[A-Z]{3}-[A-Z]{3}/.test(document.body.innerText) &&
+      /(INS|HTX)-[A-Z0-9]/.test(document.body.innerText) &&
       /pas encore mesurable|retrouvent leur instrument/.test(document.body.innerText),
     null,
     { timeout: 60000 },
@@ -191,7 +191,7 @@ if (/\bOUBLIER\b/.test(opened) && !process.env.FORCE) {
 
 const instruments = await page.evaluate(() =>
   [...document.querySelectorAll('div')]
-    .filter((d) => d.children.length === 0 && /^INS-[A-Z]{3}-[A-Z0-9]{3}$/.test(d.textContent ?? ''))
+    .filter((d) => d.children.length === 0 && /^(INS|HTX)-[A-Z0-9]+(-[A-Z0-9]+)*$/.test(d.textContent ?? ''))
     .map((d) => ({ code: d.textContent, libelle: d.previousElementSibling?.textContent ?? '' })),
 );
 check('lists the instrument catalogue', instruments.length >= TAUGHT, `${instruments.length} instruments`);
@@ -240,7 +240,7 @@ const proposed = await body();
 // Each proposal reads: name, code, then its resemblance as a bar and a number.
 const lines = proposed.split('\n').map((l) => l.trim());
 const scores = lines
-  .map((l, i) => (/^INS-[A-Z]{3}-[A-Z0-9]{3}$/.test(l) && /^-?\d\.\d\d$/.test(lines[i + 1] ?? '') ? `${l} ${lines[i + 1]}` : null))
+  .map((l, i) => (/^(INS|HTX)-[A-Z0-9]+(-[A-Z0-9]+)*$/.test(l) && /^-?\d\.\d\d$/.test(lines[i + 1] ?? '') ? `${l} ${lines[i + 1]}` : null))
   .filter(Boolean);
 check('a picture kept aside yields scored proposals', scores.length > 0, scores.join(' | '));
 check('its instrument comes first', (scores[0] ?? '').startsWith(instruments[0].code), instruments[0].libelle);

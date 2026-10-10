@@ -13,6 +13,7 @@ import {
   Text,
 } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { ROLE_KEYS } from '@/features/interventions/components/EquipesCard';
 import { useTranslation, type TranslationKey } from '@/i18n';
 import { color, radius, space, touchTarget } from '@/theme/tokens';
 import { APP_ROLES, type AppRole, type Profile } from '@/types/domain';
@@ -25,15 +26,7 @@ interface Service {
 type AdminProfile = Profile & { created_at?: string; equipe_id?: string | null };
 type Equipe = { id: string; nom: string };
 
-const roleKeys: Record<AppRole, TranslationKey> = {
-  chef_service: 'roleChefService',
-  surveillant: 'roleSurveillant',
-  chirurgien: 'roleChirurgien',
-  instrumentiste: 'roleInstrumentiste',
-  panseur: 'rolePanseur',
-  agent_sterilisation: 'roleAgentSterilisation',
-  resident: 'roleResident',
-};
+const roleKeys = ROLE_KEYS;
 
 export default function PersonnelScreen() {
   const { client, role } = useAuth();

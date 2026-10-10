@@ -10,6 +10,8 @@ import {
   Text,
 } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { DossierPatient } from '@/features/documents/DossierPatient';
+import { NouveauPatient } from '@/features/documents/NouveauPatient';
 import { ProgrammeDuJour } from '@/features/interventions/components/ProgrammeDuJour';
 import { nomSalle } from '@/features/interventions/types';
 import { useInterventionsDuJour } from '@/features/interventions/hooks/useInterventions';
@@ -165,6 +167,9 @@ export default function ProgrammeScreen() {
           selection={patientId}
           onChoisir={setPatientId}
         />
+        <NouveauPatient onCree={setPatientId} />
+        {/* Carnet : le dossier du patient, analyses et imagerie, photographié ici. */}
+        {patientId ? <DossierPatient patientId={patientId} /> : null}
       </Card>
 
       <Card style={styles.bloc}>

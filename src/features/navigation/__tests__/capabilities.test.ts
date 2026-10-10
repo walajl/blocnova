@@ -33,6 +33,10 @@ const FONCTION_VERS_CAPACITE: Record<string, Capability> = {
   journaliser_reconnaissance: 'empreinte',
   signaler_refus_cloture: 'cloturer',
   statistiques_pilote: 'statistiques',
+  signer_compte_rendu_operatoire: 'signer',
+  creer_patient: 'planifier',
+  ajouter_document_patient: 'planifier',
+  joindre_trace_cycle: 'composer',
 };
 
 describe('capabilities.ts suit le contrat de capacites.sql', () => {

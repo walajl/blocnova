@@ -23,6 +23,7 @@ import {
   useDemarrerCycle,
 } from '@/features/sterilisation/hooks/useSterilisation';
 import type { CycleAutoclave } from '@/features/sterilisation/types';
+import { TracesCycle } from '@/features/documents/TracesCycle';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { peut } from '@/features/navigation/capabilities';
 import { useTranslation } from '@/i18n';
@@ -305,6 +306,7 @@ function PastCycle({ cycle }: { cycle: CycleAutoclave }) {
             glyph={ok ? '✓' : '✕'}
           />
         </Row>
+        <TracesCycle cycleId={cycle.id} />
       </View>
     </Card>
   );

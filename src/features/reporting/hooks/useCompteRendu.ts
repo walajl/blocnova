@@ -75,3 +75,42 @@ export function useValiderCompteRendu(interventionId: string) {
       qc.invalidateQueries({ queryKey: ['compte-rendu', 'signature', interventionId] }),
   });
 }
+
+/** Le compte rendu opératoire du chirurgien : son récit, signé, puis intangible. */
+export interface CompteRenduOperatoire {
+  texte: string;
+  signe_at: string;
+  chirurgien: { nom: string; prenom: string } | null;
+}
+
+export function useCompteRenduOperatoire(interventionId: string | undefined) {
+  const { client } = useAuth();
+  return useQuery({
+    queryKey: ['compte-rendu-operatoire', interventionId],
+    queryFn: async (): Promise<CompteRenduOperatoire | null> => {
+      const { data, error } = await client!
+        .from('comptes_rendus_operatoires')
+        .select('texte, signe_at, chirurgien:profiles!comptes_rendus_operatoires_chirurgien_id_fkey(nom, prenom)')
+        .eq('intervention_id', interventionId!)
+        .maybeSingle();
+      if (error) throw new Error(error.message);
+      return data;
+    },
+    enabled: !!client && !!interventionId,
+  });
+}
+
+export function useSignerCompteRenduOperatoire(interventionId: string) {
+  const { client } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (texte: string) => {
+      const { error } = await client!.rpc('signer_compte_rendu_operatoire', {
+        p_intervention_id: interventionId,
+        p_texte: texte,
+      });
+      if (error) throw new Error(error.message);
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['compte-rendu-operatoire', interventionId] }),
+  });
+}

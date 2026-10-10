@@ -61,7 +61,7 @@ target -f scripts/verify/99-assertions.sql
 # The domain suites ran only against the live project until an audit noticed
 # this script stopped at the schema assertions. Each opens its own transaction
 # and rolls back, so order does not matter and the database is left as seeded.
-for suite in sterilisation preop intraop recall alertes programme carnet vigilances resident temps_anomalies recherche empreintes pilote patient_pret capacites bypass; do
+for suite in sterilisation preop intraop recall alertes programme carnet vigilances resident temps_anomalies recherche empreintes pilote patient_pret dossiers capacites bypass; do
   echo "==> $suite"
   target -f "scripts/verify/$suite.sql"
 done

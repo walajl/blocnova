@@ -20,15 +20,15 @@ import type { AppRole } from '@/types/domain';
  * du tout.
  */
 export type Capability =
-  | 'planifier'        // planifier_intervention
+  | 'planifier'        // planifier_intervention, creer_patient, ajouter_document_patient
   | 'scanner'          // scanner_boite
   | 'declarer'         // declarer_consommables
   | 'compter'          // enregistrer_consommation, enregistrer_comptage_final
   | 'checklist'        // enregistrer_checklist
   | 'cloturer'         // close_intervention
-  | 'signer'           // valider_compte_rendu
+  | 'signer'           // valider_compte_rendu, signer_compte_rendu_operatoire
   | 'steriliser'       // demarrer_cycle, verifier_boite
-  | 'composer'         // creer_boite, cloturer_cycle
+  | 'composer'         // creer_boite, cloturer_cycle, joindre_trace_cycle
   | 'oms'              // enregistrer_checklist_oms
   | 'remarquer'        // envoyer_remarque
   | 'poste'            // prendre_poste

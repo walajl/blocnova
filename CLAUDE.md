@@ -18,7 +18,7 @@ rooms: `salles.bloc_id`), operation times through `enregistrer_temps_operatoire(
 applies) and `recommandations_intervention()`. Suites: `resident`, `temps_anomalies`,
 `recherche`.
 
-## Instrument recognition by photo (1.2.0)
+## Instrument recognition by photo (1.2.0, catalogue and tray scan 1.3.0)
 
 "Scanner la boîte, l'IA détecte les instruments", free and offline. One photo, one
 instrument; the model proposes the three closest, the agent confirms, and nothing
@@ -54,19 +54,28 @@ on this PC).
 - First trial, 36 public Wikimedia Commons photos of 7 instruments: 53 % top-1, 78 %
   top-3, chance 14 %. Look-alikes (Mayo/Metzenbaum, Kocher/Halsted) are what it
   confuses.
-- **Known out of the box** (since 03/10/2026): reference prints (`origine =
-  'reference'`) from the open dataset *Labeled Surgical Tools and Images* (ODbL 1.0, so
-  the derived prints are ODbL too) for Mayo scissors, scalpel handle n°4 and dissecting
-  forceps: 10 k-means prints per instrument, `supabase/reference/instruments_reference.sql`,
-  built by `scripts/reference/build_reference_sql.py`. Measured on photos never seen:
-  85 % right first time on the dataset's test split; on Commons photos of other
-  instruments, 10/18 right, 1 wrong, 7 "not recognised" (it declines rather than guess).
-  They propose but never count in the measured accuracy, are not removed by "oublier",
-  and do not count in the 30-photo cap. Load them after the seed on a new install. The
-  non-commercial SID-RAS dataset was deliberately not used (a public contract would be
-  commercial use). More of the ~100 common instruments need a dataset that allows
-  commercial use (Roboflow "Surgery", CC BY 4.0, needs a free account key) or a photo
-  session on site.
+- **Catalogue** (1.3.0): 625 instruments. `supabase/reference/instruments_catalogue.sql`
+  (108 common, French names used in Tunisian theatres) and `instruments_holtex.sql`
+  (517 more, read by OCR from the Holtex catalogue the department gave as its reference
+  list, codes `HTX-<ref>`). Both screens that list instruments search it (accents
+  ignored, `services/catalogue.ts`). Load both, then the prints, after the seed.
+- **Known out of the box**: reference prints (`origine = 'reference'`) for 10
+  instruments, from photos whose licence allows commercial use (Lavado ODbL, Multiview
+  MIT, 78 Wikimedia Commons photos checked one by one; attributions in
+  `supabase/reference/README.md`), built by `scripts/reference/build_reference_sql.py`.
+  Measured on photos never seen: 85 % (Lavado test split) and 94-99 % (Multiview test
+  split) first choice. They propose but never count in the measured accuracy, are not
+  removed by "oublier", and do not count in the 30-photo cap. Eight instruments with
+  Commons photos were left out: recognised under 50 %, and a confident wrong name is
+  worse than "not recognised". SID-RAS (non-commercial) was deliberately not used.
+- **The Holtex drawings do not teach the AI.** Measured on 1 061 real photos: the
+  catalogue drawing of the right instrument came first 0 times, in the top three 0
+  times (blue line art is another kind of image to the model). They add no prints.
+  The other ~615 instruments are learned on site, 3 photos each
+  (`/sterilisation/apprendre`), and the accuracy on screen is measured on those photos.
+- **Scan the whole tray** (`decoupage.ts`, `ReconnaissanceBoite`): instruments spread
+  on the drape apart from each other are cut out of one photo (tint against the
+  drape, two-level threshold), numbered on the photo and confirmed one by one.
 
 ## Non-negotiable rules
 
@@ -344,3 +353,27 @@ Enable-WindowsOptionalFeature -Online -FeatureName Microsoft-Windows-Subsystem-L
 
 Restarting `com.docker.service`, `hns`, `vmcompute` and `wsl --shutdown` do not help,
 and neither does stopping BlueStacks or Nox, despite both being plausible suspects.
+
+## Carnet du 09/10/2026 (1.3.0)
+
+- **Tray QR**: every tray has a printable QR label (`EtiquetteQr`, `toqr`, drawn on
+  the device; the secret never leaves it). The browser scans with the camera
+  (expo-camera web; zxing's WebAssembly is served from `public/zxing/`, pinned by
+  `modele.test.ts` — copy it again after upgrading `barcode-detector`).
+- **Patient prêt** calls the case's surgeon, instrumentiste and panseur by name
+  (`alertes.destinataire_id`), full screen until acknowledged. A personal alert is
+  acknowledged by its recipient only; nobody may rewrite an alert beyond its
+  acknowledgement. Suite `patient_pret`.
+- **Compress count**: compresses opened during the case add to the total opened
+  (`quantite_initiale`, trigger on `intervention_consommations`); the final count is
+  on the table (`quantite_sur_table`) + in the packet (`quantite_restante`), which
+  must equal the total opened exactly, or closure is refused.
+- **Surgeon's operative report** (`comptes_rendus_operatoires`), apart from the
+  report assembled from the record: written and signed by the case's surgeon, then
+  immutable. **Patients and their record** (`creer_patient`, `documents_patient`:
+  analyses and imaging photographed, compressed on the device, ≤ 2 MB, stored in the
+  database) for chef de service and surveillante. **Autoclave trace** per closed
+  cycle (`traces_cycle`). Each tray lists who sterilised it, each time. The dashboard
+  lists each team; the Alertes screen sends as well as receives. Suite `dossiers`.
+- Regenerate `src/types/database.ts` after a migration:
+  `npx supabase gen types typescript --project-id vxfygqwgmisboybkugrh --schema public`.

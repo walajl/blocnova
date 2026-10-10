@@ -661,6 +661,42 @@ export type Database = {
           },
         ]
       }
+      comptes_rendus_operatoires: {
+        Row: {
+          chirurgien_id: string
+          intervention_id: string
+          signe_at: string
+          texte: string
+        }
+        Insert: {
+          chirurgien_id: string
+          intervention_id: string
+          signe_at?: string
+          texte: string
+        }
+        Update: {
+          chirurgien_id?: string
+          intervention_id?: string
+          signe_at?: string
+          texte?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "comptes_rendus_operatoires_chirurgien_id_fkey"
+            columns: ["chirurgien_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comptes_rendus_operatoires_intervention_id_fkey"
+            columns: ["intervention_id"]
+            isOneToOne: true
+            referencedRelation: "interventions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       consommables: {
         Row: {
           code: string
@@ -777,6 +813,57 @@ export type Database = {
             columns: ["operateur_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      documents_patient: {
+        Row: {
+          contenu: string
+          created_at: string
+          created_by: string
+          id: string
+          libelle: string | null
+          mime: string
+          patient_id: string
+          taille: number
+          type: string
+        }
+        Insert: {
+          contenu: string
+          created_at?: string
+          created_by: string
+          id?: string
+          libelle?: string | null
+          mime: string
+          patient_id: string
+          taille: number
+          type: string
+        }
+        Update: {
+          contenu?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          libelle?: string | null
+          mime?: string
+          patient_id?: string
+          taille?: number
+          type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "documents_patient_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "documents_patient_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
             referencedColumns: ["id"]
           },
         ]
@@ -1357,6 +1444,51 @@ export type Database = {
           },
         ]
       }
+      traces_cycle: {
+        Row: {
+          contenu: string
+          created_at: string
+          created_by: string
+          cycle_id: string
+          id: string
+          mime: string
+          taille: number
+        }
+        Insert: {
+          contenu: string
+          created_at?: string
+          created_by: string
+          cycle_id: string
+          id?: string
+          mime: string
+          taille: number
+        }
+        Update: {
+          contenu?: string
+          created_at?: string
+          created_by?: string
+          cycle_id?: string
+          id?: string
+          mime?: string
+          taille?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "traces_cycle_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "traces_cycle_cycle_id_fkey"
+            columns: ["cycle_id"]
+            isOneToOne: false
+            referencedRelation: "cycles_autoclave"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       consommation_baseline: {
@@ -1387,6 +1519,16 @@ export type Database = {
       }
     }
     Functions: {
+      ajouter_document_patient: {
+        Args: {
+          p_contenu: string
+          p_libelle: string
+          p_mime: string
+          p_patient_id: string
+          p_type: string
+        }
+        Returns: string
+      }
       alertes_ouvertes: {
         Args: { p_limit?: number }
         Returns: {
@@ -1496,6 +1638,33 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "boites"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      creer_patient: {
+        Args: {
+          p_allergies?: string[]
+          p_date_naissance: string
+          p_mrn: string
+          p_nom: string
+          p_prenom: string
+          p_sexe: string
+        }
+        Returns: {
+          allergies: string[]
+          created_at: string
+          date_naissance: string | null
+          id: string
+          mrn: string
+          nom: string
+          prenom: string
+          sexe: string | null
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "patients"
           isOneToOne: true
           isSetofReturn: false
         }
@@ -1783,6 +1952,10 @@ export type Database = {
       }
       is_admin: { Args: never; Returns: boolean }
       is_care_team: { Args: never; Returns: boolean }
+      joindre_trace_cycle: {
+        Args: { p_contenu: string; p_cycle_id: string; p_mime: string }
+        Returns: string
+      }
       journaliser_reconnaissance: {
         Args: {
           p_instrument_id?: string
@@ -1972,6 +2145,21 @@ export type Database = {
       signaler_refus_cloture: {
         Args: { p_intervention_id: string; p_motif: string }
         Returns: undefined
+      }
+      signer_compte_rendu_operatoire: {
+        Args: { p_intervention_id: string; p_texte: string }
+        Returns: {
+          chirurgien_id: string
+          intervention_id: string
+          signe_at: string
+          texte: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "comptes_rendus_operatoires"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       statistiques_bloc: {
         Args: { p_jours?: number }

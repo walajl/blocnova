@@ -15,6 +15,7 @@ import {
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useStatistiques, useTelemetry } from '@/features/dashboard/hooks/useDashboard';
 import { RemarqueCard, VigilancesCard } from '@/features/interventions/components/Carnet';
+import { EquipesCard } from '@/features/interventions/components/EquipesCard';
 import { ProgrammeDuJour } from '@/features/interventions/components/ProgrammeDuJour';
 import { SalleTimeline } from '@/features/interventions/components/SalleTimeline';
 import { useInterventionsDuJour } from '@/features/interventions/hooks/useInterventions';
@@ -200,6 +201,8 @@ export default function DashboardScreen() {
           </Card>
         </Grid>
       ) : null}
+
+      {gestion ? <EquipesCard /> : null}
 
       {/* Passation : l'équipe sortante laisse ses remarques à la suivante. */}
       <RemarqueCard interventionId={null} />
