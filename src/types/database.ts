@@ -10,10 +10,55 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.17"
   }
   public: {
     Tables: {
+      absences_personnel: {
+        Row: {
+          commentaire: string | null
+          created_at: string
+          created_by: string
+          id: string
+          jour: string
+          motif: string
+          profile_id: string
+        }
+        Insert: {
+          commentaire?: string | null
+          created_at?: string
+          created_by: string
+          id?: string
+          jour: string
+          motif: string
+          profile_id: string
+        }
+        Update: {
+          commentaire?: string | null
+          created_at?: string
+          created_by?: string
+          id?: string
+          jour?: string
+          motif?: string
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "absences_personnel_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "absences_personnel_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       actes: {
         Row: {
           code: string
@@ -1542,6 +1587,10 @@ export type Database = {
           severite: Database["public"]["Enums"]["alert_severity"]
         }[]
       }
+      annuler_absence: {
+        Args: { p_jour: string; p_profile_id: string }
+        Returns: undefined
+      }
       assembler_compte_rendu: {
         Args: { p_intervention_id: string }
         Returns: Json
@@ -1989,6 +2038,29 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "ai_suggestions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      marquer_absence: {
+        Args: {
+          p_commentaire?: string
+          p_jour: string
+          p_motif: string
+          p_profile_id: string
+        }
+        Returns: {
+          commentaire: string | null
+          created_at: string
+          created_by: string
+          id: string
+          jour: string
+          motif: string
+          profile_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "absences_personnel"
           isOneToOne: true
           isSetofReturn: false
         }

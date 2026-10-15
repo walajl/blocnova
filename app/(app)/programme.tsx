@@ -9,6 +9,7 @@ import {
   SkeletonList,
   Text,
 } from '@/components/ui';
+import { aujourdhui, useAbsences } from '@/features/absences/absences';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { DossierPatient } from '@/features/documents/DossierPatient';
 import { NouveauPatient } from '@/features/documents/NouveauPatient';
@@ -62,10 +63,16 @@ export default function ProgrammeScreen() {
   const [recherche, setRecherche] = useState('');
   const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null);
 
+  // Un absent du jour est signalé ; la base refuse de toute façon de le programmer.
+  const { data: absents } = useAbsences(aujourdhui());
   const parRole = (r: 'chirurgien' | 'instrumentiste' | 'panseur') =>
     (equipe ?? [])
       .filter((m) => m.role === r)
-      .map((m) => ({ id: m.id, libelle: `${m.nom.toUpperCase()} ${m.prenom}`, detail: m.matricule }));
+      .map((m) => ({
+        id: m.id,
+        libelle: `${m.nom.toUpperCase()} ${m.prenom}`,
+        detail: absents?.has(m.id) ? `${m.matricule} · ${t('absAbsent').toUpperCase()}` : m.matricule,
+      }));
 
   // 320 patients ne tiennent pas en boutons : la recherche porte sur le nom,
   // le prénom et le MRN, et l'on n'affiche que les douze premiers résultats.

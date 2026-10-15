@@ -37,7 +37,8 @@ export type Capability =
   | 'anomalie'         // declarer_anomalie
   | 'resoudre'         // resoudre_anomalie
   | 'empreinte'        // enregistrer_empreinte, oublier_empreintes, journaliser_reconnaissance
-  | 'statistiques';    // statistiques_pilote
+  | 'statistiques'     // statistiques_pilote
+  | 'absences';        // marquer_absence, annuler_absence
 
 const PAR_CAPACITE: Record<Capability, readonly AppRole[]> = {
   planifier:  ['chef_service', 'surveillant'],
@@ -75,6 +76,8 @@ const PAR_CAPACITE: Record<Capability, readonly AppRole[]> = {
   empreinte:  ['agent_sterilisation', 'surveillant'],
   // Les chiffres d'un pilote : ceux qui en rendent compte.
   statistiques: ['chef_service', 'surveillant'],
+  // Carnet du 15/10 : la surveillante tient les absences du personnel.
+  absences: ['surveillant'],
 };
 
 /** Ce rôle peut-il faire ce geste ? Sans rôle résolu, non — jamais « peut-être ». */

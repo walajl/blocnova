@@ -377,3 +377,12 @@ and neither does stopping BlueStacks or Nox, despite both being plausible suspec
   lists each team; the Alertes screen sends as well as receives. Suite `dossiers`.
 - Regenerate `src/types/database.ts` after a migration:
   `npx supabase gen types typescript --project-id vxfygqwgmisboybkugrh --schema public`.
+
+## Absences du personnel (15/10/2026)
+
+The surveillante marks absences, one person and one day at a time, with a reason
+(`marquer_absence` / `annuler_absence`, capability `absences`), from Personnel
+(day picker: today, tomorrow, any date). The database refuses to put an absent
+person on an operation that day (trigger on `interventions`, Tunis time); the
+programme and the dashboard's team lists show who is absent. Chef de service and
+surveillante read all absences, everyone else only their own. Suite `absences`.

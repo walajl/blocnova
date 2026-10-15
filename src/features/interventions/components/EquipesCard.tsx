@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { StyleSheet, View } from 'react-native';
 
-import { Card, Grid, SkeletonList, Text } from '@/components/ui';
+import { Card, Grid, SkeletonList, StatusChip, Text } from '@/components/ui';
+import { aujourdhui, useAbsences } from '@/features/absences/absences';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useTranslation, type TranslationKey } from '@/i18n';
 import { color, space } from '@/theme/tokens';
@@ -21,6 +22,7 @@ export const ROLE_KEYS: Record<AppRole, TranslationKey> = {
 export function EquipesCard() {
   const { t } = useTranslation();
   const { client } = useAuth();
+  const { data: absents } = useAbsences(aujourdhui());
   const { data: equipes, isPending } = useQuery({
     queryKey: ['equipes', 'membres'],
     queryFn: async () => {
@@ -59,9 +61,13 @@ export function EquipesCard() {
                     <Text variant="bodyMd" tone="onSurface" style={styles.nom} numberOfLines={1}>
                       {m.nom.toUpperCase()} {m.prenom}
                     </Text>
-                    <Text variant="labelSm" tone="onSurfaceVariant">
-                      {t(ROLE_KEYS[m.role])}
-                    </Text>
+                    {absents?.has(m.id) ? (
+                      <StatusChip tone="warning" glyph="!" label={t('absTeamToday')} />
+                    ) : (
+                      <Text variant="labelSm" tone="onSurfaceVariant">
+                        {t(ROLE_KEYS[m.role])}
+                      </Text>
+                    )}
                   </View>
                 ))}
               </Card>

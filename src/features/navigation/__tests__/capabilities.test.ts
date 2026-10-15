@@ -37,6 +37,8 @@ const FONCTION_VERS_CAPACITE: Record<string, Capability> = {
   creer_patient: 'planifier',
   ajouter_document_patient: 'planifier',
   joindre_trace_cycle: 'composer',
+  marquer_absence: 'absences',
+  annuler_absence: 'absences',
 };
 
 describe('capabilities.ts suit le contrat de capacites.sql', () => {

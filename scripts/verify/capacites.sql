@@ -50,7 +50,9 @@ declare
     'signer_compte_rendu_operatoire', 'chirurgien',
     'creer_patient',               'chef_service,surveillant',
     'ajouter_document_patient',    'chef_service,surveillant',
-    'joindre_trace_cycle',         'agent_sterilisation,surveillant'
+    'joindre_trace_cycle',         'agent_sterilisation,surveillant',
+    'marquer_absence',             'surveillant',
+    'annuler_absence',             'surveillant'
   );
   v_nom     text;
   v_def     text;

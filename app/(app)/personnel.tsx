@@ -12,7 +12,11 @@ import {
   Screen,
   Text,
 } from '@/components/ui';
+import { AbsenceLigne } from '@/features/absences/AbsenceLigne';
+import { aujourdhui, useAbsences } from '@/features/absences/absences';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { lireDate } from '@/features/documents/NouveauPatient';
+import { peut } from '@/features/navigation/capabilities';
 import { ROLE_KEYS } from '@/features/interventions/components/EquipesCard';
 import { useTranslation, type TranslationKey } from '@/i18n';
 import { color, radius, space, touchTarget } from '@/theme/tokens';
@@ -45,6 +49,12 @@ export default function PersonnelScreen() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  // Carnet du 15/10 : la surveillante marque les absences, jour par jour.
+  const [jourSaisi, setJourSaisi] = useState('');
+  const [decalage, setDecalage] = useState(0);
+  const jourLu = lireDate(jourSaisi);
+  const jour = jourSaisi.trim() ? (jourLu ?? null) : aujourdhui(decalage);
+  const { data: absences } = useAbsences(jour);
 
   const loadDirectory = useCallback(async () => {
     if (!client || !canAdminister) return;
@@ -227,6 +237,25 @@ export default function PersonnelScreen() {
 
         <Card style={styles.directoryCard}>
           <Text variant="titleMd" tone="onSurface">{t('personnelDirectory')}</Text>
+          <Text variant="labelSm" tone="onSurfaceVariant">{t('absDay').toUpperCase()}</Text>
+          <View style={styles.options}>
+            <Option label={t('absToday')} selected={!jourSaisi.trim() && decalage === 0} onPress={() => { setJourSaisi(''); setDecalage(0); }} />
+            <Option label={t('absTomorrow')} selected={!jourSaisi.trim() && decalage === 1} onPress={() => { setJourSaisi(''); setDecalage(1); }} />
+          </View>
+          <Input
+            label={t('absOtherDay')}
+            placeholder="jj/mm/aaaa"
+            icon="event"
+            mono
+            value={jourSaisi}
+            onChangeText={setJourSaisi}
+            error={jourSaisi.trim() && !jourLu ? t('patDateInvalid') : null}
+          />
+          {jour ? (
+            <Text variant="bodyMd" tone="onSurfaceVariant">
+              {t('absCount', { n: absences?.size ?? 0, jour: new Date(jour + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) })}
+            </Text>
+          ) : null}
           {profiles.map((profile) => (
             <View key={profile.id} style={styles.profileRow}>
               <View style={styles.profileCopy}>
@@ -250,6 +279,14 @@ export default function PersonnelScreen() {
                     />
                   ))}
                 </View>
+              ) : null}
+              {jour ? (
+                <AbsenceLigne
+                  profileId={profile.id}
+                  jour={jour}
+                  absence={absences?.get(profile.id)}
+                  peutMarquer={peut(role, 'absences')}
+                />
               ) : null}
               <View style={styles.profileActions}>
                 <Text variant="labelSm" style={{ color: profile.actif ? color.primary : color.error }}>
