@@ -1,0 +1,33 @@
+BlocNova instruments v1 — MobileNetV3-Small 1.0 224 retrained on photos of surgical
+instruments. TensorFlow.js graph model: input 224 x 224 x 3 in [0, 1], output 1 024 floats.
+
+Base model
+  MobileNetV3-Small 1.0 224, ImageNet feature vector, TensorFlow.js
+  https://www.kaggle.com/models/google/mobilenet-v3  (tfJs / small-100-224-feature-vector / 1)
+  Google (Howard et al., "Searching for MobileNetV3", 2019). Apache License 2.0
+  https://www.apache.org/licenses/LICENSE-2.0
+
+Changes (16/10/2026)
+  Same graph, same input and output. The weights were retrained (fine-tuned) by
+  ml/instruments/entrainer.py of the BlocNova repository; the first four layers are
+  unchanged. This model is distributed under the Apache License 2.0, like the base model.
+
+Photos the weights were retrained on (each licence allows commercial use)
+  - "surgical-jhjsm", Roboflow Universe workspace deva-9h2aw,
+    https://universe.roboflow.com/deva-9h2aw/surgical-jhjsm — CC BY 4.0
+    https://creativecommons.org/licenses/by/4.0/ (cropped, resized, augmented).
+  - "UR5_Scrub_Nurse" v9, Roboflow Universe workspace robotia,
+    https://universe.roboflow.com/robotia/ur5_scrub_nurse — CC BY 4.0
+    (cropped, resized, augmented).
+  - "Labeled Surgical Tools and Images", D. Lavado, Kaggle dilavado/labeled-surgical-tools.
+    Contains information from that database, made available under the
+    Open Database License 1.0 https://opendatacommons.org/licenses/odbl/1-0/
+  - "Surgical Tool Recognition Full Multiview", joonhaim, Hugging Face
+    joonhaim/surgical-tool-recognition-full-multiview — MIT License: permission is
+    granted free of charge to use, copy, modify, merge, publish, distribute,
+    sublicense and/or sell copies; the software is provided "as is", without warranty
+    of any kind.
+
+Not used for training: "SURGICAL TOOLS" (S. Reddy, Mendeley Data,
+doi:10.17632/cyghvmjrt3.1, CC BY-ND 4.0) served only to measure the result, on photos
+the model never saw.

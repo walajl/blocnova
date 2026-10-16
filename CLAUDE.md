@@ -18,7 +18,7 @@ rooms: `salles.bloc_id`), operation times through `enregistrer_temps_operatoire(
 applies) and `recommandations_intervention()`. Suites: `resident`, `temps_anomalies`,
 `recherche`.
 
-## Instrument recognition by photo (1.2.0, catalogue and tray scan 1.3.0)
+## Instrument recognition by photo (1.2.0, catalogue and tray scan 1.3.0, retrained 1.4.0)
 
 "Scanner la boîte, l'IA détecte les instruments", free and offline. One photo, one
 instrument; the model proposes the three closest, the agent confirms, and nothing
@@ -26,10 +26,16 @@ enters a tray before that. Web only: the installed application says so and keeps
 code scan (TensorFlow.js is unproven under Hermes, and Android sign-in cannot be tested
 on this PC).
 
-- **Model**: MobileNetV3-Small feature vector (Apache-2.0), in `public/models/`, served
-  by the application's own server. A photo becomes 1 024 numbers, its *empreinte*;
-  recognising is finding the nearest learned empreinte (cosine, best photo per
-  instrument). No training, no key, no network beyond the application's own server.
+- **Model**: `public/models/instruments-v1`, MobileNetV3-Small (Apache-2.0) whose
+  weights were retrained on 16/10/2026 on licensed photos of surgical instruments
+  (`ml/instruments/`, its README has the data, the steps and the measurements). Same
+  graph, size and speed as the ImageNet original: `ml/instruments/graphe.py` runs the
+  TF.js `model.json` op by op in PyTorch with the browser's numbers and writes the
+  trained weights back into the same shards. A photo becomes 1 024 numbers, its
+  *empreinte*; recognising is finding the nearest learned empreinte (cosine, best photo
+  per instrument). No key, no network beyond the application's own server. Prints are
+  tagged `blocnova_instruments_v1` (`MODELE`); those of the original model
+  (`mobilenet_v3_small_100_224`, up to 1.3.1) stay in the table and are ignored.
 - **The hospital teaches its own instruments** (`/sterilisation/apprendre`, opened
   from the recognition card in "Nouvelle boîte", 3 to 5 photos each). `instrument_empreintes` holds the vectors, never the photos; writes go
   through `enregistrer_empreinte()` / `oublier_empreintes()`, and every proposal, kept
@@ -51,9 +57,15 @@ on this PC).
   `modele.test.ts` fails until they match, and pins the model files too.
 - `scripts/demo/recognition-check.mjs` walks it in a real browser with drawn pictures.
   It refuses to run once instruments have really been learned (it would forget them).
-- First trial, 36 public Wikimedia Commons photos of 7 instruments: 53 % top-1, 78 %
-  top-3, chance 14 %. Look-alikes (Mayo/Metzenbaum, Kocher/Halsted) are what it
-  confuses.
+- **Measured accuracy of the retrained model** (16/10/2026, `ml/instruments/README.md`),
+  on 4 480 photos from a source it never saw (Mendeley "SURGICAL TOOLS", 7 instruments,
+  wide shots, three look-alike scissors): learned from 10 photos each, 62.8 % first choice
+  and 92.1 % in the three proposals (ImageNet model: 47.5 % and 79.7 %). Look-alike
+  scissors stay the weak point (Mayo 38 %). "Probable" (cosine >= 0.75 and 0.08 ahead of
+  the next) is right 88 % of the time, and an instrument never learned gets it 2-4 % of
+  the time. The print is the mean over the photo and its three mirror images
+  (`quatreVues` / `moyenneDesVues`, 160 ms on a PC); prints and photos must be computed
+  the same way, so never change one without the other and the reference prints.
 - **Catalogue**: 570 instruments, each once, under its French name.
   `supabase/reference/instruments_catalogue.sql` (108 common, French names used in
   Tunisian theatres) and `instruments_holtex.sql` (462 more, read by OCR from the Holtex
@@ -69,26 +81,25 @@ on this PC).
   instruments, from photos whose licence allows commercial use (Lavado ODbL, Multiview
   MIT, 78 Wikimedia Commons photos checked one by one; attributions in
   `supabase/reference/README.md`), built by `scripts/reference/build_reference_sql.py`.
-  On held-out photos **of the same datasets**: 85 % (Lavado) and 94-99 % (Multiview)
-  first choice. **On photos from another source** (Mendeley "SURGICAL TOOLS", whole
-  photos): Mayo 17 %, scalpel 40 %, dissecting forceps 81 % first choice; 43 %, 99 %,
-  100 % in the top three. Quote both, never the first alone. They propose but never
+  Rebuilt with the retrained model: on photos **from another source** (Mendeley, whole
+  photos), forceps 87 %, scalpel 66 %, Mayo 21 % first choice (ImageNet model: 69, 39,
+  16 %); 100 %, 94 %, 33 % in the top three. Quote these, not the training sets' own
+  held-out scores (88-100 %). They propose but never
   count in the measured accuracy, are not removed by "oublier", and do not count in the
   30-photo cap. Eight instruments with Commons photos were left out: recognised under
   50 %, and a confident wrong name is worse than "not recognised". SID-RAS
   (non-commercial) was deliberately not used.
-- **Open datasets tried on 15/10/2026 and not shipped** (details in
-  `supabase/reference/README.md`): Roboflow "surgical-jhjsm" (CC BY 4.0, 11 catalogue
-  instruments) — 42-100 % first choice on tiny test splits, and adding its prints made
-  the known instruments worse (Mayo 17 → 1 %, confident mistakes 22 → 36); centring the
-  prints did not help either. "SURGICAL TOOLS" is CC BY-ND 4.0 on Mendeley (the Kaggle
-  copy wrongly says CC0): no derived prints may be shared, test use only. With a frozen
-  MobileNetV3, prints from other people's photos do not transfer: the hospital's own
-  photos are the way, then a fine-tuned model once there are 10-20 photos per instrument.
+- **Training data** (`ml/instruments/`): Roboflow "surgical-jhjsm" and "UR5_Scrub_Nurse"
+  (CC BY 4.0), Lavado (ODbL), Multiview (MIT); attributions in
+  `public/models/instruments-v1/NOTICE.txt`. "SURGICAL TOOLS" is CC BY-ND 4.0 on Mendeley
+  (the Kaggle copy wrongly says CC0): test only, never trained on, no prints. On
+  15/10, with the frozen ImageNet model, prints from these sets made the known
+  instruments worse; retraining the network is what made them useful.
 - **The Holtex drawings do not teach the AI.** Measured on 1 061 real photos: the
   catalogue drawing of the right instrument came first 0 times, in the top three 0
-  times (blue line art is another kind of image to the model). They add no prints.
-  The other ~560 instruments are learned on site (`/sterilisation/apprendre`), and the
+  times (blue line art is another kind of image to the model; measured with the
+  ImageNet model, the catalogue PDF is not on this PC to measure again). They add no
+  prints. The other ~560 instruments are learned on site (`/sterilisation/apprendre`), and the
   accuracy on screen is measured on those photos.
 - **Scan the whole tray** (`decoupage.ts`, `ReconnaissanceBoite`): instruments spread
   on the drape apart from each other are cut out of one photo (tint against the

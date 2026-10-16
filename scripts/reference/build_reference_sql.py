@@ -1,7 +1,8 @@
 """Builds supabase/reference/instruments_reference.sql from embedded photos.
 
-Input: a JSON of embeddings computed by the app's own engine (MobileNetV3-Small,
-WebAssembly, the preprocessing of src/features/sterilisation/services/encodeur.web.ts):
+Input: a JSON of embeddings computed with the app's model (public/models/instruments-v1,
+the preprocessing of src/features/sterilisation/services/encodeur.web.ts), as written by
+ml/instruments/references.py, whose PyTorch copy of the model gives the browser's numbers:
 {"refs": [{"code": "INS-...", "source": "...", "v": [1024 floats]}]}.
 
 Photos are grouped by instrument and source. A large group (a dataset) is summarised
@@ -20,7 +21,7 @@ from collections import defaultdict
 
 import numpy as np
 
-MODELE = "mobilenet_v3_small_100_224"
+MODELE = "blocnova_instruments_v1"
 
 
 def norm(m):

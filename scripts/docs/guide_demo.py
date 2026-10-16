@@ -18,7 +18,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import (KeepTogether, PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table,
                                 TableStyle)
 
-VERSION = '1.3.1'
+VERSION = '1.4.0'
 DATE = '16 octobre 2026'
 URL = 'https://blocnova.vercel.app'
 RACINE = os.path.join(os.path.dirname(__file__), '..', '..')
@@ -192,12 +192,13 @@ def contenu():
           Spacer(1, 8), P('Questions fréquentes', 'h1'),
           P('L’IA connaît-elle tous les instruments ?', 'h2'),
           P('Le catalogue en compte 570, chacun une fois sous son nom français : les 108 courants et 462 du '
-            'catalogue Holtex, la liste de référence du service. L’IA en reconnaît 10 d’office : 85 à 99 % de '
-            'bonnes réponses en premier choix sur des photos des mêmes jeux de données, mais 17 à 81 % sur des '
-            'photos d’une autre source. D’où la règle : l’hôpital photographie ses propres instruments, au moins '
-            'trois photos chacun, une minute par instrument, en commençant par ceux de ses boîtes ; la précision '
-            'affichée est mesurée sur ces photos. Les dessins du catalogue et deux jeux de données publics ont été '
-            'mesurés et écartés.'),
+            'catalogue Holtex, la liste de référence du service. Le réseau de l’IA a été réentraîné sur près de 12 000 '
+            'photos d’instruments sous licence libre : sur 4 480 photos d’une autre source, jamais vues, un '
+            'instrument appris avec 10 photos est reconnu en premier choix 63 fois sur 100 (48 avant), et figure '
+            'dans les trois propositions 92 fois sur 100 (80 avant). 10 instruments sont connus d’office. Aucun '
+            'jeu de données public ne montre les 570 : l’hôpital photographie les siens, trois à dix photos '
+            'chacun, de près, en commençant par ceux de ses boîtes ; la précision affichée est mesurée sur ces '
+            'photos. Les ciseaux qui se ressemblent (Mayo, épisiotomie) restent le point faible.'),
           P('L’IA prend-elle une décision ?', 'h2'),
           P('Non. Elle propose, l’agent confirme. Le comptage physique reste l’autorité, et la base refuse ce '
             'que les règles interdisent, quoi que dise l’écran.'),

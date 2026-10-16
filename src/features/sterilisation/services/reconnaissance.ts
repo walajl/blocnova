@@ -1,18 +1,23 @@
 /**
  * Reconnaissance d'un instrument par sa photo : la partie qui se calcule.
  *
- * Le modèle (MobileNetV3-Small, embarqué, sans réseau) transforme une photo en
- * 1 024 nombres, son « empreinte ». Reconnaître un instrument, c'est trouver,
+ * Le modèle (MobileNetV3-Small réentraîné sur des photos d'instruments
+ * chirurgicaux, `ml/instruments/` ; embarqué, sans réseau) transforme une photo
+ * en 1 024 nombres, son « empreinte ». Reconnaître un instrument, c'est trouver,
  * parmi les empreintes que l'hôpital a apprises, celle qui lui ressemble le
- * plus. Rien d'autre : pas d'entraînement, pas de boîte noire, et de quoi
- * répondre à « pourquoi cette proposition ? » — parce que cette photo-ci
- * ressemble à celle-là.
+ * plus. Sur le poste, rien d'autre : pas de boîte noire, et de quoi répondre à
+ * « pourquoi cette proposition ? » — parce que cette photo-ci ressemble à
+ * celle-là.
  *
  * Tout ici est pur, donc testable sans navigateur ni modèle.
  */
 
-/** Empreintes de modèles différents ne se comparent pas : le nom les sépare. */
-export const MODELE = 'mobilenet_v3_small_100_224';
+/**
+ * Empreintes de modèles différents ne se comparent pas : le nom les sépare.
+ * Jusqu'à 1.3.1, `mobilenet_v3_small_100_224`, le modèle ImageNet d'origine :
+ * ses empreintes restent en base, ignorées, et l'instrument se réapprend.
+ */
+export const MODELE = 'blocnova_instruments_v1';
 
 export interface Empreinte {
   instrument_id: string;
@@ -38,19 +43,70 @@ export interface Proposition {
 export type Confiance = 'probable' | 'incertaine' | 'inconnue';
 
 /**
- * Seuils tirés de l'essai sur 36 photos publiques de Wikimedia Commons
- * (7 instruments, fonds et cadrages disparates) : 53 % de bonnes réponses en
- * premier choix, 78 % dans les trois premiers, contre 14 % au hasard. Les
- * propositions à la fois au-dessus de 0,55 et détachées de 0,05 de la suivante
- * étaient toutes justes (9 sur 9) ; sous 0,30, presque aucune.
+ * Seuils mesurés pour ce modèle (`ml/instruments/seuils.py`) sur 4 480 photos
+ * d'une source qu'il n'a jamais vue (Mendeley « SURGICAL TOOLS », 7 instruments
+ * dont 3 ciseaux qui se ressemblent), 5 à 10 photos apprises par instrument et
+ * un instrument laissé sans photo pour voir ce que devient un inconnu : au-dessus
+ * de 0,75 et détachée de 0,08 de la suivante, la proposition est juste 88 % du
+ * temps, et un instrument jamais appris n'y arrive que 2 à 4 fois sur cent (avec
+ * les seuils d'avant, 0,55 et 0,05 : 80 % et 28 %). Sous 0,30, une proposition
+ * est plus souvent fausse que juste.
  *
- * ponytail: seuils fixes, mesurés sur peu de photos et pas sur celles de
+ * ponytail: seuils fixes, mesurés sur des photos publiques et pas sur celles de
  * l'hôpital. Ils ne décident que du libellé affiché — l'agent confirme
  * toujours. À recaler sur le journal `ai_suggestions` quand il aura du volume.
  */
 const SEUIL_INCONNU = 0.3;
-const SEUIL_PROBABLE = 0.55;
-const MARGE_PROBABLE = 0.05;
+const SEUIL_PROBABLE = 0.75;
+const MARGE_PROBABLE = 0.08;
+
+/**
+ * La photo et ses trois miroirs (gauche-droite, haut-bas, les deux), à la
+ * suite, pour le modèle : un instrument posé dans l'autre sens donne la même
+ * empreinte, et la moyenne des quatre reconnaît mieux qu'une seule vue (62,8 %
+ * contre 60,3 % en premier choix sur les photos de l'essai ci-dessus).
+ * Entrée : les pixels RGBA d'un carré `cote` × `cote` ; sortie : 4 images RGB de 0 à 1.
+ */
+export function quatreVues(rgba: ArrayLike<number>, cote: number): Float32Array {
+  const n = cote * cote * 3;
+  const out = new Float32Array(4 * n);
+  for (let y = 0; y < cote; y++) {
+    for (let x = 0; x < cote; x++) {
+      const i = (y * cote + x) * 4;
+      const miroirs = [
+        [y, x],
+        [y, cote - 1 - x],
+        [cote - 1 - y, x],
+        [cote - 1 - y, cote - 1 - x],
+      ];
+      miroirs.forEach(([yy, xx], v) => {
+        const j = v * n + (yy! * cote + xx!) * 3;
+        out[j] = rgba[i]! / 255;
+        out[j + 1] = rgba[i + 1]! / 255;
+        out[j + 2] = rgba[i + 2]! / 255;
+      });
+    }
+  }
+  return out;
+}
+
+/**
+ * Les sorties du modèle pour les `vues` d'une même photo, chacune ramenée à la
+ * longueur 1, additionnées, ramenées à la longueur 1, puis arrondies : cinq
+ * décimales suffisent au cosinus et allègent ce que chaque poste télécharge.
+ */
+export function moyenneDesVues(brut: ArrayLike<number>, vues: number): number[] {
+  const d = brut.length / vues;
+  const somme = Array.from({ length: d }, () => 0);
+  for (let v = 0; v < vues; v++) {
+    let norme = 0;
+    for (let k = 0; k < d; k++) norme += brut[v * d + k]! ** 2;
+    norme = Math.sqrt(norme) || 1;
+    for (let k = 0; k < d; k++) somme[k] = somme[k]! + brut[v * d + k]! / norme;
+  }
+  const n = Math.sqrt(somme.reduce((s, x) => s + x * x, 0)) || 1;
+  return somme.map((x) => Math.round((x / n) * 1e5) / 1e5);
+}
 
 export function cosinus(a: readonly number[], b: readonly number[]): number {
   if (a.length !== b.length) return 0;

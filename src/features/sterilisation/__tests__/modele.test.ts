@@ -17,11 +17,11 @@ const sha256 = (chemin: string) => createHash('sha256').update(readFileSync(chem
 
 describe('modèle embarqué', () => {
   it.each([
-    ['model.json', '1e8f09b5623522df'],
-    ['group1-shard1of2.bin', 'e6bc95145068610e'],
-    ['group1-shard2of2.bin', '7c0fb968f8362bf1'],
+    ['model.json', 'c225c3d3973f7685'],
+    ['group1-shard1of2.bin', '46e29f34b3252f3b'],
+    ['group1-shard2of2.bin', '0c251ed6996ceff9'],
   ])('%s est celui qui a été mesuré', (fichier, debut) => {
-    expect(sha256(join(racine, 'public/models/mobilenet-v3-small', fichier)).slice(0, 16)).toBe(debut);
+    expect(sha256(join(racine, 'public/models/instruments-v1', fichier)).slice(0, 16)).toBe(debut);
   });
 });
 

@@ -1,8 +1,10 @@
 import {
   confiance,
+  moyenneDesVues,
   cosinus,
   precisionMesuree,
   proposer,
+  quatreVues,
   type Empreinte,
 } from '../services/reconnaissance';
 
@@ -103,5 +105,30 @@ describe('precisionMesuree', () => {
   it('laisse de côté l’instrument qui n’a qu’une photo', () => {
     const apprises = [e('kocher', 1, 0), e('kocher', 0.9, 0.1), e('mayo', 0, 1)];
     expect(precisionMesuree(apprises)).toEqual({ justes: 2, total: 2 });
+  });
+});
+
+describe('quatreVues', () => {
+  // 2 × 2 pixels, rouge = numéro du pixel (0 en haut à gauche, 3 en bas à droite).
+  const rgba = [0, 0, 0, 255, 51, 0, 0, 255, 102, 0, 0, 255, 153, 0, 0, 255];
+  const rouges = (v: number) =>
+    Array.from(quatreVues(rgba, 2).slice(v * 12, v * 12 + 12))
+      .filter((_, i) => i % 3 === 0)
+      .map((x) => Math.round(x * 10) / 10);
+
+  it('donne la photo, son miroir gauche-droite, haut-bas, puis les deux', () => {
+    expect(rouges(0)).toEqual([0, 0.2, 0.4, 0.6]);
+    expect(rouges(1)).toEqual([0.2, 0, 0.6, 0.4]);
+    expect(rouges(2)).toEqual([0.4, 0.6, 0, 0.2]);
+    expect(rouges(3)).toEqual([0.6, 0.4, 0.2, 0]);
+  });
+});
+
+describe('moyenneDesVues', () => {
+  it('ramène chaque vue puis leur somme à la longueur 1', () => {
+    // (3, 4) → (0,6 ; 0,8) et (0, 10) → (0 ; 1) : somme (0,6 ; 1,8), longueur 1.
+    expect(moyenneDesVues([3, 4, 0, 10], 2)).toEqual([0.31623, 0.94868]);
+    const v = moyenneDesVues([1, 0, 0, 1], 2);
+    expect(Math.hypot(...v)).toBeCloseTo(1, 4);
   });
 });

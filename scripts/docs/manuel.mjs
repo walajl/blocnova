@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 const { AlignmentType, Document, LevelFormat, Packer, Paragraph, TextRun } = require('docx');
 
-const VERSION = '1.3';
+const VERSION = '1.4';
 const DATE = '16 octobre 2026';
 const RACINE = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const dossier = resolve(process.argv[2] ?? join(RACINE, 'output', 'pdf'));
@@ -84,7 +84,7 @@ sous('Apprendre les instruments à l’IA');
 p('L’IA connaît d’office 10 instruments courants ; les autres s’apprennent dans « Apprendre un instrument (IA) ». L’agent :');
 etapes([
   'choisit le filtre « Dans les boîtes » : on commence par les instruments réellement utilisés dans les boîtes de l’hôpital ;',
-  'pour chaque instrument, ajoute au moins trois photos, seul sur le champ, sous des angles différents (cinq à dix pour les instruments qui se ressemblent : Kelly, Crile, Halsted) ;',
+  'pour chaque instrument, ajoute au moins trois photos, seul sur le champ, de près (l’instrument remplit la photo), sous des angles différents (cinq à dix pour les instruments qui se ressemblent : Kelly, Crile, Halsted, les ciseaux) ;',
   'passe au filtre « À apprendre » pour voir ce qui reste.',
 ]);
 p('L’écran affiche la précision mesurée sur les photos de l’hôpital et le nombre d’instruments connus, dans les boîtes et dans tout le catalogue. L’IA fonctionne sur l’appareil, sans internet ; seule l’empreinte de la photo est enregistrée.');

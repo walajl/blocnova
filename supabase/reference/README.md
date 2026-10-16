@@ -27,18 +27,16 @@ Ciseaux de Mayo, manche de bistouri n°4, pince anatomique, porte-aiguille, pinc
 Foerster, pince d'Adson, spéculum vaginal, valve vaginale, écarteur de Volkmann,
 curette utérine de Récamier.
 
-Measured on photos the AI never saw, from the same datasets: 94 % right first time on
-the Multiview test split (needle holder, scalpel handle, forceps), 85 % on the Lavado
-test split (Mayo scissors, scalpel handle, forceps), 81 % on the Commons photos
-(leave-one-out), the right name among the three proposals 95 to 100 % of the time.
+Rebuilt on 16/10/2026 with the retrained model (`public/models/instruments-v1`,
+`ml/instruments/references.py`), same photos as before. Measured on photos from
+**another source** (Mendeley *SURGICAL TOOLS*, 640 whole photos per instrument):
+dissecting forceps 87 %, scalpel handle 66 %, Mayo scissors 21 % right first time; 100 %,
+94 % and 33 % among the three proposals (with the ImageNet model of 1.3.1: 69, 39 and
+16 %). The prints are tagged `blocnova_instruments_v1`; the 1.3.1 prints
+(`mobilenet_v3_small_100_224`) are replaced by this file. The hospital's own photos,
+taken in its own light on its own drapes, remain what makes recognition reliable.
 
-Measured on photos from **another source** (Mendeley *SURGICAL TOOLS*, 348 whole photos
-per instrument, 15/10/2026): Mayo scissors 17 %, scalpel handle 40 %, dissecting forceps
-81 % right first time; 43 %, 99 % and 100 % among the three proposals. Prints learned
-from one set of photos carry over poorly to another: the hospital's own photos, taken
-in its own light on its own drapes, are what makes recognition reliable.
-
-## Open datasets tried and not shipped (15/10/2026)
+## Open datasets tried as prints on 15/10/2026 (since used to retrain the model)
 
 - *surgical-jhjsm*, Roboflow Universe `deva-9h2aw/surgical-jhjsm` (Kaggle copy
   `deeppratap/surgical-tool-detection`), CC BY 4.0: 15 classes, 11 matching the
