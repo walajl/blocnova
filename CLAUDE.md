@@ -95,11 +95,14 @@ on this PC).
   (the Kaggle copy wrongly says CC0): test only, never trained on, no prints. On
   15/10, with the frozen ImageNet model, prints from these sets made the known
   instruments worse; retraining the network is what made them useful.
-- **The Holtex drawings do not teach the AI.** Measured on 1 061 real photos: the
-  catalogue drawing of the right instrument came first 0 times, in the top three 0
-  times (blue line art is another kind of image to the model; measured with the
-  ImageNet model, the catalogue PDF is not on this PC to measure again). They add no
-  prints. The other ~560 instruments are learned on site (`/sterilisation/apprendre`), and the
+- **The Holtex drawings do not teach the AI**, measured again on 16/10/2026 with the
+  retrained model (`ml/instruments/catalogue/`; the PDF is
+  `F:\instruments_de_chirurgie_holtex.pdf` on this PC). 459 drawings cut out and named:
+  they find a photo's family only for types the network learned from photos (forceps
+  25 % first), training on them does not carry over to types without photos (hemostat
+  0 %), and as prints next to 10 learned photos per instrument they drop recognition
+  from 62.8 % to 44.9 %. Nothing derived from them ships (they are Holtex's, too). The
+  other ~560 instruments are learned on site (`/sterilisation/apprendre`), and the
   accuracy on screen is measured on those photos.
 - **Scan the whole tray** (`decoupage.ts`, `ReconnaissanceBoite`): instruments spread
   on the drape apart from each other are cut out of one photo (tint against the

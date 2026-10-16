@@ -81,4 +81,5 @@ instruments).
 **What this means on site**: these photos are harder than the hospital's own (wide shots,
 another camera, someone else's drapes). The model makes 3 to 10 photos per instrument
 enough; it cannot recognise an instrument it has no photo of. The Holtex catalogue
-drawings (blue line art) gave 0 right answers out of 1 061 photos as prints in 1.3.0.
+drawings were tried again with this model, as prints and as training data: they do not
+replace photos and make recognition worse next to them (`catalogue/README.md`).
