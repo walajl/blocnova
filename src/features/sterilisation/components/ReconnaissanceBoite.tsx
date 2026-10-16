@@ -7,6 +7,7 @@ import { color, radius, space } from '@/theme/tokens';
 
 import { confiance, proposer, type Empreinte, type Proposition } from '../services/reconnaissance';
 import type { Instrument } from '../types';
+import { DessinCatalogue } from './DessinCatalogue';
 import { Lien } from './Lien';
 import { PhotoBoite, type BoiteAnalysee } from './PhotoBoite';
 
@@ -137,6 +138,7 @@ export function ReconnaissanceBoite({
                         if (!instrument) return null;
                         return (
                           <View key={p.instrument_id} style={[styles.proposition, rowDirection]}>
+                            <DessinCatalogue instrumentId={instrument.id} libelle={instrument.libelle} taille={56} />
                             <View style={styles.fill}>
                               <Text variant="bodyLg" tone="onSurface" numberOfLines={2}>
                                 {instrument.libelle}

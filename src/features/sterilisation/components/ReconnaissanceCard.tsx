@@ -10,6 +10,7 @@ import { color, radius, space } from '@/theme/tokens';
 import { useEmpreintes, useJournaliserReconnaissance } from '../hooks/useSterilisation';
 import { confiance, deLHopital, precisionMesuree, proposer, type Proposition } from '../services/reconnaissance';
 import type { Instrument } from '../types';
+import { DessinCatalogue } from './DessinCatalogue';
 import { Lien } from './Lien';
 import { PhotoIA } from './PhotoIA';
 import { ReconnaissanceBoite } from './ReconnaissanceBoite';
@@ -168,6 +169,7 @@ export function ReconnaissanceCard({
                       if (!instrument) return null;
                       return (
                         <View key={p.instrument_id} style={[styles.proposition, rowDirection]}>
+                          <DessinCatalogue instrumentId={instrument.id} libelle={instrument.libelle} taille={72} />
                           <View style={styles.fill}>
                             <Text variant="bodyLg" tone="onSurface" numberOfLines={2}>
                               {instrument.libelle}

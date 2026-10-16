@@ -244,6 +244,11 @@ const scores = lines
   .filter(Boolean);
 check('a picture kept aside yields scored proposals', scores.length > 0, scores.join(' | '));
 check('its instrument comes first', (scores[0] ?? '').startsWith(instruments[0].code), instruments[0].libelle);
+await page.waitForTimeout(1500);
+check(
+  'the catalogue drawing is shown beside the proposals',
+  (await page.locator('[aria-label^="Dessin du catalogue Holtex"]').count()) > 0,
+);
 check('the analysed picture is shown', (await page.locator('img[alt="Photo analysée"]').count()) === 1);
 check('nothing is added before confirmation', !/: \d+ dans la boîte/.test(proposed));
 

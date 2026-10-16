@@ -18,7 +18,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import (KeepTogether, PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table,
                                 TableStyle)
 
-VERSION = '1.4.0'
+VERSION = '1.4.1'
 DATE = '16 octobre 2026'
 URL = 'https://blocnova.vercel.app'
 RACINE = os.path.join(os.path.dirname(__file__), '..', '..')
@@ -198,7 +198,8 @@ def contenu():
             'dans les trois propositions 92 fois sur 100 (80 avant). 10 instruments sont connus d’office. Aucun '
             'jeu de données public ne montre les 570 : l’hôpital photographie les siens, trois à dix photos '
             'chacun, de près, en commençant par ceux de ses boîtes ; la précision affichée est mesurée sur ces '
-            'photos. Les ciseaux qui se ressemblent (Mayo, épisiotomie) restent le point faible.'),
+            'photos. Les ciseaux qui se ressemblent (Mayo, épisiotomie) restent le point faible. À côté de chaque '
+            'proposition, le dessin du catalogue Holtex permet de vérifier d’un coup d’œil.'),
           P('L’IA prend-elle une décision ?', 'h2'),
           P('Non. Elle propose, l’agent confirme. Le comptage physique reste l’autorité, et la base refuse ce '
             'que les règles interdisent, quoi que dise l’écran.'),

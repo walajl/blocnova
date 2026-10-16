@@ -301,3 +301,23 @@ export async function listInstrumentsEnBoite(client: BlocNovaClient): Promise<st
   const lignes = unwrap(await client.from('boite_instruments').select('instrument_id'));
   return [...new Set(lignes.map((l) => l.instrument_id))];
 }
+
+/** Les instruments dont le catalogue Holtex donne le dessin (les identifiants seuls, liste légère). */
+export async function listInstrumentsAvecDessin(client: BlocNovaClient): Promise<string[]> {
+  if (usingSpring()) return [];
+  return unwrap(await client.from('instrument_dessins').select('instrument_id')).map((l) => l.instrument_id);
+}
+
+/** Le dessin d'un instrument, prêt pour `<Image source={{ uri }}>`, et d'où il vient. */
+export async function dessinInstrument(
+  client: BlocNovaClient,
+  instrumentId: string,
+): Promise<{ uri: string; source: string } | null> {
+  const { data, error } = await client
+    .from('instrument_dessins')
+    .select('mime, contenu, source')
+    .eq('instrument_id', instrumentId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return data ? { uri: `data:${data.mime};base64,${data.contenu}`, source: data.source } : null;
+}

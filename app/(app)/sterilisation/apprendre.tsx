@@ -6,12 +6,14 @@ import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Button, Card, Input, Row, Screen, SkeletonList, StatusChip, Text, useRowDirection } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { peut } from '@/features/navigation/capabilities';
+import { DessinCatalogue } from '@/features/sterilisation/components/DessinCatalogue';
 import { Lien } from '@/features/sterilisation/components/Lien';
 import { PhotoIA } from '@/features/sterilisation/components/PhotoIA';
 import {
   useEmpreintes,
   useEnregistrerEmpreinte,
   useInstruments,
+  useInstrumentsAvecDessin,
   useInstrumentsEnBoite,
   useOublierEmpreintes,
 } from '@/features/sterilisation/hooks/useSterilisation';
@@ -46,6 +48,7 @@ export default function ApprendreInstrumentsScreen() {
   const { data: instruments, isPending } = useInstruments();
   const { data: empreintes } = useEmpreintes();
   const { data: enBoite } = useInstrumentsEnBoite();
+  const { data: avecDessin } = useInstrumentsAvecDessin();
   const enregistrer = useEnregistrerEmpreinte();
   const oublier = useOublierEmpreintes();
 
@@ -54,6 +57,8 @@ export default function ApprendreInstrumentsScreen() {
   const [aOublier, setAOublier] = useState<string | null>(null);
   const [recherche, setRecherche] = useState('');
   const [filtre, setFiltre] = useState<FiltreApprentissage>('tous');
+  // Un dessin à la fois, à la demande : 570 lignes ne chargent pas 459 images.
+  const [dessinOuvert, setDessinOuvert] = useState<string | null>(null);
 
   // Les photos de l'hôpital se comptent et se mesurent ; les références
   // publiques ne font que dire quels instruments l'IA connaît d'office.
@@ -229,6 +234,15 @@ export default function ApprendreInstrumentsScreen() {
                     )}
                   </View>
                 </View>
+
+                {avecDessin?.has(ins.id) ? (
+                  <Lien
+                    label={t(dessinOuvert === ins.id ? 'iaDrawingHide' : 'iaDrawingShow')}
+                    icon="image"
+                    onPress={() => setDessinOuvert(dessinOuvert === ins.id ? null : ins.id)}
+                  />
+                ) : null}
+                {dessinOuvert === ins.id ? <DessinCatalogue instrumentId={ins.id} libelle={ins.libelle} taille={180} /> : null}
 
                 {!peutApprendre ? null : aOublier === ins.id ? (
                   <Row style={[styles.actions, !isCompact && styles.actionsLarges]}>

@@ -931,6 +931,38 @@ export type Database = {
         }
         Relationships: []
       }
+      instrument_dessins: {
+        Row: {
+          contenu: string
+          created_at: string
+          instrument_id: string
+          mime: string
+          source: string
+        }
+        Insert: {
+          contenu: string
+          created_at?: string
+          instrument_id: string
+          mime: string
+          source: string
+        }
+        Update: {
+          contenu?: string
+          created_at?: string
+          instrument_id?: string
+          mime?: string
+          source?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "instrument_dessins_instrument_id_fkey"
+            columns: ["instrument_id"]
+            isOneToOne: true
+            referencedRelation: "instruments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       instrument_empreintes: {
         Row: {
           created_at: string

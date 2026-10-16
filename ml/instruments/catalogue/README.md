@@ -30,6 +30,20 @@ pictures that cover the 570 instruments, so they were tried on 16/10/2026.
   learned photos per instrument, 44.9 % once the 459 drawings are added (55.5 % even with
   their scores lowered by 0.2), because drawings of other instruments win.
 
-Nothing from the catalogue drawings ships: no prints, no weights. The drawings are also
-Holtex's: shipping anything derived from them would need Holtex's written permission.
-Each instrument is learned from 3 to 10 photos taken on site.
+Nothing from the catalogue drawings goes into the AI: no prints, no weights. Each
+instrument is learned from 3 to 10 photos taken on site.
+
+## What they are used for: the agent's eyes, not the AI's
+
+Since 1.4.1 the app shows an instrument's drawing beside its name: beside each AI
+proposal (a photo, a whole tray) and, on request, in « Apprendre », so the agent checks
+at a glance that it is the right instrument. `dessins_sql.py <out.sql>` writes them into
+`public.instrument_dessins` (migration `20261016090000`), 459 of them, 320 px JPEG,
+about 6 KB each. They stay in the hospital's database, readable only by signed-in
+staff (`scripts/verify/dessins.sql`), and the SQL file is written outside the
+repository: the drawings are Holtex's and are never committed or published.
+
+Every drawing was paired with its instrument by `dessins.py`; the 186 doubtful pairings
+(small next to the page's main drawing, far from their reference, shared, or found by
+name) were checked by eye, and the 21 wrong or partial ones are left out
+(`exclus.json`): a misleading picture is worse than none.

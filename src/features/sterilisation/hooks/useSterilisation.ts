@@ -72,6 +72,27 @@ export function useInstrumentsEnBoite() {
   });
 }
 
+// Le catalogue ne change pas d'une session à l'autre : rien ne se recharge.
+export function useInstrumentsAvecDessin() {
+  const { client } = useAuth();
+  return useQuery({
+    queryKey: [...sterilisationKeys.instruments(), 'dessins'],
+    queryFn: async () => new Set(await api.listInstrumentsAvecDessin(client!)),
+    enabled: !!client,
+    staleTime: Infinity,
+  });
+}
+
+export function useDessin(instrumentId: string, enabled = true) {
+  const { client } = useAuth();
+  return useQuery({
+    queryKey: [...sterilisationKeys.instruments(), 'dessin', instrumentId],
+    queryFn: () => api.dessinInstrument(client!, instrumentId),
+    enabled: !!client && enabled,
+    staleTime: Infinity,
+  });
+}
+
 export function useInstruments() {
   const { client } = useAuth();
   return useQuery({

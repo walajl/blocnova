@@ -55,7 +55,9 @@ def refs_de_la_page(lignes):
         dessus = [(cy - (sum(p[1] for p in bb) / 4), tt) for bb, tt, _ in lignes
                   if 0 < cy - sum(p[1] for p in bb) / 4 < 90 and abs(min(p[0] for p in bb) - min(xs)) < 40 and not REF.match(tt.strip())]
         nom = ' '.join(tt for _, tt in sorted(dessus, reverse=True)[:1])
-        out.append((ref, (cx, cy), nom, (min(xs), min(ys), max(xs), max(ys))))
+        haut = [tt for bb, tt, _ in lignes
+                if 0 < cy - sum(p[1] for p in bb) / 4 < 200 and abs(min(p[0] for p in bb) - min(xs)) < 40 and not REF.match(tt.strip())]
+        out.append((ref, (cx, cy), nom, (min(xs), min(ys), max(xs), max(ys)), haut))
     return out
 
 
@@ -108,6 +110,8 @@ if __name__ == '__main__':
     sortie.mkdir(exist_ok=True)
     index = {}
     for n in sorted(OCR, key=int):
+        if int(n) < 6:  # cover and table of contents: small pictures, not the articles
+            continue
         lignes = OCR[n]
         refs = refs_de_la_page(lignes)
         if not refs:
@@ -122,17 +126,38 @@ if __name__ == '__main__':
             dr.rectangle([min(xs) - 3, min(ys) - 3, max(xs) + 3, max(ys) + 3], fill='white')
         if not dess:
             continue
-        # One block per base reference (several lengths share one drawing).
+        # One block per base reference (several lengths share one drawing), and its
+        # instrument decided first: only an article we can name competes for a drawing.
         blocs = {}
-        for ref, c, nom, box in refs:
+        lignes_bloc = {}
+        for ref, c, nom, box, haut in refs:
             blocs.setdefault(ref, (c, nom))
+            lignes_bloc.setdefault(ref, haut)
+        codes_page = {}
+        for ref, (c, nom) in blocs.items():
+            sim = lambda cd, nom=nom: difflib.SequenceMatcher(None, plat(LIB[cd]), plat(nom)).ratio()
+            pris = set(index) | set(codes_page.values())
+            exacts = [cd for cd in PAR_REF.get(ref, []) if cd not in pris]
+            proches = [cd for r in PAR_REF if proche(ref, r) for cd in PAR_REF[r] if cd not in pris]
+            base = [cd for cd in LIB if cd.startswith('INS-') and cd not in pris]
+            if exacts:
+                codes_page[ref] = max(exacts, key=sim)
+            elif proches and sim(max(proches, key=sim)) >= 0.55:  # the 1.3.0 import misread one character
+                codes_page[ref] = max(proches, key=sim)
+            elif base:  # a common instrument never linked to Holtex: its name, on any line of the block
+                meilleur = max(((difflib.SequenceMatcher(None, plat(LIB[cd]), plat(l)).ratio(), cd) for l in lignes_bloc[ref] for cd in base), default=(0, None))
+                if meilleur[0] >= 0.85:
+                    codes_page[ref] = meilleur[1]
+        blocs = {r: v for r, v in blocs.items() if r in codes_page}
+        if not blocs:
+            continue
         # Each article its own drawing, the pairing of least total distance (a name sits
         # beside its drawing, left or right, so nearest-first can swap neighbours); the
         # jaw-detail insets are small and cost more.
         from scipy.optimize import linear_sum_assignment
         refs_b = list(blocs)
         aires = [(d[2] - d[0]) * (d[3] - d[1]) for d in dess]
-        cout = np.array([[distance(blocs[r][0], d) + 150 * (1 - (a / max(aires)) ** 0.5) for d, a in zip(dess, aires)] for r in refs_b])
+        cout = np.array([[distance(blocs[r][0], d) + 300 * (1 - (a / max(aires)) ** 0.5) for d, a in zip(dess, aires)] for r in refs_b])
         attribue = {}
         for i, k in zip(*linear_sum_assignment(cout)):
             attribue[refs_b[i]] = (int(k), distance(blocs[refs_b[i]][0], dess[k]), False)
@@ -141,20 +166,14 @@ if __name__ == '__main__':
                 k = min(range(len(dess)), key=lambda j: distance(c, dess[j]))
                 attribue[ref] = (k, distance(c, dess[k]), True)
         for ref, (k, dist, partage) in attribue.items():
-            nom = blocs[ref][1]
-            sim = lambda cd: difflib.SequenceMatcher(None, plat(LIB[cd]), plat(nom)).ratio()
-            libres = [cd for cd in PAR_REF.get(ref, []) if cd not in index]
-            if libres:
-                code = max(libres, key=sim) if len(libres) > 1 else libres[0]
-            else:  # the 1.3.0 import misread one character of this reference
-                autres = [cd for r in PAR_REF if proche(ref, r) for cd in PAR_REF[r] if cd not in index]
-                if not autres or sim(max(autres, key=sim)) < 0.55:
-                    continue
-                code = max(autres, key=sim)
+            code = codes_page[ref]
+            if code in index:
+                continue
             x0, y0, x1, y1 = dess[k]
             m = 6
             blanc.crop((max(0, x0 - m), max(0, y0 - m), x1 + m, y1 + m)).save(sortie / f'{code}.png')
-            index[code] = {'page': int(n), 'bbox': [int(x0), int(y0), int(x1), int(y1)], 'partage': partage, 'dist': round(dist), 'nom_lu': nom}
+            index[code] = {'page': int(n), 'bbox': [int(x0), int(y0), int(x1), int(y1)], 'partage': partage, 'dist': round(dist), 'nom_lu': blocs[ref][1],
+                           'part': round(((x1 - x0) * (y1 - y0) / max(aires)) ** 0.5, 2)}
     (ICI / 'dessins.json').write_text(json.dumps(index, ensure_ascii=False, indent=0), encoding='utf-8')
     print(len(index), 'of', len(LIB), 'instruments have a drawing;', sum(v['partage'] for v in index.values()), 'shared')
     manque = sorted(c for c in set(LIB) - set(index) if c.startswith('HTX-'))

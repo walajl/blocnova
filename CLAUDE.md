@@ -101,7 +101,12 @@ on this PC).
   they find a photo's family only for types the network learned from photos (forceps
   25 % first), training on them does not carry over to types without photos (hemostat
   0 %), and as prints next to 10 learned photos per instrument they drop recognition
-  from 62.8 % to 44.9 %. Nothing derived from them ships (they are Holtex's, too). The
+  from 62.8 % to 44.9 %. Nothing derived from them goes into the AI. Since 1.4.1 they
+  are shown to the agent instead, beside each proposal and on request in Apprendre
+  (`DessinCatalogue`, table `instrument_dessins`: 459 drawings, staff-only read, no
+  write from the app, loaded by `ml/instruments/catalogue/dessins_sql.py` from the PDF;
+  21 pairings found wrong by eye are excluded in `exclus.json`). They are Holtex's
+  images: never commit them or put them under `public/`. The
   other ~560 instruments are learned on site (`/sterilisation/apprendre`), and the
   accuracy on screen is measured on those photos.
 - **Scan the whole tray** (`decoupage.ts`, `ReconnaissanceBoite`): instruments spread
