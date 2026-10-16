@@ -16,7 +16,7 @@ from pathlib import Path
 from PIL import Image
 
 K, MV, OUT = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
-PARTS = sys.argv[4].split(',') if len(sys.argv) > 4 else ['pratap', 'scrub', 'lavado', 'multiview', 'jocelyn']
+PARTS = sys.argv[4].split(',') if len(sys.argv) > 4 else ['pratap', 'scrub', 'lavado', 'multiview', 'iq', 'rfst', 'jocelyn']
 MARGE, COTE = 0.12, 256
 index = json.loads((OUT / 'index.json').read_text()) if len(sys.argv) > 4 and (OUT / 'index.json').exists() else []
 
@@ -83,10 +83,25 @@ if __name__ == '__main__':
     # Roboflow robotia/ur5_scrub_nurse, CC BY 4.0: one robot table, many near-identical frames.
     if 'scrub' in PARTS: yolo_zip('scrub', K / 'jphajp_ur5e-srube-nurse-surgical-instruments.zip', 'UR5_Scrub_Nurse.v9-v7_migrate-dataset.yolov8/',
              ['bisturi', 'mano', 'no_objeto', 'pinzas', 'tijeras_curvas', 'tijeras_rectas'], skip=('mano', 'no_objeto'), every=3)
+    # Roboflow surgical-tools/surgical-tools-dataset v2, CC BY 4.0: 9 361 photos, one or a few
+    # instruments on a plain background. Two classes are bare numbers: left out.
+    if 'rfst' in PARTS:
+        yolo_zip('rfst', K / 'rf_surgical-tools-dataset_v2.zip', '',
+                 ['7 Metzenbaum Scissors', '8 Babcock Tissue Forceps', '8 Mayo Needle Holder', '8', '9 Metzenbaum Scissors', '9',
+                  'Allis Tissue Forceps', 'Babcock Tissue Forceps', 'Crile Artery Forceps', 'Curved Mayo Scissors', 'DeBakey Dissector',
+                  'Dressing Scissors', 'Gillies Toothed Dissector', 'Lahey Forceps', 'Mayo Needle Holder', 'No.3 BP Handle',
+                  'No.4 BP Handle', 'Sponge Forceps'], skip=('8', '9'))
+    # « Automated Recognition of Surgical Instruments » (Kaggle pepechuycg), CC BY-SA 4.0: a kit
+    # of ten instruments laid out per photo. Every 5th photo kept for testing.
+    if 'iq' in PARTS:
+        yolo_zip('iq', K / 'pepechuycg_automated-recognition.zip', 'IQ-GIT-C/IQ-GIT-C/',
+                 ['Surgical handle', 'Straight Dissection Clamp', 'Straight Mayo Scissor', 'Curved Mayo Scissor', 'Grooved director',
+                  'Curved Mosquito', 'Scalpel no4', 'Straight Kelly', 'Crile Wood', 'Surgical probe'],
+                 split_of=lambda src: 'test' if int(re.sub(r'\D', '', src.split('/')[-1]) or 0) % 5 == 0 else 'train')
     # D. Lavado, Labeled Surgical Tools and Images, ODbL. Every 5th photo kept for testing.
-    z = zipfile.ZipFile(K / 'dilavado_labeled-surgical-tools.zip')
+    z = zipfile.ZipFile(K / 'dilavado_labeled-surgical-tools.zip') if 'lavado' in PARTS else None
     lav = ['Scalpel', 'Straight Dissection Clamp', 'Straight Mayo Scissor', 'Curved Mayo Scissor']
-    for ln in sorted(n for n in z.namelist() if 'lavado' in PARTS and n.startswith('Surgical-Dataset/Labels/label object names/') and n.endswith('.txt')):
+    for ln in sorted(n for n in (z.namelist() if z else []) if n.startswith('Surgical-Dataset/Labels/label object names/') and n.endswith('.txt')):
         stem = ln.rsplit('/', 1)[1][:-4]
         img = f'Surgical-Dataset/Images/All/images/{stem}.jpg'
         try:
@@ -126,10 +141,10 @@ if __name__ == '__main__':
                           'cls': r['cls'][0], 'src': f"multiview/{r['stem']}", 'box': [round(x, 1), round(y, 1), round(x + w, 1), round(y + h, 1)], 'contexte': True})
         print('multiview', len(index), flush=True)
     # Mendeley SURGICAL TOOLS (S. Reddy), CC BY-ND 4.0: test only, whole photos, longest side 512.
-    z = zipfile.ZipFile(K / 'jocelyndumlao_surgical-tools.zip')
+    z = zipfile.ZipFile(K / 'jocelyndumlao_surgical-tools.zip') if 'jocelyn' in PARTS else None
     d = OUT / 'crops' / 'jocelyn'
     d.mkdir(parents=True, exist_ok=True)
-    for n in sorted(z.namelist()) if 'jocelyn' in PARTS else []:
+    for n in sorted(z.namelist()) if z else []:
         p = n.split('/')
         if len(p) != 4 or not p[3]:
             continue

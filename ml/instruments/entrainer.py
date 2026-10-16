@@ -5,8 +5,8 @@ the result replaces public/models/mobilenet-v3-small as is. Training signal: a c
 classifier with a margin (CosFace) over instrument types, the same type pooled across
 datasets (a scalpel is a scalpel whatever the camera), class-balanced batches,
 augmentation for what a hospital photo varies in (framing, orientation, light, colour).
-The Mendeley set never enters training: it is the independent test.
-usage: python entrainer.py <data dir> <model dir> <out dir> [steps]
+One source is left out and kept to measure on (the 5th argument; 1.4.0 left out Mendeley).
+usage: python entrainer.py <data dir> <model dir> <out dir> [steps] [datasets left out, default jocelyn]
 """
 import json
 import math
@@ -26,11 +26,20 @@ from graphe import Graphe
 
 # The same instrument type in several datasets: one label.
 FUSION = {
-    'scalpel': ['pratap/Scalpel', 'scrub/bisturi', 'lavado/Scalpel', 'multiview/scalpel'],
-    'forceps': ['pratap/Forceps', 'scrub/pinzas', 'lavado/Straight Dissection Clamp', 'multiview/tweezer'],
-    'hemostat': ['pratap/Hemostat', 'multiview/clamp'],
-    'ciseaux droits': ['lavado/Straight Mayo Scissor', 'scrub/tijeras_rectas'],
-    'ciseaux courbes': ['lavado/Curved Mayo Scissor', 'scrub/tijeras_curvas'],
+    'scalpel': ['pratap/Scalpel', 'scrub/bisturi', 'lavado/Scalpel', 'multiview/scalpel', 'iq/Surgical handle', 'iq/Scalpel no4',
+                'jocelyn/Scalpel', 'web/INS-MAN-BIS', 'web/INS-MAN-BI3', 'rfst/No.3 BP Handle', 'rfst/No.4 BP Handle'],
+    'forceps': ['pratap/Forceps', 'scrub/pinzas', 'lavado/Straight Dissection Clamp', 'multiview/tweezer', 'iq/Straight Dissection Clamp',
+                'jocelyn/Forceps', 'web/INS-PIN-ANA'],
+    'hemostat': ['pratap/Hemostat', 'multiview/clamp', 'iq/Straight Kelly', 'jocelyn/Hemostat'],
+    'ciseaux droits': ['lavado/Straight Mayo Scissor', 'scrub/tijeras_rectas', 'iq/Straight Mayo Scissor'],
+    'ciseaux courbes': ['lavado/Curved Mayo Scissor', 'scrub/tijeras_curvas', 'iq/Curved Mayo Scissor', 'rfst/Curved Mayo Scissors'],
+    'metzenbaum': ['pratap/Mayo_metz', 'rfst/7 Metzenbaum Scissors', 'rfst/9 Metzenbaum Scissors', 'web/INS-CIS-MET'],
+    'porte-aiguille': ['multiview/needle_holder', 'rfst/8 Mayo Needle Holder', 'rfst/Mayo Needle Holder', 'web/INS-POR-AIG'],
+    'babcock': ['rfst/8 Babcock Tissue Forceps', 'rfst/Babcock Tissue Forceps'],
+    'allis': ['rfst/Allis Tissue Forceps', 'web/INS-PIN-ALL'],
+    'foerster': ['rfst/Sponge Forceps', 'web/INS-PIN-FOE'],
+    'crile': ['rfst/Crile Artery Forceps'],
+    'debakey': ['rfst/DeBakey Dissector', 'web/INS-PIN-DBK'],
 }
 ETIQUETTE = {src: lab for lab, srcs in FUSION.items() for src in srcs}
 GELES = ('MobilenetV3/Conv/', 'MobilenetV3/expanded_conv/', 'MobilenetV3/expanded_conv_1/', 'MobilenetV3/expanded_conv_2/')
@@ -62,14 +71,15 @@ class Photos(Dataset):
         else:
             m = 0.06 * t  # the app's margin (decoupage.ts)
             c = (x0 - m, y0 - m, x1 + m, y1 + m)
-        c = (max(0, c[0]), max(0, c[1]), min(im.width, c[2]), min(im.height, c[3]))
-        im = im.crop([round(v) for v in c])
+        c = [round(v) for v in (max(0, c[0]), max(0, c[1]), min(im.width, c[2]), min(im.height, c[3]))]
+        if c[2] - c[0] >= 2 and c[3] - c[1] >= 2:  # a degenerate box keeps the whole photo
+            im = im.crop(c)
         if self.aug:
             if random.random() < 0.5:
                 im = im.transpose(Image.FLIP_LEFT_RIGHT)
             im = im.rotate(90 * random.randrange(4), expand=True)
             if random.random() < 0.3:
-                im = im.rotate(random.uniform(-20, 20), resample=Image.BILINEAR, expand=False, fillcolor=tuple(np.asarray(im).reshape(-1, 3).mean(0).astype(int)))
+                im = im.rotate(random.uniform(-20, 20), resample=Image.BILINEAR, expand=False, fillcolor=tuple(int(v) for v in np.asarray(im).reshape(-1, 3).mean(0)))
         # The app stretches the zone to 224 x 224 (canvas drawImage), aspect not kept.
         im = im.resize((224, 224), Image.BICUBIC)
         if self.aug:
@@ -105,7 +115,10 @@ if __name__ == '__main__':
     dev = 'cuda' if torch.cuda.is_available() else 'cpu'
     torch.set_num_threads(8)
 
-    items = [r for r in json.loads((data / 'index.json').read_text()) if r['split'] == 'train' and r['ds'] != 'jocelyn']
+    hors = set((sys.argv[5] if len(sys.argv) > 5 else 'jocelyn').split(','))
+    # Several instruments in one photo have no single label.
+    items = [r for r in json.loads((data / 'index.json').read_text())
+             if r['split'] == 'train' and r['ds'] not in hors and r['cls'] != 'Overlapping']
     noms = sorted({etiquette(r) for r in items})
     lab = [noms.index(etiquette(r)) for r in items]
     compte = np.bincount(lab)
@@ -120,7 +133,7 @@ if __name__ == '__main__':
     n_ds = {l: sum(1 for (m, _) in par_ds if m == l) for l in set(lab)}
     poids = torch.tensor([1.0 / (n_ds[l] * par_ds[(l, r['ds'])]) for r, l in zip(items, lab)], dtype=torch.double)
     flux = DataLoader(Photos(data, items, lab, True), batch_size=B, sampler=WeightedRandomSampler(poids, pas * B, replacement=True),
-                      num_workers=3, persistent_workers=True, drop_last=True, pin_memory=dev == 'cuda')
+                      num_workers=2, persistent_workers=True, drop_last=True, pin_memory=dev == 'cuda')
 
     g = Graphe(modele).to(dev)
     print('frozen', geler(g), 'of', sum(p.numel() for p in g.p.values()), 'weights', flush=True)

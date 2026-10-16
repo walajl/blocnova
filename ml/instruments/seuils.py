@@ -1,6 +1,7 @@
 """Where to put the app's thresholds for a model (confiance(): 'probable' / 'incertaine' /
 'inconnue'), measured on the Mendeley protocol A: k prints learned per instrument, one
-instrument left unlearned each draw so that its photos show what an unknown looks like."""
+instrument left unlearned each draw so that its photos show what an unknown looks like.
+usage: python seuils.py <data dir> <model dir> [k] [dataset: jocelyn | iq — one the model never trained on]"""
 import json
 import sys
 
@@ -11,11 +12,15 @@ from evaluer import JOC, empreintes
 
 data, modele = sys.argv[1], sys.argv[2]
 k = int(sys.argv[3]) if len(sys.argv) > 3 else 5
+ds = sys.argv[4] if len(sys.argv) > 4 else 'jocelyn'
 ix = json.load(open(f'{data}/index.json'))
-joc = [r for r in ix if r['ds'] == 'jocelyn' and r['cls'] in JOC]
+joc = [r for r in ix if r['ds'] == ds and (r['cls'] in JOC if ds == 'jocelyn' else r['cls'] != 'Surgical handle')]
+if ds != 'jocelyn':
+    JOC = sorted({r['cls'] for r in joc})
 V = empreintes(Path(data), modele, joc, 'cuda' if __import__('torch').cuda.is_available() else 'cpu')
 y = np.array([JOC.index(r['cls']) for r in joc])
-num = np.array([r['num'] for r in joc])
+import re
+num = np.array([r.get('num') or int(re.sub(r'\D', '', r['src'].split('/')[-1]) or 0) for r in joc])
 pool, q = np.zeros(len(joc), bool), np.zeros(len(joc), bool)
 for c in range(len(JOC)):
     i = np.where(y == c)[0]

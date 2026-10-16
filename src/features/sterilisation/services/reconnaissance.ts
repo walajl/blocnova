@@ -14,10 +14,11 @@
 
 /**
  * Empreintes de modèles différents ne se comparent pas : le nom les sépare.
- * Jusqu'à 1.3.1, `mobilenet_v3_small_100_224`, le modèle ImageNet d'origine :
- * ses empreintes restent en base, ignorées, et l'instrument se réapprend.
+ * Jusqu'à 1.3.1, `mobilenet_v3_small_100_224`, le modèle ImageNet d'origine ;
+ * en 1.4, `blocnova_instruments_v1`. Les empreintes d'un ancien modèle restent en
+ * base, ignorées, et l'instrument se réapprend.
  */
-export const MODELE = 'blocnova_instruments_v1';
+export const MODELE = 'blocnova_instruments_v2';
 
 export interface Empreinte {
   instrument_id: string;

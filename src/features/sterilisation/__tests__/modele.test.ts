@@ -18,10 +18,10 @@ const sha256 = (chemin: string) => createHash('sha256').update(readFileSync(chem
 describe('modèle embarqué', () => {
   it.each([
     ['model.json', 'c225c3d3973f7685'],
-    ['group1-shard1of2.bin', '46e29f34b3252f3b'],
-    ['group1-shard2of2.bin', '0c251ed6996ceff9'],
+    ['group1-shard1of2.bin', '2052deedca92ede3'],
+    ['group1-shard2of2.bin', '6c2408a4b0a9739e'],
   ])('%s est celui qui a été mesuré', (fichier, debut) => {
-    expect(sha256(join(racine, 'public/models/instruments-v1', fichier)).slice(0, 16)).toBe(debut);
+    expect(sha256(join(racine, 'public/models/instruments-v2', fichier)).slice(0, 16)).toBe(debut);
   });
 });
 

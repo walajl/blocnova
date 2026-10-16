@@ -1,6 +1,6 @@
 """Builds supabase/reference/instruments_reference.sql from embedded photos.
 
-Input: a JSON of embeddings computed with the app's model (public/models/instruments-v1,
+Input: a JSON of embeddings computed with the app's model (public/models/instruments-v2,
 the preprocessing of src/features/sterilisation/services/encodeur.web.ts), as written by
 ml/instruments/references.py, whose PyTorch copy of the model gives the browser's numbers:
 {"refs": [{"code": "INS-...", "source": "...", "v": [1024 floats]}]}.
@@ -21,7 +21,7 @@ from collections import defaultdict
 
 import numpy as np
 
-MODELE = "blocnova_instruments_v1"
+MODELE = "blocnova_instruments_v2"
 
 
 def norm(m):

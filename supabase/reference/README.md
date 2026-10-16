@@ -21,20 +21,26 @@ demonstration install):
    `scripts/reference/build_reference_sql.py`; replaces earlier reference prints,
    never the hospital's own.
 
-## Instruments known out of the box (10)
+## Instruments known out of the box (23, since 1.5.0)
 
-Ciseaux de Mayo, manche de bistouri n°4, pince anatomique, porte-aiguille, pince de
-Foerster, pince d'Adson, spéculum vaginal, valve vaginale, écarteur de Volkmann,
-curette utérine de Récamier.
+Ciseaux de Mayo, ciseaux de Metzenbaum, manches de bistouri n°3 et n°4, pince anatomique,
+pinces d'Allis, de Babcock, de Crile, de Kelly, de Halsted (mosquito), de Lahey, de
+DeBakey, de Foerster, d'Adson, porte-aiguille, porte-aiguille de Mayo-Hegar et de
+Crile-Wood, sonde cannelée, stylet boutonné, spéculum vaginal, valve vaginale, écarteur
+de Volkmann, curette utérine de Récamier.
 
-Rebuilt on 16/10/2026 with the retrained model (`public/models/instruments-v1`,
-`ml/instruments/references.py`), same photos as before. Measured on photos from
-**another source** (Mendeley *SURGICAL TOOLS*, 640 whole photos per instrument):
-dissecting forceps 87 %, scalpel handle 66 %, Mayo scissors 21 % right first time; 100 %,
-94 % and 33 % among the three proposals (with the ImageNet model of 1.3.1: 69, 39 and
-16 %). The prints are tagged `blocnova_instruments_v1`; the 1.3.1 prints
-(`mobilenet_v3_small_100_224`) are replaced by this file. The hospital's own photos,
-taken in its own light on its own drapes, remain what makes recognition reliable.
+Built on 17/10/2026 with the model of 1.5.0 (`public/models/instruments-v2`,
+`ml/instruments/references.py`): 10 averaged prints per instrument and dataset, from
+the training photos of Lavado (ODbL), Multiview (MIT), the Roboflow *Surgical Tools
+Dataset* v2 (CC BY 4.0) and the kit photos of *Automated Recognition of Surgical
+Instruments* (Kaggle pepechuycg, CC BY-SA 4.0), plus one print per checked Commons photo
+(each with its own attribution in `instrument_empreintes.source`). Nothing from Mendeley
+(CC BY-ND). An instrument ships only once measured at 50 % or more: on held-out photos of
+its own dataset, all 23 in competition, 83 to 100 % right first time (Halsted mosquito
+58 %, 12 photos); from another source (Mendeley whole photos) dissecting forceps 81 %,
+scalpel handle 76 %, Mayo scissors 38 %. The prints are tagged `blocnova_instruments_v2`
+and replace earlier reference prints. The hospital's own photos, taken in its own light
+on its own drapes, remain what makes recognition reliable.
 
 ## Open datasets tried as prints on 15/10/2026 (since used to retrain the model)
 

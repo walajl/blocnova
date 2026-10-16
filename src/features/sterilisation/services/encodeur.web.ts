@@ -40,7 +40,7 @@ export async function creerEncodeur(): Promise<Encodeur> {
   if (!wasm) await setBackend('cpu');
   await ready();
 
-  const modele = await loadGraphModel(`${base}/models/instruments-v1/model.json`);
+  const modele = await loadGraphModel(`${base}/models/instruments-v2/model.json`);
 
   const toile = document.createElement('canvas');
   toile.width = COTE;

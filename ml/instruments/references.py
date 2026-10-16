@@ -1,6 +1,9 @@
 """Reference prints for a model: per-photo embeddings in the format build_reference_sql.py
-reads ({"refs": [{code, source, v}]}), and how that reference set does on the Mendeley
-photos (whole photos, the 10 instruments in competition).
+reads ({"refs": [{code, source, v}]}), from the training photos of the datasets whose
+licence allows it (never Mendeley, CC BY-ND), and how that reference set does on photos
+held out: each instrument, with all the reference instruments in competition. An
+instrument right first under 50 % of the time is left out (a confident wrong name is
+worse than "not recognised").
 usage: python references.py <data dir> <commons dir> <model dir> <out.json>
 """
 import hashlib
@@ -10,20 +13,34 @@ from pathlib import Path
 
 import numpy as np
 import torch
-import torch.nn.functional as F
 from PIL import Image
 
 from evaluer import image, kmeans
 from graphe import Graphe, empreinte
 
-LAVADO = 'Labeled Surgical Tools and Images (Lavado, Kaggle dilavado/labeled-surgical-tools), ODbL 1.0'
-MULTIVIEW = 'Surgical Tool Recognition Full Multiview (joonhaim, Hugging Face), MIT'
+SOURCES = {
+    'lavado': 'Labeled Surgical Tools and Images (Lavado, Kaggle dilavado/labeled-surgical-tools), ODbL 1.0',
+    'multiview': 'Surgical Tool Recognition Full Multiview (joonhaim, Hugging Face), MIT',
+    'rfst': 'Surgical Tools Dataset (Roboflow surgical-tools/surgical-tools-dataset v2), CC BY 4.0',
+    'iq': 'Automated Recognition of Surgical Instruments (Kaggle pepechuycg), CC BY-SA 4.0',
+}
 CODES = {
     ('lavado', 'Straight Mayo Scissor'): 'INS-CIS-MAY', ('lavado', 'Curved Mayo Scissor'): 'INS-CIS-MAY',
     ('lavado', 'Scalpel'): 'INS-MAN-BIS', ('lavado', 'Straight Dissection Clamp'): 'INS-PIN-ANA',
     ('multiview', 'scalpel'): 'INS-MAN-BIS', ('multiview', 'tweezer'): 'INS-PIN-ANA', ('multiview', 'needle_holder'): 'INS-POR-AIG',
+    ('rfst', '7 Metzenbaum Scissors'): 'INS-CIS-MET', ('rfst', '9 Metzenbaum Scissors'): 'INS-CIS-MET',
+    ('rfst', '8 Babcock Tissue Forceps'): 'INS-PIN-BAB', ('rfst', 'Babcock Tissue Forceps'): 'INS-PIN-BAB',
+    ('rfst', '8 Mayo Needle Holder'): 'HTX-IP294', ('rfst', 'Mayo Needle Holder'): 'HTX-IP294',
+    ('rfst', 'Allis Tissue Forceps'): 'INS-PIN-ALL', ('rfst', 'Crile Artery Forceps'): 'INS-PIN-CRI',
+    ('rfst', 'Curved Mayo Scissors'): 'INS-CIS-MAY', ('rfst', 'DeBakey Dissector'): 'INS-PIN-DBK',
+    ('rfst', 'Lahey Forceps'): 'HTX-IP469', ('rfst', 'No.3 BP Handle'): 'INS-MAN-BI3', ('rfst', 'No.4 BP Handle'): 'INS-MAN-BIS',
+    ('rfst', 'Sponge Forceps'): 'INS-PIN-FOE',
+    ('iq', 'Straight Kelly'): 'INS-PIN-KEL', ('iq', 'Curved Mosquito'): 'INS-PIN-HAL', ('iq', 'Crile Wood'): 'INS-POR-CRW',
+    ('iq', 'Grooved director'): 'INS-SON-CAN', ('iq', 'Surgical probe'): 'INS-STY-BOU', ('iq', 'Straight Dissection Clamp'): 'INS-PIN-ANA',
+    ('iq', 'Straight Mayo Scissor'): 'INS-CIS-MAY', ('iq', 'Curved Mayo Scissor'): 'INS-CIS-MAY',
+    ('iq', 'Scalpel no4'): 'INS-MAN-BIS', ('iq', 'Surgical handle'): 'INS-MAN-BIS',
 }
-JOC = {'Mayo': 'INS-CIS-MAY', 'Scalpel': 'INS-MAN-BIS', 'Forceps': 'INS-PIN-ANA'}
+JOC = {'Mayo': 'INS-CIS-MAY', 'Scalpel': 'INS-MAN-BIS', 'Forceps': 'INS-PIN-ANA', 'Hemostat': None}
 
 
 def plein(f):
@@ -33,18 +50,26 @@ def plein(f):
 if __name__ == '__main__':
     data, commons, modele, sortie = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3], sys.argv[4]
     ix = json.loads((data / 'index.json').read_text())
-    photos = []  # (code, source, array-maker)
+    photos, tests = [], []  # (code, source, array-maker)
     for r in ix:
         k = (r['ds'], r['cls'])
-        if r['split'] == 'train' and k in CODES:
-            photos.append((CODES[k], LAVADO if r['ds'] == 'lavado' else MULTIVIEW, lambda r=r: image(data, r)))
+        if k not in CODES:
+            continue
+        if r['split'] == 'train':
+            photos.append((CODES[k], SOURCES[r['ds']], lambda r=r: image(data, r)))
+        else:
+            tests.append((CODES[k], r['ds'], lambda r=r: image(data, r)))
     for c in json.loads((commons.parent / 'commons_refs.json').read_text(encoding='utf-8')):
         f = commons / (hashlib.md5(c['file'].encode()).hexdigest()[:16] + '.jpg')
         photos.append((c['code'], c['source'], lambda f=f: plein(f)))
-    joc = [r for r in ix if r['ds'] == 'jocelyn' and r['cls'] in JOC]
+    for r in ix:  # web photos kept by eye: one print each, with their own attribution
+        if r['ds'] == 'web':
+            photos.append((r['cls'], f"{r.get('page')}, {r.get('auteur')}, {r.get('licence')}", lambda r=r: image(data, r)))
+    joc = [r for r in ix if r['ds'] == 'jocelyn' and r['split'] == 'test' and JOC.get(r['cls'])]
 
     dev = 'cuda' if torch.cuda.is_available() else 'cpu'
     g = Graphe(modele).eval().to(dev)
+
     def emb(makers):
         out = []
         with torch.no_grad():
@@ -53,11 +78,6 @@ if __name__ == '__main__':
         return np.concatenate(out)
 
     V = emb([p[2] for p in photos])
-    json.dump({'refs': [{'code': p[0], 'source': p[1], 'v': [round(float(x), 5) for x in v]} for p, v in zip(photos, V)]},
-              open(sortie, 'w', encoding='utf-8'))
-
-    # The reference set as the SQL builder makes it: 10 k-means prints per dataset group,
-    # one print per Commons photo.
     groupes = {}
     for p, v in zip(photos, V):
         groupes.setdefault((p[0], p[1]), []).append(v)
@@ -68,12 +88,32 @@ if __name__ == '__main__':
         P.append(c); L += [code] * len(c)
     P, L = np.concatenate(P), np.array(L)
     codes = sorted(set(L))
-    Q = emb([lambda r=r: image(data, r) for r in joc])
-    s = Q @ P.T
-    best = np.stack([s[:, L == c].max(1) for c in codes], 1)
-    o = np.argsort(-best, 1)
-    y = np.array([codes.index(JOC[r['cls']]) for r in joc])
-    for cls, code in JOC.items():
-        m = np.array([r['cls'] == cls for r in joc])
-        print(f'{modele} reference set on Mendeley {cls}: first {np.mean(o[m, 0] == y[m]):.0%}, top 3 {np.mean((o[m, :3] == y[m, None]).any(1)):.0%}')
-    print(len(P), 'prints for', len(codes), 'instruments')
+
+    def mesure(items, etiquettes, titre):
+        Q = emb([t[2] for t in items])
+        s = Q @ P.T
+        best = np.stack([s[:, L == c].max(1) for c in codes], 1)
+        o = np.argsort(-best, 1)
+        y = np.array([codes.index(e) for e in etiquettes])
+        res = {}
+        for code in sorted(set(etiquettes)):
+            m = np.array([e == code for e in etiquettes])
+            res[code] = (np.mean(o[m, 0] == y[m]), np.mean((o[m, :3] == y[m, None]).any(1)), int(m.sum()))
+        print(titre)
+        for code, (a, b, n) in res.items():
+            print(f'  {code:12s} first {a:4.0%}  top3 {b:4.0%}  ({n} photos)')
+        return res
+
+    tenus = mesure(tests, [t[0] for t in tests], 'Held-out photos of the same datasets (all reference instruments in competition):')
+    mesure([(JOC[r['cls']], 'jocelyn', lambda r=r: image(data, r)) for r in joc], [JOC[r['cls']] for r in joc],
+           'Mendeley held-out photos (another source):')
+    faibles = {c for c, (a, _, n) in tenus.items() if a < 0.5}
+    # An instrument ships a reference only once measured: on held-out photos above, or as one
+    # of the Commons instruments measured in 1.2 (leave-one-out, 50 % and more).
+    commons = {c['code'] for c in json.loads((commons.parent / 'commons_refs.json').read_text(encoding='utf-8'))}
+    mesures = (set(tenus) | commons) - faibles
+    garde = [(p, v) for p, v in zip(photos, V) if p[0] in mesures]
+    json.dump({'refs': [{'code': p[0], 'source': p[1], 'v': [round(float(x), 5) for x in v]} for p, v in garde]},
+              open(sortie, 'w', encoding='utf-8'))
+    print(len(codes), 'instruments with photos;', 'left out (under 50 % or never measured):', sorted(set(codes) - mesures),
+          '; written:', len({p[0] for p, _ in garde}), 'instruments')

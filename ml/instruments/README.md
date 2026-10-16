@@ -38,13 +38,41 @@ python ../../scripts/reference/build_reference_sql.py refs.json     # reference 
 | UR5_Scrub_Nurse (Roboflow robotia) | CC BY 4.0 | training, 4 types, robot table, greyscale |
 | Labeled Surgical Tools and Images (Lavado) | ODbL 1.0 | training, 4 types, trays, greyscale |
 | Surgical Tool Recognition Full Multiview (joonhaim) | MIT | training, 5 types, drapes and trays, phone photos |
-| SURGICAL TOOLS (S. Reddy, Mendeley) | CC BY-ND 4.0 | **test only**, never trained on |
+| SURGICAL TOOLS (S. Reddy, Mendeley) | CC BY-ND 4.0 | 1.4: test only; 1.5: 80 % trained on, 20 % held out, nothing of it ships |
+| Surgical Tools Dataset v2 (Roboflow surgical-tools) | CC BY 4.0 | training since 1.5, 16 named types (Allis, Babcock, Crile, Lahey, DeBakey…), studio photos |
+| Automated Recognition of Surgical Instruments (Kaggle pepechuycg) | CC BY-SA 4.0 | 1.5: the independent test (v2b), then trained on (v2); kits of 10 instruments laid out |
+| Wikimedia Commons, Flickr via Openverse (`web/`) | CC0, PD, CC BY, CC BY-SA | 39 photos of 22 instruments, kept by eye out of 3 499 |
 
 The same type in several sets is one label (a scalpel is a scalpel whatever the
 camera), which is what teaches the network to ignore the camera, the light and the
 background. Attributions ship with the model (`NOTICE.txt`).
 
-## Results
+## Results, 1.5.0 (17/10/2026)
+
+More data: 21 490 photos of 47 types (1.4: about 12 000 photos, 19 types). The model of
+1.5.0 (`v2`) is trained on all of it; its twin `v2b`, trained on the same minus the kit
+photos of « Automated Recognition », is what is measured on those kit photos, which
+neither model's training saw (`eval_iq.py`, learned from 10 photos per instrument):
+
+| | ImageNet | 1.4.0 | 1.5.0 (v2b) |
+|---|---|---|---|
+| kit photos, another source, right first / in the 3 | 49.9 / 77.5 % | 69.8 / 95.6 % | **71.7 / 96.0 %** |
+| Roboflow test photos (Allis, Babcock, Lahey…) | — | 67.5 / 93.6 % | **87.9 / 99.7 %** (in-domain) |
+| Mendeley held-out 20 % | 78.2 / 98.0 % | 91.9 / 99.8 % | 91.9 / 99.6 % |
+
+"Probable" at 0.75 / 0.08 checked again on the kit photos: right 88 %, an instrument
+never learned labelled probable 3 % of the time. 23 instruments known out of the box
+(`references.py`, see `supabase/reference/README.md`).
+
+The web (`web/`, 17/10/2026): 547 of the 570 instruments searched on Wikimedia Commons
+and Openverse (licences that allow commercial use only), 4 333 candidates, 3 499
+downloaded. Eponyms are surnames: « Burin de Poirier » brings back figure skaters,
+« Blépharostat de Bowman » the shops of Bowman. After an instrument word in the photo's
+own text, a close neighbour among real instrument photos, and a look by eye, 39 photos
+of 22 instruments were the right instrument. Twenty free photos of each of the 570 do
+not exist; shop and manufacturer photos are never used.
+
+## Results, 1.4.0
 
 Measured on 16/10/2026 on **4 480 photos from a source the model never saw** (Mendeley
 *SURGICAL TOOLS*: 7 instruments on drapes, whole photos, three of them scissors that look

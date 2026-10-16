@@ -285,7 +285,7 @@ check('no host beyond the application and its API is contacted', foreign.length 
 check(
   'model and WebAssembly engine are served by the application',
   await page.evaluate(() =>
-    ['/models/instruments-v1/model.json', '.wasm'].every((end) =>
+    ['/models/instruments-v2/model.json', '.wasm'].every((end) =>
       performance.getEntriesByType('resource').some((r) => r.name.startsWith(location.origin) && r.name.endsWith(end)),
     ),
   ),
