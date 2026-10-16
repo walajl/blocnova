@@ -18,8 +18,8 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import (KeepTogether, PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table,
                                 TableStyle)
 
-VERSION = '1.3.0'
-DATE = '10 octobre 2026'
+VERSION = '1.3.1'
+DATE = '16 octobre 2026'
 URL = 'https://blocnova.vercel.app'
 RACINE = os.path.join(os.path.dirname(__file__), '..', '..')
 POLICES = os.path.join(RACINE, 'node_modules', '@expo-google-fonts')
@@ -147,7 +147,7 @@ def contenu():
             'Chaque règle de sécurité est appliquée par la base de données, pas seulement par l’écran.'),
           Spacer(1, 6),
           etape(1, 'Composer une boîte, avec l’aide de l’IA', 'BN-10006 · agent de stérilisation',
-                'Stérilisation → Nouvelle boîte. Chercher un instrument parmi les 625 du catalogue '
+                'Stérilisation → Nouvelle boîte. Chercher un instrument parmi les 570 du catalogue '
                 '(« kocher », « écarteur »…). Ouvrir <b>Reconnaître par photo (IA)</b> : photographier un '
                 'instrument, ou toute la boîte étalée sur le champ ; l’IA numérote chaque instrument et '
                 'propose trois noms, l’agent confirme. Rien n’entre dans la boîte sans confirmation.'),
@@ -191,10 +191,13 @@ def contenu():
                   'sur les photos de l’hôpital, pas annoncée.']),
           Spacer(1, 8), P('Questions fréquentes', 'h1'),
           P('L’IA connaît-elle tous les instruments ?', 'h2'),
-          P('Le catalogue en compte 625 : les 108 courants et 517 du catalogue Holtex, la liste de référence '
-            'du service. L’IA en reconnaît 10 d’office, mesurés sur des photos jamais vues : 85 à 99 % de bonnes '
-            'réponses en premier choix. Les autres s’apprennent sur place, trois photos par instrument, en une '
-            'minute chacun ; les dessins du catalogue ont été mesurés et écartés (0 % sur de vraies photos).'),
+          P('Le catalogue en compte 570, chacun une fois sous son nom français : les 108 courants et 462 du '
+            'catalogue Holtex, la liste de référence du service. L’IA en reconnaît 10 d’office : 85 à 99 % de '
+            'bonnes réponses en premier choix sur des photos des mêmes jeux de données, mais 17 à 81 % sur des '
+            'photos d’une autre source. D’où la règle : l’hôpital photographie ses propres instruments, au moins '
+            'trois photos chacun, une minute par instrument, en commençant par ceux de ses boîtes ; la précision '
+            'affichée est mesurée sur ces photos. Les dessins du catalogue et deux jeux de données publics ont été '
+            'mesurés et écartés.'),
           P('L’IA prend-elle une décision ?', 'h2'),
           P('Non. Elle propose, l’agent confirme. Le comptage physique reste l’autorité, et la base refuse ce '
             'que les règles interdisent, quoi que dise l’écran.'),

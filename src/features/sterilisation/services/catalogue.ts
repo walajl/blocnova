@@ -21,3 +21,24 @@ export function chercherInstruments<T extends Pick<Instrument, 'code' | 'libelle
     return mots.every((m) => texte.includes(m));
   });
 }
+
+export type FiltreApprentissage = 'tous' | 'boites' | 'a-apprendre';
+
+/**
+ * Ce que l'écran d'apprentissage montre, et dans quel ordre. 570 instruments ne
+ * s'apprennent pas d'un coup : ceux qui sont dans une boîte de l'hôpital passent
+ * en tête, c'est par eux qu'on commence ; « à apprendre » ne garde que ceux que
+ * l'IA ne connaît pas encore. L'ordre du catalogue est gardé à l'intérieur.
+ */
+export function prioriser<T extends { id: string }>(
+  instruments: readonly T[],
+  enBoite: ReadonlySet<string>,
+  connus: ReadonlySet<string>,
+  filtre: FiltreApprentissage,
+): T[] {
+  return instruments
+    .filter((i) => filtre === 'tous' || (filtre === 'boites' ? enBoite.has(i.id) : !connus.has(i.id)))
+    .map((i, rang) => ({ i, rang }))
+    .sort((a, b) => Number(enBoite.has(b.i.id)) - Number(enBoite.has(a.i.id)) || a.rang - b.rang)
+    .map(({ i }) => i);
+}

@@ -17,7 +17,7 @@ const require = createRequire(import.meta.url);
 const { AlignmentType, Document, LevelFormat, Packer, Paragraph, TextRun } = require('docx');
 
 const VERSION = '1.3';
-const DATE = '15 octobre 2026';
+const DATE = '16 octobre 2026';
 const RACINE = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const dossier = resolve(process.argv[2] ?? join(RACINE, 'output', 'pdf'));
 const base = join(dossier, `Manuel_Utilisation_BlocNova_v${VERSION}`);
@@ -56,7 +56,7 @@ sous('Création des boîtes');
 p('L’agent de stérilisation :');
 puces([
   'compose les boîtes dans l’application ( une seule fois )',
-  'choisit les instruments dans le catalogue (625 instruments, avec recherche par nom) ou les scanne',
+  'choisit les instruments dans le catalogue (570 instruments, chacun sous son nom français, avec recherche par nom) ou les scanne',
   'peut aussi photographier un instrument, ou toute la boîte étalée sur le champ : l’IA propose le nom de chaque instrument et l’agent confirme',
   'l’application attribue un QR Code à chaque boîte ; l’étiquette s’imprime depuis la fiche de la boîte',
 ]);
@@ -81,7 +81,13 @@ puces([
 ]);
 p('Chaque boîte garde l’historique de ses stérilisations : la date, l’autoclave, le résultat et le nom de celui qui a fait la stérilisation, à chaque fois.');
 sous('Apprendre les instruments à l’IA');
-p('Dans « Apprendre un instrument (IA) », l’agent ajoute trois photos de chaque instrument. La précision affichée est mesurée sur les photos de l’hôpital. L’IA fonctionne sur l’appareil, sans internet.');
+p('L’IA connaît d’office 10 instruments courants ; les autres s’apprennent dans « Apprendre un instrument (IA) ». L’agent :');
+etapes([
+  'choisit le filtre « Dans les boîtes » : on commence par les instruments réellement utilisés dans les boîtes de l’hôpital ;',
+  'pour chaque instrument, ajoute au moins trois photos, seul sur le champ, sous des angles différents (cinq à dix pour les instruments qui se ressemblent : Kelly, Crile, Halsted) ;',
+  'passe au filtre « À apprendre » pour voir ce qui reste.',
+]);
+p('L’écran affiche la précision mesurée sur les photos de l’hôpital et le nombre d’instruments connus, dans les boîtes et dans tout le catalogue. L’IA fonctionne sur l’appareil, sans internet ; seule l’empreinte de la photo est enregistrée.');
 
 // ---- 3 ----------------------------------------------------------------------
 titreSection('3. Avant l’intervention');

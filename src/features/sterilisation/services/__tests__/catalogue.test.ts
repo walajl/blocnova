@@ -1,4 +1,4 @@
-import { chercherInstruments } from '../catalogue';
+import { chercherInstruments, prioriser } from '../catalogue';
 
 const CATALOGUE = [
   { code: 'INS-PIN-KOC', libelle: 'Pince de Kocher', categorie: 'Pince hémostatique' },
@@ -28,5 +28,24 @@ describe('chercherInstruments', () => {
   it('supporte un instrument sans catégorie', () => {
     expect(codes('haricot')).toEqual(['INS-HAR-REN']);
     expect(codes('introuvable')).toEqual([]);
+  });
+});
+
+describe('prioriser', () => {
+  const liste = [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }];
+  const enBoite = new Set(['c', 'a']);
+  const connus = new Set(['a', 'b']);
+  const ids = (l: { id: string }[]) => l.map((i) => i.id);
+
+  it('met en tête les instruments des boîtes, dans l’ordre du catalogue', () => {
+    expect(ids(prioriser(liste, enBoite, connus, 'tous'))).toEqual(['a', 'c', 'b', 'd']);
+  });
+
+  it('ne garde que ceux des boîtes', () => {
+    expect(ids(prioriser(liste, enBoite, connus, 'boites'))).toEqual(['a', 'c']);
+  });
+
+  it('ne garde que ceux que l’IA ne connaît pas, ceux des boîtes d’abord', () => {
+    expect(ids(prioriser(liste, enBoite, connus, 'a-apprendre'))).toEqual(['c', 'd']);
   });
 });

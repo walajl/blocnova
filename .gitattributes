@@ -1,0 +1,7 @@
+# Generated documents and assets are binary: never convert their line endings.
+*.pdf binary
+*.docx binary
+*.png binary
+*.jpg binary
+*.bin binary
+*.wasm binary

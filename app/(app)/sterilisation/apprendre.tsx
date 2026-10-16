@@ -12,9 +12,10 @@ import {
   useEmpreintes,
   useEnregistrerEmpreinte,
   useInstruments,
+  useInstrumentsEnBoite,
   useOublierEmpreintes,
 } from '@/features/sterilisation/hooks/useSterilisation';
-import { chercherInstruments } from '@/features/sterilisation/services/catalogue';
+import { chercherInstruments, prioriser, type FiltreApprentissage } from '@/features/sterilisation/services/catalogue';
 import { deLHopital, precisionMesuree } from '@/features/sterilisation/services/reconnaissance';
 import { useTranslation } from '@/i18n';
 import { color, space } from '@/theme/tokens';
@@ -44,6 +45,7 @@ export default function ApprendreInstrumentsScreen() {
   const { role } = useAuth();
   const { data: instruments, isPending } = useInstruments();
   const { data: empreintes } = useEmpreintes();
+  const { data: enBoite } = useInstrumentsEnBoite();
   const enregistrer = useEnregistrerEmpreinte();
   const oublier = useOublierEmpreintes();
 
@@ -51,7 +53,7 @@ export default function ApprendreInstrumentsScreen() {
   // L'oubli se confirme : un premier geste l'arme, un second l'exécute.
   const [aOublier, setAOublier] = useState<string | null>(null);
   const [recherche, setRecherche] = useState('');
-  const visibles = useMemo(() => chercherInstruments(instruments ?? [], recherche), [instruments, recherche]);
+  const [filtre, setFiltre] = useState<FiltreApprentissage>('tous');
 
   // Les photos de l'hôpital se comptent et se mesurent ; les références
   // publiques ne font que dire quels instruments l'IA connaît d'office.
@@ -66,7 +68,15 @@ export default function ApprendreInstrumentsScreen() {
     () => new Set((empreintes ?? []).filter((e) => e.origine === 'reference').map((e) => e.instrument_id)),
     [empreintes],
   );
-  const reconnus = new Set([...photos.keys(), ...references]).size;
+  const connus = useMemo(() => new Set([...photos.keys(), ...references]), [photos, references]);
+  const reconnus = connus.size;
+  // 570 instruments : on commence par ceux des boîtes de l'hôpital, et l'on voit où l'on en est.
+  const dansLesBoites = enBoite ?? new Set<string>();
+  const connusEnBoite = [...dansLesBoites].filter((id) => connus.has(id)).length;
+  const visibles = useMemo(
+    () => chercherInstruments(prioriser(instruments ?? [], dansLesBoites, connus, filtre), recherche),
+    [instruments, dansLesBoites, connus, filtre, recherche],
+  );
 
   const surLeWeb = Platform.OS === 'web';
   const peutApprendre = surLeWeb && peut(role, 'empreinte');
@@ -146,6 +156,7 @@ export default function ApprendreInstrumentsScreen() {
                 <Stat label={t('iaInstrumentsLearned')} value={`${reconnus} / ${instruments?.length ?? 0}`} />
                 <Stat label={t('iaPhotosLearned')} value={String(hopital.length)} />
                 <Stat label={t('iaKnownOutOfBox')} value={String(references.size)} />
+                <Stat label={t('iaKnownInTrays')} value={`${connusEnBoite} / ${dansLesBoites.size}`} />
               </Row>
             </>
           )}
@@ -166,7 +177,17 @@ export default function ApprendreInstrumentsScreen() {
         onChangeText={setRecherche}
         autoCorrect={false}
       />
-      {instruments && recherche.trim() ? (
+      <Row style={styles.filtres}>
+        {(['tous', 'boites', 'a-apprendre'] as const).map((f) => (
+          <Button
+            key={f}
+            label={t(f === 'tous' ? 'iaFilterAll' : f === 'boites' ? 'iaFilterInTrays' : 'iaFilterToLearn')}
+            variant={filtre === f ? 'primary' : 'secondary'}
+            onPress={() => setFiltre(f)}
+          />
+        ))}
+      </Row>
+      {instruments && (recherche.trim() || filtre !== 'tous') ? (
         <Text variant="bodyMd" tone="onSurfaceVariant">
           {visibles.length === 0
             ? t('sterilSearchNone', { q: recherche.trim() })
@@ -262,8 +283,9 @@ const styles = StyleSheet.create({
   panneau: { gap: space.sm },
   heroRow: { alignItems: 'baseline', flexDirection: 'row', gap: space.xs },
   hero: { color: color.primary, fontSize: 44, lineHeight: 52 },
-  statRow: { flexDirection: 'row', gap: space.lg, marginTop: space.xs, maxWidth: 560 },
-  stat: { flex: 1, gap: 2 },
+  // Quatre chiffres sur une ligne au poste, deux par deux sur un téléphone.
+  statRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space.lg, marginTop: space.xs, maxWidth: 600 },
+  stat: { flexBasis: 120, flexGrow: 1, gap: 2 },
   ligne: {
     alignItems: 'center',
     flexDirection: 'row',
@@ -280,6 +302,7 @@ const styles = StyleSheet.create({
   identiteLarge: { flexBasis: 420, flexGrow: 1, flexShrink: 1 },
   etatLarge: { width: 150 },
   texte: { flex: 1, gap: 2 },
+  filtres: { flexDirection: 'row', flexShrink: 1, flexWrap: 'wrap', gap: space.sm, maxWidth: '100%' },
   actions: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   actionsLarges: { flexBasis: 400 },
 });

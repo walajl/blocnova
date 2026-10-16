@@ -42,7 +42,7 @@ internet except the WireGuard port, and only if remote access is wanted.
    ```bash
    npx supabase db push --db-url "postgresql://postgres:<POSTGRES_PASSWORD>@<server-ip>:5432/postgres"
    psql "postgresql://postgres:<POSTGRES_PASSWORD>@<server-ip>:5432/postgres" -f supabase/seed.sql
-   # The instrument catalogue (108 common + 517 from the Holtex catalogue), then the
+   # The instrument catalogue (108 common + 462 from the Holtex catalogue, 570 in all), then the
    # prints the AI recognises before anyone teaches it (open datasets, see their README):
    psql "postgresql://postgres:<POSTGRES_PASSWORD>@<server-ip>:5432/postgres" -f supabase/reference/instruments_catalogue.sql
    psql "postgresql://postgres:<POSTGRES_PASSWORD>@<server-ip>:5432/postgres" -f supabase/reference/instruments_holtex.sql

@@ -61,6 +61,17 @@ export function useComposition(boiteId: string | undefined) {
   });
 }
 
+/** Sous la clé des boîtes : composer une boîte la rafraîchit. */
+export function useInstrumentsEnBoite() {
+  const { client } = useAuth();
+  return useQuery({
+    queryKey: [...sterilisationKeys.boites(), 'instruments'],
+    queryFn: async () => new Set(await api.listInstrumentsEnBoite(client!)),
+    enabled: !!client,
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
 export function useInstruments() {
   const { client } = useAuth();
   return useQuery({

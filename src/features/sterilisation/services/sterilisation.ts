@@ -294,3 +294,10 @@ export async function historiqueBoite(client: BlocNovaClient, boiteId: string): 
     }))
     .sort((a, b) => b.debut.localeCompare(a.debut));
 }
+
+/** Les instruments qui figurent dans au moins une boîte : ceux à apprendre d'abord. */
+export async function listInstrumentsEnBoite(client: BlocNovaClient): Promise<string[]> {
+  if (usingSpring()) return [];
+  const lignes = unwrap(await client.from('boite_instruments').select('instrument_id'));
+  return [...new Set(lignes.map((l) => l.instrument_id))];
+}

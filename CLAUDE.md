@@ -54,25 +54,42 @@ on this PC).
 - First trial, 36 public Wikimedia Commons photos of 7 instruments: 53 % top-1, 78 %
   top-3, chance 14 %. Look-alikes (Mayo/Metzenbaum, Kocher/Halsted) are what it
   confuses.
-- **Catalogue** (1.3.0): 625 instruments. `supabase/reference/instruments_catalogue.sql`
-  (108 common, French names used in Tunisian theatres) and `instruments_holtex.sql`
-  (517 more, read by OCR from the Holtex catalogue the department gave as its reference
-  list, codes `HTX-<ref>`). Both screens that list instruments search it (accents
-  ignored, `services/catalogue.ts`). Load both, then the prints, after the seed.
+- **Catalogue**: 570 instruments, each once, under its French name.
+  `supabase/reference/instruments_catalogue.sql` (108 common, French names used in
+  Tunisian theatres) and `instruments_holtex.sql` (462 more, read by OCR from the Holtex
+  catalogue the department gave as its reference list, codes `HTX-<ref>`). The Holtex
+  catalogue prints every article in French, English, Spanish and Portuguese: only the
+  French is kept. 1.3.0 listed 625: on 15/10/2026, 53 duplicates (the same article in two
+  sections, or already in the base list) and 2 multi-instrument boxes were removed and 360
+  OCR names corrected; the file carries the correction for databases loaded with 1.3.0
+  (references moved to the kept instrument; a name is fixed only if still the OCR one).
+  Both screens that list instruments search it (accents ignored, `services/catalogue.ts`).
+  Load both, then the prints, after the seed.
 - **Known out of the box**: reference prints (`origine = 'reference'`) for 10
   instruments, from photos whose licence allows commercial use (Lavado ODbL, Multiview
   MIT, 78 Wikimedia Commons photos checked one by one; attributions in
   `supabase/reference/README.md`), built by `scripts/reference/build_reference_sql.py`.
-  Measured on photos never seen: 85 % (Lavado test split) and 94-99 % (Multiview test
-  split) first choice. They propose but never count in the measured accuracy, are not
-  removed by "oublier", and do not count in the 30-photo cap. Eight instruments with
-  Commons photos were left out: recognised under 50 %, and a confident wrong name is
-  worse than "not recognised". SID-RAS (non-commercial) was deliberately not used.
+  On held-out photos **of the same datasets**: 85 % (Lavado) and 94-99 % (Multiview)
+  first choice. **On photos from another source** (Mendeley "SURGICAL TOOLS", whole
+  photos): Mayo 17 %, scalpel 40 %, dissecting forceps 81 % first choice; 43 %, 99 %,
+  100 % in the top three. Quote both, never the first alone. They propose but never
+  count in the measured accuracy, are not removed by "oublier", and do not count in the
+  30-photo cap. Eight instruments with Commons photos were left out: recognised under
+  50 %, and a confident wrong name is worse than "not recognised". SID-RAS
+  (non-commercial) was deliberately not used.
+- **Open datasets tried on 15/10/2026 and not shipped** (details in
+  `supabase/reference/README.md`): Roboflow "surgical-jhjsm" (CC BY 4.0, 11 catalogue
+  instruments) — 42-100 % first choice on tiny test splits, and adding its prints made
+  the known instruments worse (Mayo 17 → 1 %, confident mistakes 22 → 36); centring the
+  prints did not help either. "SURGICAL TOOLS" is CC BY-ND 4.0 on Mendeley (the Kaggle
+  copy wrongly says CC0): no derived prints may be shared, test use only. With a frozen
+  MobileNetV3, prints from other people's photos do not transfer: the hospital's own
+  photos are the way, then a fine-tuned model once there are 10-20 photos per instrument.
 - **The Holtex drawings do not teach the AI.** Measured on 1 061 real photos: the
   catalogue drawing of the right instrument came first 0 times, in the top three 0
   times (blue line art is another kind of image to the model). They add no prints.
-  The other ~615 instruments are learned on site, 3 photos each
-  (`/sterilisation/apprendre`), and the accuracy on screen is measured on those photos.
+  The other ~560 instruments are learned on site (`/sterilisation/apprendre`), and the
+  accuracy on screen is measured on those photos.
 - **Scan the whole tray** (`decoupage.ts`, `ReconnaissanceBoite`): instruments spread
   on the drape apart from each other are cut out of one photo (tint against the
   drape, two-level threshold), numbered on the photo and confirmed one by one.
