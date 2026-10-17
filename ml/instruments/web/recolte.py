@@ -50,7 +50,10 @@ def requete(code):
 def get(url):
     r = subprocess.run(['curl', '-sSL', '-A', UA, '--max-time', '40', url], capture_output=True)
     time.sleep(1.0)
-    return json.loads(r.stdout or b'{}')
+    try:
+        return json.loads(r.stdout or b'{}')
+    except ValueError:  # an HTML error or rate-limit page instead of JSON
+        return {}
 
 
 def commons(q):
