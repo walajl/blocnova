@@ -13,8 +13,14 @@ ICI = Path(os.environ.get('BLOCNOVA_WEB', Path(__file__).parent / 'travail'))  #
 if __name__ == '__main__':
     data = Path(sys.argv[1])
     ix = [r for r in json.loads((data / 'index.json').read_text()) if r['ds'] != 'web']
-    tri = json.loads((ICI / 'tri.json').read_text(encoding='utf-8'))
-    rejets = set(json.loads((ICI / 'rejets.json').read_text())) if (ICI / 'rejets.json').exists() else set()
+    # valides.json: the photos kept by eye, kept across later re-sorts (a new model sorts
+    # differently and must not drop a photo already checked).
+    valides = json.loads((ICI / 'valides.json').read_text())
+    tri = {}
+    for v in valides:
+        code, h = v.split('/')
+        tri.setdefault(code, {'gardees': []})['gardees'].append(h)
+    rejets = set()
     photos = json.loads((ICI / 'photos.json').read_text(encoding='utf-8'))
     d = data / 'crops' / 'web'
     d.mkdir(parents=True, exist_ok=True)
