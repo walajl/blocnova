@@ -27,26 +27,42 @@ from graphe import Graphe
 # The same instrument type in several datasets: one label.
 FUSION = {
     'scalpel': ['pratap/Scalpel', 'scrub/bisturi', 'lavado/Scalpel', 'multiview/scalpel', 'iq/Surgical handle', 'iq/Scalpel no4',
-                'jocelyn/Scalpel', 'web/INS-MAN-BIS', 'web/INS-MAN-BI3', 'rfst/No.3 BP Handle', 'rfst/No.4 BP Handle'],
+                'jocelyn/Scalpel', 'web/INS-MAN-BIS', 'web/INS-MAN-BI3', 'rfst/No.3 BP Handle', 'rfst/No.4 BP Handle',
+                'sbs/scalpel handle', 'sbs/scalpel n-4'],
     'forceps': ['pratap/Forceps', 'scrub/pinzas', 'lavado/Straight Dissection Clamp', 'multiview/tweezer', 'iq/Straight Dissection Clamp',
-                'jocelyn/Forceps', 'web/INS-PIN-ANA'],
-    'hemostat': ['pratap/Hemostat', 'multiview/clamp', 'iq/Straight Kelly', 'jocelyn/Hemostat'],
-    'ciseaux droits': ['lavado/Straight Mayo Scissor', 'scrub/tijeras_rectas', 'iq/Straight Mayo Scissor'],
-    'ciseaux courbes': ['lavado/Curved Mayo Scissor', 'scrub/tijeras_curvas', 'iq/Curved Mayo Scissor', 'rfst/Curved Mayo Scissors'],
+                'jocelyn/Forceps', 'web/INS-PIN-ANA', 'sbs/straight dissection clamp'],
+    'hemostat': ['pratap/Hemostat', 'multiview/clamp', 'iq/Straight Kelly', 'jocelyn/Hemostat', 'sbs/curved artery forcep'],
+    'ciseaux droits': ['lavado/Straight Mayo Scissor', 'scrub/tijeras_rectas', 'iq/Straight Mayo Scissor', 'sbs/straight mayo scissor'],
+    'ciseaux courbes': ['lavado/Curved Mayo Scissor', 'scrub/tijeras_curvas', 'iq/Curved Mayo Scissor', 'rfst/Curved Mayo Scissors', 'sbs/curved mayo scissor'],
     'metzenbaum': ['pratap/Mayo_metz', 'rfst/7 Metzenbaum Scissors', 'rfst/9 Metzenbaum Scissors', 'web/INS-CIS-MET'],
     'porte-aiguille': ['multiview/needle_holder', 'rfst/8 Mayo Needle Holder', 'rfst/Mayo Needle Holder', 'web/INS-POR-AIG'],
     'babcock': ['rfst/8 Babcock Tissue Forceps', 'rfst/Babcock Tissue Forceps'],
     'allis': ['rfst/Allis Tissue Forceps', 'web/INS-PIN-ALL'],
     'foerster': ['rfst/Sponge Forceps', 'web/INS-PIN-FOE'],
     'crile': ['rfst/Crile Artery Forceps'],
+    'army-navy': ['pratap/Army_navy', 'sbs/Army navy retractor'],
+    'backhaus': ['pratap/Towel_clip', 'sbs/backhaus towel clamp'],
+    'bulldog': ['pratap/Bulldog', 'sbs/bulldog clamp'],
+    'episiotomie': ['jocelyn/Episiotomy Scissors', 'sbs/Epissiontomy scissor'],
+    'mosquito': ['iq/Curved Mosquito', 'sbs/mosquito forceps curved'],
     'debakey': ['rfst/DeBakey Dissector', 'web/INS-PIN-DBK'],
 }
 ETIQUETTE = {src: lab for lab, srcs in FUSION.items() for src in srcs}
 GELES = ('MobilenetV3/Conv/', 'MobilenetV3/expanded_conv/', 'MobilenetV3/expanded_conv_1/', 'MobilenetV3/expanded_conv_2/')
 
 
+from types_instruments import T  # noqa: E402
+
+# A web photo is labelled by its catalogue code: it joins the type that code belongs to.
+PAR_CODE = {code: lab for (lab, code) in T.values() if code}
+
+
 def etiquette(r):
     k = f"{r['ds']}/{r['cls']}"
+    if (r['ds'], r['cls']) in T:
+        return T[(r['ds'], r['cls'])][0]
+    if r['ds'] == 'web' and r['cls'] in PAR_CODE and k not in ETIQUETTE:
+        return PAR_CODE[r['cls']]
     return ETIQUETTE.get(k, k)
 
 
@@ -119,6 +135,12 @@ if __name__ == '__main__':
     # Several instruments in one photo have no single label.
     items = [r for r in json.loads((data / 'index.json').read_text())
              if r['split'] == 'train' and r['ds'] not in hors and r['cls'] != 'Overlapping']
+    # A type with one or two photos would be repeated hundreds of times by the balanced
+    # sampling, and learned by heart: it waits for more photos.
+    compte0 = {}
+    for r in items:
+        compte0[etiquette(r)] = compte0.get(etiquette(r), 0) + 1
+    items = [r for r in items if compte0[etiquette(r)] >= 3]
     noms = sorted({etiquette(r) for r in items})
     lab = [noms.index(etiquette(r)) for r in items]
     compte = np.bincount(lab)

@@ -11,7 +11,7 @@ import torch
 from graphe import Graphe
 
 ICI = Path(__file__).resolve().parent
-MODELE = sys.argv[1] if len(sys.argv) > 1 else str(ICI.parents[1] / 'public' / 'models' / 'instruments-v2')
+MODELE = sys.argv[1] if len(sys.argv) > 1 else str(ICI.parents[1] / 'public' / 'models' / 'instruments-v3')
 
 
 def tfjs(dossier, x, tmp):

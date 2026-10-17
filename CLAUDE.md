@@ -18,7 +18,7 @@ rooms: `salles.bloc_id`), operation times through `enregistrer_temps_operatoire(
 applies) and `recommandations_intervention()`. Suites: `resident`, `temps_anomalies`,
 `recherche`.
 
-## Instrument recognition by photo (1.2.0, catalogue and tray scan 1.3.0, retrained 1.4.0 and 1.5.0)
+## Instrument recognition by photo (1.2.0, catalogue and tray scan 1.3.0, retrained 1.4.0 to 1.6.0)
 
 "Scanner la boîte, l'IA détecte les instruments", free and offline. One photo, one
 instrument; the model proposes the three closest, the agent confirms, and nothing
@@ -26,17 +26,17 @@ enters a tray before that. Web only: the installed application says so and keeps
 code scan (TensorFlow.js is unproven under Hermes, and Android sign-in cannot be tested
 on this PC).
 
-- **Model**: `public/models/instruments-v2`, MobileNetV3-Small (Apache-2.0) whose
-  weights were retrained (1.4.0 on 16/10/2026, 1.5.0 on 17/10) on photos of surgical instruments
+- **Model**: `public/models/instruments-v3`, MobileNetV3-Small (Apache-2.0) whose
+  weights were retrained (1.4.0 on 16/10/2026, 1.5.0 and 1.6.0 on 17/10) on photos of surgical instruments
   (`ml/instruments/`, its README has the data, the steps and the measurements). Same
   graph, size and speed as the ImageNet original: `ml/instruments/graphe.py` runs the
   TF.js `model.json` op by op in PyTorch with the browser's numbers and writes the
   trained weights back into the same shards. A photo becomes 1 024 numbers, its
   *empreinte*; recognising is finding the nearest learned empreinte (cosine, best photo
   per instrument). No key, no network beyond the application's own server. Prints are
-  tagged `blocnova_instruments_v2` (`MODELE`); those of earlier models
-  (`mobilenet_v3_small_100_224` up to 1.3.1, `blocnova_instruments_v1` in 1.4) stay in
-  the table and are ignored.
+  tagged `blocnova_instruments_v3` (`MODELE`); those of earlier models
+  (`mobilenet_v3_small_100_224` up to 1.3.1, `_v1` in 1.4, `_v2` in 1.5) stay in the
+  table and are ignored.
 - **The hospital teaches its own instruments** (`/sterilisation/apprendre`, opened
   from the recognition card in "Nouvelle boîte", 3 to 5 photos each). `instrument_empreintes` holds the vectors, never the photos; writes go
   through `enregistrer_empreinte()` / `oublier_empreintes()`, and every proposal, kept
@@ -58,14 +58,14 @@ on this PC).
   `modele.test.ts` fails until they match, and pins the model files too.
 - `scripts/demo/recognition-check.mjs` walks it in a real browser with drawn pictures.
   It refuses to run once instruments have really been learned (it would forget them).
-- **Measured accuracy** (`ml/instruments/README.md`). 1.4.0, on 4 480 Mendeley photos it
-  never saw: learned from 10 photos each, 62.8 % first choice, 92.1 % in the three
-  proposals (ImageNet model: 47.5 %, 79.7 %). 1.5.0 (21 490 photos, 47 types), measured on
-  its twin trained without the kit photos of "Automated Recognition of Surgical
-  Instruments", on those kit photos: 71.7 % first, 96 % in the three (1.4.0: 69.8 %,
-  ImageNet: 49.9 %); on the Roboflow test photos 87.9 % (1.4.0: 67.5 %). "Probable"
-  (cosine >= 0.75 and 0.08 ahead of the next) is right 88 % of the time, and an
-  instrument never learned gets it 3 % of the time (checked on the kit photos). The print is the mean over the photo and its three mirror images
+- **Measured accuracy** (`ml/instruments/README.md`). 1.6.0 (36 041 photos, 78 types),
+  measured on its twin trained without the kit photos of "Automated Recognition of
+  Surgical Instruments", on those kit photos, learned from 10 photos each: 72.8 % first,
+  95.5 % in the three (1.5.0: 71.7 %, 1.4.0: 69.8 %, ImageNet: 49.9 %); on the test
+  photos of the six Roboflow sets of 17/10, 69.5 % first and 89.2 % in the three (1.5.0:
+  40.2 / 56.1 %). "Probable" (cosine >= 0.70 and 0.08 ahead of the next) is right 93 %
+  of the time on the kit photos, and an instrument never learned gets it 2 % of the time.
+  The print is the mean over the photo and its three mirror images
   (`quatreVues` / `moyenneDesVues`, 160 ms on a PC); prints and photos must be computed
   the same way, so never change one without the other and the reference prints.
 - **Catalogue**: 570 instruments, each once, under its French name.
@@ -79,27 +79,32 @@ on this PC).
   (references moved to the kept instrument; a name is fixed only if still the OCR one).
   Both screens that list instruments search it (accents ignored, `services/catalogue.ts`).
   Load both, then the prints, after the seed.
-- **Known out of the box** (1.5.0): reference prints (`origine = 'reference'`) for 23
+- **Known out of the box** (1.6.0): reference prints (`origine = 'reference'`) for 45
   instruments, from the training photos of the sets that allow it (never Mendeley) and
   78 Wikimedia Commons photos (attributions in `supabase/reference/README.md`), built by
   `ml/instruments/references.py` then `scripts/reference/build_reference_sql.py`. An
-  instrument ships a reference only once measured at 50 % or more: on held-out photos of
-  its own dataset 83-100 % first (Halsted mosquito 58 %, 12 photos). From another
-  source, Mendeley whole photos: forceps 81 %, scalpel 76 %, Mayo 38 %. They propose but never
+  instrument ships a reference only once measured at 50 % or more on at least 10
+  held-out photos of its own dataset (most 85-100 % first, see the README). From another source, Mendeley whole photos: scalpel 75 %, dissecting forceps
+  51 %, Mayo 34 % first (98 / 96 / 73 % in the three): with 78 types, a plain forceps photo
+  often goes to a look-alike (Adson, toothed). They propose but never
   count in the measured accuracy, are not removed by "oublier", and do not count in the
   30-photo cap. Eight instruments with Commons photos were left out: recognised under
   50 %, and a confident wrong name is worse than "not recognised". SID-RAS
   (non-commercial) was deliberately not used.
 - **Training data** (`ml/instruments/`, attributions in
-  `public/models/instruments-v2/NOTICE.txt`): Roboflow "surgical-jhjsm", "UR5_Scrub_Nurse"
-  and "Surgical Tools Dataset" v2 (CC BY 4.0; the user downloaded the last one from their
-  Roboflow account, Cloudflare blocks scripts), Lavado (ODbL), Multiview (MIT), the kit
-  photos of Kaggle `pepechuycg` (CC BY-SA 4.0: the weights are shared under it too), 80 %
-  of Mendeley "SURGICAL TOOLS" (CC BY-ND 4.0, the user's decision on 16/10: trained on,
-  but no photo or print of it ships; 20 % held out), and 39 Commons/Flickr photos kept by
-  eye out of 3 499 downloaded for 547 instruments (`ml/instruments/web/`: surnames bring
-  back people and places; 20 free photos per instrument do not exist). Product photos
-  from shops and manufacturers are never used.
+  `public/models/instruments-v3/NOTICE.txt`; one table `types_instruments.py` maps each
+  dataset class to a shared label and a catalogue code): Roboflow "surgical-jhjsm",
+  "UR5_Scrub_Nurse", "Surgical Tools Dataset" v2, "plastic surgery instruments",
+  "Surgical tools" (surgical-tools-zm293), Yui "instruments", SITI, ASTRA, rsi, and the
+  new classes of shibashis "surgical tools" (all CC BY 4.0; Roboflow blocks scripts, so
+  they are downloaded in the user's Chrome, signed in to Roboflow, then filed on
+  `F:\blocnova-ia\web`), Lavado (ODbL), Multiview (MIT), the kit photos of Kaggle
+  `pepechuycg` (CC BY-SA 4.0: the weights are shared under it too), 80 % of Mendeley
+  "SURGICAL TOOLS" (CC BY-ND 4.0, the user's decision on 16/10: trained on, no photo or
+  print of it ships), and 44 Commons/Flickr photos kept by eye (`ml/instruments/web/`).
+  Re-uploads of sets already used are skipped (Manole Elise and others = Mendeley again;
+  shibashis's big classes = Lavado again). Product photos from shops and manufacturers
+  are never used. Training data and venv live on `F:\blocnova-ia` (not the temp folder).
 - **The Holtex drawings do not teach the AI**, measured again on 16/10/2026 with the
   retrained model (`ml/instruments/catalogue/`; the PDF is
   `F:\instruments_de_chirurgie_holtex.pdf` on this PC). 459 drawings cut out and named:

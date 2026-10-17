@@ -1,4 +1,4 @@
-BlocNova instruments v2 — MobileNetV3-Small 1.0 224 retrained on photos of surgical
+BlocNova instruments v3 — MobileNetV3-Small 1.0 224 retrained on photos of surgical
 instruments. TensorFlow.js graph model: input 224 x 224 x 3 in [0, 1], output 1 024 floats.
 
 Base model
@@ -7,7 +7,7 @@ Base model
   Google (Howard et al., "Searching for MobileNetV3", 2019). Apache License 2.0
   https://www.apache.org/licenses/LICENSE-2.0
 
-Changes (17/10/2026)
+Changes (17/10/2026, v3)
   Same graph, same input and output. The weights were retrained (fine-tuned) by
   ml/instruments/entrainer.py of the BlocNova repository; the first four layers are
   unchanged. This model is distributed under the Apache License 2.0, like the base model.
@@ -30,6 +30,15 @@ Photos the weights were retrained on (each licence allows commercial use)
     adaptation of those photos, they are shared under CC BY-SA 4.0 as well.
   - "SURGICAL TOOLS", S. Reddy, Mendeley Data, doi:10.17632/cyghvmjrt3.1 — CC BY-ND 4.0,
     80 % of its photos used to train (no photo, crop or print of it is distributed).
+  - Six more Roboflow Universe sets, each CC BY 4.0 (cropped, resized, augmented):
+    "plastic surgery instruments" (surgical-instruments/plastic-surgery-instruments v18),
+    "Surgical tools" (surgical-tools-zm293/surgical-tools-isqzi v1),
+    "instruments" (yui-o9ay7/instruments-ovmfr v4),
+    "Identify Surgical Instruments" (surgical-instrument-tracker-and-identifier-siti v1),
+    "ASTRA Surgical Instruments" (astra-juyrg/astra-surgical-instruments-erspj v12),
+    "surgical-instruments-rsi" (s-workspace-wmaw6/surgical-instruments-rsi v6),
+    and the classes of "surgical tools" (shibashis/surgical-tools-8pne2 v1) that are not
+    Lavado's photos again. All at https://universe.roboflow.com/<workspace>/<project>.
   - "Surgical Tool Recognition Full Multiview", joonhaim, Hugging Face
     joonhaim/surgical-tool-recognition-full-multiview — MIT License: permission is
     granted free of charge to use, copy, modify, merge, publish, distribute,
@@ -41,11 +50,13 @@ Single photos from Wikimedia Commons and Flickr (via Openverse), each under its 
   - https://commons.wikimedia.org/wiki/File:Aesculap_scalpel_handle_No.3.jpg — Symposius, CC BY-SA 4.0
   - https://commons.wikimedia.org/wiki/File:Allis-Coakley_Tonsil_Forceps_of_Dr._John_Hersel_Gladney_-_DPLA_-_a4261f0460f3b9818d9c53cdbf9b647d_(page_1).jpg — Storz, Public domain
   - https://commons.wikimedia.org/wiki/File:Allis_Tissue_Forceps_of_Dr._James_M._Whittico,_Jr._-_DPLA_-_8aa5cccfabef1dbbebe87fa21121859b_(page_1).jpg — , Public domain
+  - https://commons.wikimedia.org/wiki/File:Allis_tissue_forceps1.jpg — Sarindam7, CC BY-SA 4.0
   - https://commons.wikimedia.org/wiki/File:Costotome.jpg — Tony Slavotinek, CC BY-SA 4.0
   - https://commons.wikimedia.org/wiki/File:Cusco%27s_selfretaining_bivalve_vaginal_speculum_behind.jpg — Sarindam7, CC BY-SA 4.0
   - https://commons.wikimedia.org/wiki/File:Debakey_forceps.jpg — Phyo WP, CC BY-SA 4.0
   - https://commons.wikimedia.org/wiki/File:Disposable_scalpel-small.jpg — real name: Nadina Wiórkiewicz pl.wiki: Nadine90 commons: Nadine90, CC BY-SA 3.0
   - https://commons.wikimedia.org/wiki/File:Doyen%27s_Retractor.jpg — Sarindam7, CC BY-SA 3.0
+  - https://commons.wikimedia.org/wiki/File:Doyen_Rib_Raspatory_of_Dr._James_M._Whittico,_Jr._-_DPLA_-_1819869cec039db4dc1b445b743e3a63_(page_1).jpg — , Public domain
   - https://commons.wikimedia.org/wiki/File:Doyen_Rib_Raspatory_of_Dr._James_M._Whittico,_Jr._-_DPLA_-_71e24758d579f85e36426ff0cf393ddc_(page_4).jpg — , Public domain
   - https://commons.wikimedia.org/wiki/File:Foerster_forceps.jpg — No machine-readable author provided. Pascal666 assumed (based on copyright claims)., CC BY-SA 3.0
   - https://commons.wikimedia.org/wiki/File:Forceps_a_tracteur._Tarnier_(1877_France)_et_Dewey_(1900_GB_et_USA).JPG — B. Seguy, CC BY-SA 3.0
@@ -71,11 +82,15 @@ Single photos from Wikimedia Commons and Flickr (via Openverse), each under its 
   - https://commons.wikimedia.org/wiki/File:Sim%27s_double-bladed_vaginal_speculum1.jpg — Sarindam7, CC BY-SA 4.0
   - https://commons.wikimedia.org/wiki/File:Surgical_Scissors_of_Dr._James_M._Whittico,_Jr._-_DPLA_-_1258cf434c9f32a53ed10b2cbc1d460e_(page_1).jpg — A.S. Aloe and Company, Public domain
   - https://commons.wikimedia.org/wiki/File:Surgical_Scissors_of_Dr._James_M._Whittico,_Jr._-_DPLA_-_1258cf434c9f32a53ed10b2cbc1d460e_(page_2).jpg — A.S. Aloe and Company, Public domain
+  - https://commons.wikimedia.org/wiki/File:Surgical_Scissors_of_Dr._James_M._Whittico,_Jr._-_DPLA_-_1a5eeb73ab0a7f0530c7d087966e62ac_(page_1).jpg — J. Sklar Manufacturing, Public domain
   - https://commons.wikimedia.org/wiki/File:Surgical_Scissors_of_Dr._James_M._Whittico,_Jr._-_DPLA_-_9cdd8572bf8c2c187d4d73a7132c50c8_(page_2).jpg — , Public domain
   - https://commons.wikimedia.org/wiki/File:Surgical_retractor_Orem.jpg — Olek Remesz (wiki-pl: Orem, commons: Orem), CC BY-SA 2.5
   - https://commons.wikimedia.org/wiki/File:Titanium_Castroveijo_Needle_holders.jpg — Bszsurgico, CC BY-SA 3.0
   - https://commons.wikimedia.org/wiki/File:Vaginal_speculum_Collin_-_easy_opening.jpg — Lupus in Saxonia, CC BY-SA 4.0
   - https://commons.wikimedia.org/wiki/File:Weitlaner_Retraktor.jpg — MacPiek, CC BY 3.0
+  - https://www.flickr.com/photos/55497864@N00/27670256268 — Brett Jordan, by 2.0
+  - https://www.flickr.com/photos/55497864@N00/41499212992 — Brett Jordan, by 2.0
 
 Kept out of training to measure the result: the kit photos of "Automated Recognition of
-Surgical Instruments" (in v2b, the measured twin of this model), 20 % of SURGICAL TOOLS.
+Surgical Instruments" (in v3c, the measured twin of this model), 20 % of SURGICAL TOOLS,
+the test parts of the Roboflow sets.

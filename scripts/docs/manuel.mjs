@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 const { AlignmentType, Document, LevelFormat, Packer, Paragraph, TextRun } = require('docx');
 
-const VERSION = '1.5';
+const VERSION = '1.6';
 const DATE = '17 octobre 2026';
 const RACINE = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const dossier = resolve(process.argv[2] ?? join(RACINE, 'output', 'pdf'));
@@ -81,7 +81,7 @@ puces([
 ]);
 p('Chaque boîte garde l’historique de ses stérilisations : la date, l’autoclave, le résultat et le nom de celui qui a fait la stérilisation, à chaque fois.');
 sous('Apprendre les instruments à l’IA');
-p('L’IA connaît d’office 23 instruments courants (Mayo, Metzenbaum, Kelly, Crile, Allis, Babcock, manches de bistouri…) ; les autres s’apprennent dans « Apprendre un instrument (IA) ». L’agent :');
+p('L’IA connaît d’office 45 instruments courants (Mayo, Metzenbaum, Kocher, Kelly, Crile, Allis, Babcock, Deaver, Farabeuf, Kerrison, manches de bistouri…) ; les autres s’apprennent dans « Apprendre un instrument (IA) ». L’agent :');
 etapes([
   'choisit le filtre « Dans les boîtes » : on commence par les instruments réellement utilisés dans les boîtes de l’hôpital ;',
   'vérifie avec « Voir le dessin » (le dessin du catalogue Holtex) qu’il a en main le bon instrument ;',

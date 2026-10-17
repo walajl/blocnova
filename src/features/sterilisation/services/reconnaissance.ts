@@ -15,10 +15,10 @@
 /**
  * Empreintes de modèles différents ne se comparent pas : le nom les sépare.
  * Jusqu'à 1.3.1, `mobilenet_v3_small_100_224`, le modèle ImageNet d'origine ;
- * en 1.4, `blocnova_instruments_v1`. Les empreintes d'un ancien modèle restent en
+ * en 1.4, `blocnova_instruments_v1` ; en 1.5, `v2`. Les empreintes d'un ancien modèle restent en
  * base, ignorées, et l'instrument se réapprend.
  */
-export const MODELE = 'blocnova_instruments_v2';
+export const MODELE = 'blocnova_instruments_v3';
 
 export interface Empreinte {
   instrument_id: string;
@@ -44,21 +44,20 @@ export interface Proposition {
 export type Confiance = 'probable' | 'incertaine' | 'inconnue';
 
 /**
- * Seuils mesurés pour ce modèle (`ml/instruments/seuils.py`) sur 4 480 photos
- * d'une source qu'il n'a jamais vue (Mendeley « SURGICAL TOOLS », 7 instruments
- * dont 3 ciseaux qui se ressemblent), 5 à 10 photos apprises par instrument et
- * un instrument laissé sans photo pour voir ce que devient un inconnu : au-dessus
- * de 0,75 et détachée de 0,08 de la suivante, la proposition est juste 88 % du
- * temps, et un instrument jamais appris n'y arrive que 2 à 4 fois sur cent (avec
- * les seuils d'avant, 0,55 et 0,05 : 80 % et 28 %). Sous 0,30, une proposition
- * est plus souvent fausse que juste.
+ * Seuils mesurés pour ce modèle (`ml/instruments/seuils.py`) sur des photos
+ * d'une source qu'il n'a jamais vue (les boîtes de 10 instruments étalés
+ * d'« Automated Recognition of Surgical Instruments »), 10 photos apprises par
+ * instrument et un instrument laissé sans photo pour voir ce que devient un
+ * inconnu : au-dessus de 0,70 et détachée de 0,08 de la suivante, la proposition
+ * est juste 93 % du temps, et un instrument jamais appris n'y arrive que 2 fois
+ * sur cent. Sous 0,30, une proposition est plus souvent fausse que juste.
  *
  * ponytail: seuils fixes, mesurés sur des photos publiques et pas sur celles de
  * l'hôpital. Ils ne décident que du libellé affiché — l'agent confirme
  * toujours. À recaler sur le journal `ai_suggestions` quand il aura du volume.
  */
 const SEUIL_INCONNU = 0.3;
-const SEUIL_PROBABLE = 0.75;
+const SEUIL_PROBABLE = 0.7;
 const MARGE_PROBABLE = 0.08;
 
 /**

@@ -54,3 +54,8 @@ if __name__ == '__main__':
         protocole(empreintes(data, modele, joc, dev), joc, 'Mendeley held-out 20 %')
         if rfst:
             protocole(empreintes(data, modele, rfst, dev), rfst, 'Roboflow surgical-tools test split')
+        # The six Roboflow sets of 17/10, together: each instrument type under its shared label.
+        from entrainer import etiquette
+        neufs = [dict(r, cls=etiquette(r)) for r in ix if r['ds'] in ('pls', 'stz', 'yui', 'siti', 'astra', 'rsi') and r['split'] == 'test']
+        if neufs:
+            protocole(empreintes(data, modele, neufs, dev), neufs, 'six Roboflow sets of 17/10, test splits')

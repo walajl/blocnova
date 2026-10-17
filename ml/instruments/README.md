@@ -47,6 +47,27 @@ The same type in several sets is one label (a scalpel is a scalpel whatever the
 camera), which is what teaches the network to ignore the camera, the light and the
 background. Attributions ship with the model (`NOTICE.txt`).
 
+## Results, 1.6.0 (17/10/2026, evening)
+
+Six more Roboflow sets (all CC BY 4.0, downloaded in the user's signed-in Chrome) bring
+36 041 training photos of 78 types (1.5: 21 490, 47); `types_instruments.py` maps each
+dataset class to a shared label and a catalogue code. Re-uploads of sets already used
+were left out: Manole Elise and others are Mendeley again, shibashis's big classes are
+Lavado again (its train part was 99 % Lavado's 4 instruments). The twin `v3c`, trained
+without the kit photos for 5 000 steps (3 000 lost 6 points on the 16 types of
+1.5 — 78 types need more steps), learned from 10 photos per instrument:
+
+| | 1.4.0 | 1.5.0 (v2b) | 1.6.0 (v3c) |
+|---|---|---|---|
+| kit photos, another source, first / in the 3 | 69.8 / 95.6 % | 71.7 / 96.0 % | **72.8 / 95.5 %** |
+| test photos of the six new sets (Allis, Kerrison, Cobb, Deaver, Penfield…) | 41.1 / 60.4 % | 40.2 / 56.1 % | **69.5 / 89.2 %** |
+| Mendeley held-out 20 % | 91.9 % | 91.6 % | **94.0 %** |
+| Roboflow "Surgical Tools Dataset" test | 67.5 % | 87.8 % | 84.8 % |
+
+"Probable" now from 0.70 with a 0.08 lead (the scores of this model run lower): right
+93 % of the time on the kit photos, an unlearned instrument 2 %. 45 instruments known out
+of the box, each measured at 50 % or more on at least 10 held-out photos.
+
 ## Results, 1.5.0 (17/10/2026)
 
 More data: 21 490 photos of 47 types (1.4: about 12 000 photos, 19 types). The model of

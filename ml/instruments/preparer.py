@@ -16,7 +16,7 @@ from pathlib import Path
 from PIL import Image
 
 K, MV, OUT = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
-PARTS = sys.argv[4].split(',') if len(sys.argv) > 4 else ['pratap', 'scrub', 'lavado', 'multiview', 'iq', 'rfst', 'jocelyn']
+PARTS = sys.argv[4].split(',') if len(sys.argv) > 4 else ['pratap', 'scrub', 'lavado', 'multiview', 'iq', 'rfst', 'sbs', 'pls', 'stz', 'yui', 'siti', 'astra', 'rsi', 'jocelyn']
 MARGE, COTE = 0.12, 256
 index = json.loads((OUT / 'index.json').read_text()) if len(sys.argv) > 4 and (OUT / 'index.json').exists() else []
 
@@ -39,6 +39,13 @@ def garder(ds, split, cls, src, im, box):
     crop.save(f, quality=90)
     index.append({'f': str(f.relative_to(OUT)).replace('\\', '/'), 'ds': ds, 'split': split, 'cls': cls, 'src': src,
                   'box': [round((x0 - c[0]) * e, 1), round((y0 - c[1]) * e, 1), round((x1 - c[0]) * e, 1), round((y1 - c[1]) * e, 1)]})
+
+
+def noms_du_zip(zpath):
+    """The class names of a Roboflow YOLO export, from its data.yaml."""
+    import ast
+    y = zipfile.ZipFile(zpath).read('data.yaml').decode()
+    return ast.literal_eval(re.search(r'names:\s*(\[.*?\])', y, re.S).group(1))
 
 
 def yolo_zip(ds, zpath, root, names, skip=(), every=1, split_of=None):
@@ -91,6 +98,31 @@ if __name__ == '__main__':
                   'Allis Tissue Forceps', 'Babcock Tissue Forceps', 'Crile Artery Forceps', 'Curved Mayo Scissors', 'DeBakey Dissector',
                   'Dressing Scissors', 'Gillies Toothed Dissector', 'Lahey Forceps', 'Mayo Needle Holder', 'No.3 BP Handle',
                   'No.4 BP Handle', 'Sponge Forceps'], skip=('8', '9'))
+    # Six more Roboflow Universe sets, all CC BY 4.0, downloaded on 17/10/2026 from the user's
+    # account (Cloudflare refuses scripts): their class names are read from their data.yaml.
+    for part, fichier, sans in (
+            ('pls', 'rf_plastic-surgery-instruments_v18.zip', ()),   # surgical-instruments/plastic-surgery-instruments
+            ('stz', 'rf_surgical-tools-isqzi_v1.zip', ()),           # surgical-tools-zm293/surgical-tools-isqzi
+            ('yui', 'rf_yui-instruments_v4.zip', ()),                # yui-o9ay7/instruments-ovmfr
+            ('siti', 'rf_siti_v1.zip', ('Laboratory_Dish_150ml',)),  # surgical-instrument-tracker-and-identifier-siti
+            ('astra', 'rf_astra_v12.zip', ()),                       # astra-juyrg/astra-surgical-instruments-erspj
+            ('rsi', 'rf_rsi_v6.zip', ())):                           # s-workspace-wmaw6/surgical-instruments-rsi
+        if part in PARTS:
+            yolo_zip(part, K / fichier, '', noms_du_zip(K / fichier), skip=sans)
+    # Roboflow shibashis/surgical-tools-8pne2 v1, CC BY 4.0: 35 named types; its train part
+    # holds 3 versions of each photo (Roboflow's augmentation), valid and test are originals.
+    if 'sbs' in PARTS:
+        yolo_zip('sbs', K / 'rf_shibashis_surgical-tools_v1.zip', '',
+                 ['Alexander periosteotome', 'Alm retractor', 'Army navy retractor', 'Atraumatic vascular clamp',
+                  'Balfour abdominal retractor', 'Cottle crusher', 'Dermatology needle holders', 'Electrode coagulation',
+                  'Enucleation scissors', 'Epissiontomy scissor', 'Fergusson mouth gag', 'Micro needle holder',
+                  'Rampley sponge holding forceps', 'Rib Raspatory', 'adson cerebellar self retaining retractor',
+                  'backhaus towel clamp', 'bulldog clamp', 'curved artery forcep', 'curved mayo scissor', 'davidson scapula retractor',
+                  'devers abdominalretractor', 'mannerfelf modif', 'mayo vessel clamp', 'miltex rosen pic', 'mosquito forceps curved',
+                  'punch', 'scalpel handle', 'scalpel n-4', 'senn miller retractor', 'spinal fusion curette', 'sterile scalpel blade',
+                  'straight dissection clamp', 'straight mayo scissor', 'straight pointed tweezer', 'webster needle holder'],
+                 # its four big classes are Lavado's own photos again (already trained on, and they would leak its test)
+                 skip=('curved mayo scissor', 'scalpel n-4', 'straight dissection clamp', 'straight mayo scissor'))
     # « Automated Recognition of Surgical Instruments » (Kaggle pepechuycg), CC BY-SA 4.0: a kit
     # of ten instruments laid out per photo. Every 5th photo kept for testing.
     if 'iq' in PARTS:

@@ -18,7 +18,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import (KeepTogether, PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table,
                                 TableStyle)
 
-VERSION = '1.5.0'
+VERSION = '1.6.0'
 DATE = '17 octobre 2026'
 URL = 'https://blocnova.vercel.app'
 RACINE = os.path.join(os.path.dirname(__file__), '..', '..')
@@ -192,10 +192,10 @@ def contenu():
           Spacer(1, 8), P('Questions fréquentes', 'h1'),
           P('L’IA connaît-elle tous les instruments ?', 'h2'),
           P('Le catalogue en compte 570, chacun une fois sous son nom français : les 108 courants et 462 du '
-            'catalogue Holtex, la liste de référence du service. Le réseau de l’IA a été réentraîné sur près de 21 500 '
-            'photos d’instruments de 47 types : sur des photos d’une autre source, jamais vues, un instrument appris '
-            'avec 10 photos est reconnu en premier choix 72 fois sur 100 (50 avec le modèle d’origine), et figure '
-            'dans les trois propositions 96 fois sur 100. 23 instruments courants sont connus d’office. Aucune source '
+            'catalogue Holtex, la liste de référence du service. Le réseau de l’IA a été réentraîné sur 36 000 '
+            'photos d’instruments de 78 types : sur des photos d’une autre source, jamais vues, un instrument appris '
+            'avec 10 photos est reconnu en premier choix 73 fois sur 100 (50 avec le modèle d’origine), et figure '
+            'dans les trois propositions 96 fois sur 100. 45 instruments courants sont connus d’office. Aucune source '
             'libre ne montre les 570 : l’hôpital photographie les siens, trois à dix photos chacun, de près, en '
             'commençant par ceux de ses boîtes ; la précision affichée est mesurée sur ces photos. À côté de chaque '
             'proposition, le dessin du catalogue Holtex permet de vérifier d’un coup d’œil.'),

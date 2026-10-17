@@ -23,6 +23,13 @@ SOURCES = {
     'multiview': 'Surgical Tool Recognition Full Multiview (joonhaim, Hugging Face), MIT',
     'rfst': 'Surgical Tools Dataset (Roboflow surgical-tools/surgical-tools-dataset v2), CC BY 4.0',
     'iq': 'Automated Recognition of Surgical Instruments (Kaggle pepechuycg), CC BY-SA 4.0',
+    'sbs': 'surgical tools (Roboflow shibashis/surgical-tools-8pne2 v1), CC BY 4.0',
+    'pls': 'plastic surgery instruments (Roboflow surgical-instruments/plastic-surgery-instruments v18), CC BY 4.0',
+    'stz': 'Surgical tools (Roboflow surgical-tools-zm293/surgical-tools-isqzi v1), CC BY 4.0',
+    'yui': 'instruments (Roboflow yui-o9ay7/instruments-ovmfr v4), CC BY 4.0',
+    'siti': 'Identify Surgical Instruments (Roboflow surgical-instrument-tracker-and-identifier-siti v1), CC BY 4.0',
+    'astra': 'ASTRA Surgical Instruments (Roboflow astra-juyrg/astra-surgical-instruments-erspj v12), CC BY 4.0',
+    'rsi': 'surgical-instruments-rsi (Roboflow s-workspace-wmaw6/surgical-instruments-rsi v6), CC BY 4.0',
 }
 CODES = {
     ('lavado', 'Straight Mayo Scissor'): 'INS-CIS-MAY', ('lavado', 'Curved Mayo Scissor'): 'INS-CIS-MAY',
@@ -39,7 +46,16 @@ CODES = {
     ('iq', 'Grooved director'): 'INS-SON-CAN', ('iq', 'Surgical probe'): 'INS-STY-BOU', ('iq', 'Straight Dissection Clamp'): 'INS-PIN-ANA',
     ('iq', 'Straight Mayo Scissor'): 'INS-CIS-MAY', ('iq', 'Curved Mayo Scissor'): 'INS-CIS-MAY',
     ('iq', 'Scalpel no4'): 'INS-MAN-BIS', ('iq', 'Surgical handle'): 'INS-MAN-BIS',
+    ('sbs', 'Alm retractor'): 'HTX-IE111', ('sbs', 'Army navy retractor'): 'HTX-IE341', ('sbs', 'Balfour abdominal retractor'): 'INS-ECA-BAL',
+    ('sbs', 'Fergusson mouth gag'): 'HTX-I007', ('sbs', 'Rampley sponge holding forceps'): 'HTX-IP456-6', ('sbs', 'Rib Raspatory'): 'INS-RUG-DOY',
+    ('sbs', 'backhaus towel clamp'): 'INS-PIN-BAC', ('sbs', 'bulldog clamp'): 'INS-CLA-BUL', ('sbs', 'davidson scapula retractor'): 'INS-DAV-ECA',
+    ('sbs', 'devers abdominalretractor'): 'INS-ECA-DEA', ('sbs', 'senn miller retractor'): 'INS-ECA-SEN', ('sbs', 'Epissiontomy scissor'): 'INS-CIS-EPI',
+    ('sbs', 'curved mayo scissor'): 'INS-CIS-MAY', ('sbs', 'straight mayo scissor'): 'INS-CIS-MAY', ('sbs', 'mosquito forceps curved'): 'INS-PIN-HAL',
+    ('sbs', 'scalpel handle'): 'INS-MAN-BIS', ('sbs', 'scalpel n-4'): 'INS-MAN-BIS', ('sbs', 'straight dissection clamp'): 'INS-PIN-ANA',
 }
+from types_instruments import T  # noqa: E402
+
+CODES.update({k: code for k, (_, code) in T.items() if code and k[0] in SOURCES})
 JOC = {'Mayo': 'INS-CIS-MAY', 'Scalpel': 'INS-MAN-BIS', 'Forceps': 'INS-PIN-ANA', 'Hemostat': None}
 
 
@@ -90,6 +106,9 @@ if __name__ == '__main__':
     codes = sorted(set(L))
 
     def mesure(items, etiquettes, titre):
+        # Only instruments that have prints: a test photo of one without can't be right.
+        garde_t = [i for i, e in enumerate(etiquettes) if e in codes]
+        items, etiquettes = [items[i] for i in garde_t], [etiquettes[i] for i in garde_t]
         Q = emb([t[2] for t in items])
         s = Q @ P.T
         best = np.stack([s[:, L == c].max(1) for c in codes], 1)
@@ -107,7 +126,8 @@ if __name__ == '__main__':
     tenus = mesure(tests, [t[0] for t in tests], 'Held-out photos of the same datasets (all reference instruments in competition):')
     mesure([(JOC[r['cls']], 'jocelyn', lambda r=r: image(data, r)) for r in joc], [JOC[r['cls']] for r in joc],
            'Mendeley held-out photos (another source):')
-    faibles = {c for c, (a, _, n) in tenus.items() if a < 0.5}
+    # Under 50 %, or measured on fewer than 10 photos (too few to say).
+    faibles = {c for c, (a, _, n) in tenus.items() if a < 0.5 or n < 10}
     # An instrument ships a reference only once measured: on held-out photos above, or as one
     # of the Commons instruments measured in 1.2 (leave-one-out, 50 % and more).
     commons = {c['code'] for c in json.loads((commons.parent / 'commons_refs.json').read_text(encoding='utf-8'))}
@@ -115,5 +135,5 @@ if __name__ == '__main__':
     garde = [(p, v) for p, v in zip(photos, V) if p[0] in mesures]
     json.dump({'refs': [{'code': p[0], 'source': p[1], 'v': [round(float(x), 5) for x in v]} for p, v in garde]},
               open(sortie, 'w', encoding='utf-8'))
-    print(len(codes), 'instruments with photos;', 'left out (under 50 % or never measured):', sorted(set(codes) - mesures),
+    print(len(codes), 'instruments with photos;', 'left out (under 50 %, under 10 test photos, or never measured):', sorted(str(c) for c in set(codes) - mesures),
           '; written:', len({p[0] for p, _ in garde}), 'instruments')
