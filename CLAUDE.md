@@ -457,3 +457,40 @@ surveillante read all absences, everyone else only their own. Suite `absences`.
   migration carries `grant … to authenticated` next to its RLS.
 - Migrations are applied with the `pg` runner and recorded by hand in
   `supabase_migrations.schema_migrations` (no Supabase CLI on this PC).
+
+## The maquette du 24/11 (1.7.0)
+
+Every screen follows the user's maquette: navy rail (`Rail`, gradient on web), top bar
+with search, Scanner, bell, clock and profile menu (`BarreHaute`), compact header and
+bottom tabs on phones (`src/features/navigation/components/Coquille.tsx`).
+
+- **Palette** (`tokens.ts`, the user's brief): rail gradient `#0b3b60` → `#0f4c81`, canvas
+  `#f1f6fa`, white cards radius 16 with border `#e2ecf5`, actions `#144aa6`. Two shades
+  differ from the brief for AAA: the active rail pill is `#145a99` (the brief's `#1d76bc`
+  holds 4.8:1 under white) and the rail's secondary text is `#e3edf9` (the lighter end of
+  the gradient). Secondary text `#3d4a60`. `contrast.test.ts` holds every pair.
+- **Digits**: `monoData` and `figure` are Inter's tabular figures now (the maquette's
+  face); the fixed-width rule still holds.
+- **Menus per role** exactly as drawn (`routes.ts`, MaterialCommunityIcons outline
+  names); `barre: true` items (Recherche, Scanner) sit in the top bar on a PC. Every
+  role lands on `/`, whose content is its own (`DashboardChirurgien`,
+  `DashboardInstrumentiste` — panseur too —, `DashboardAgent`; chef, surveillante and
+  résident keep the supervision view). The agent's dashboard shows no patient.
+- **Photos**: `assets/images/` — public-domain operating-room and sterile-processing
+  photos in the maquette's blue duotone (credits in `NOTICE.txt`): pale fade under the
+  greeting, dense blue under the white quote (measured 7:1 on every pixel, so the banner
+  keeps the image's 2400×360 ratio and drops the quote when narrower than 880 px);
+  the sign-in panel fades into the navy. The cube logo.
+- **Readable numbers**: `cycles_autoclave.numero` (« C-1082 ») and
+  `interventions.numero` (« INT-0261 »), identity columns.
+- **New screens**: `/boites` (every tray, filters), `/rapports` (printable cycle
+  register), `/messages` (table `messages`, `envoyer_message()`/`marquer_message_lu()`,
+  résident reads only; suite `messages`, capability `message`). `activite_recente()`
+  feeds the agent's « Dernières activités » (security invoker).
+- Grants on a new table: Supabase's default privileges still hand `anon` and
+  `authenticated` every right (TRUNCATE included) when the migration runs as
+  `postgres`; `revoke all … from anon, authenticated` then grant what is meant. The
+  realtime role adds column INSERT/UPDATE grants that only RLS stops.
+- Dashboards need a signed-in user, so they were checked by typecheck, tests and the
+  export, and by eye only on the deployed site by the user; the sign-in screen was
+  screenshot at 1440 and 390 px from the local export.

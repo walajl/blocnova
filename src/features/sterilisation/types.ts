@@ -56,7 +56,12 @@ export type CycleStatus = 'en_cours' | 'termine' | 'echec';
 
 export interface CycleAutoclave {
   id: string;
+  /** « C-1082 » : le numéro qu'on dit (1.7). */
+  numero?: number | null;
   autoclave_id: string;
+  autoclave?: { code: string } | null;
+  /** Les boîtes du cycle, pour les tableaux de bord. */
+  cycle_boites?: { boite: { id: string; code: string; libelle: string; qr_hash: string } | null }[];
   debut: string;
   fin: string | null;
   statut: CycleStatus;

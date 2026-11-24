@@ -35,7 +35,7 @@ export interface ButtonProps extends Omit<PressableProps, 'style' | 'children'> 
 
 const variantStyles: Record<ButtonVariant, { background: string; foreground: string; border: string }> = {
   primary: { background: color.primary, foreground: color.onPrimary, border: color.primary },
-  secondary: { background: 'transparent', foreground: color.secondary, border: color.secondary },
+  secondary: { background: color.surfaceContainerLowest, foreground: color.primary, border: color.outlineVariant },
   danger: { background: color.tertiaryContainer, foreground: color.onTertiary, border: color.tertiaryContainer },
 };
 
@@ -100,7 +100,7 @@ export function Button({
         <Row style={styles.content}>
           {loading ? <ActivityIndicator color={foreground} size="small" /> : null}
           <Text
-            variant="titleMd"
+            variant="labelLg"
             numberOfLines={wrap ? 2 : 1}
             style={[styles.label, wrap && styles.labelWrapped, { color: foreground }]}
           >
@@ -115,7 +115,7 @@ export function Button({
 const styles = StyleSheet.create({
   button: {
     alignItems: 'center',
-    borderRadius: radius.md,
+    borderRadius: radius.xl,
     borderWidth: 1,
     justifyContent: 'center',
     minHeight: touchTarget,

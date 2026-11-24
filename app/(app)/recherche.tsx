@@ -1,5 +1,5 @@
 import { MaterialIcons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -29,8 +29,13 @@ export default function RechercheScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const rowDirection = useRowDirection();
-  const [saisie, setSaisie] = useState('');
-  const [terme, setTerme] = useState('');
+  // Le champ de la barre haute arrive ici avec ce qu'on y a tapé.
+  const { q } = useLocalSearchParams<{ q?: string }>();
+  const [saisie, setSaisie] = useState(q ?? '');
+  const [terme, setTerme] = useState(q ?? '');
+  useEffect(() => {
+    if (q) setSaisie(q);
+  }, [q]);
 
   // On attend que la frappe se pose avant d'interroger la base.
   useEffect(() => {

@@ -16,9 +16,9 @@ export interface CardProps extends ViewProps {
 /**
  * A surface container.
  *
- * Depth is communicated with a hairline outline and a tonal fill rather than shadow.
- * Heavy drop shadows read as consumer-app polish; in a clinical interface they add
- * visual noise without adding information.
+ * White on the blue-grey canvas, rounded, lifted by a soft shadow tinted with the
+ * navy of the rail (maquette du 24/11). The hairline stays: under harsh light a
+ * shadow alone washes out.
  */
 export function Card({ flush = false, accent = null, style, children, ...rest }: CardProps) {
   return (
@@ -42,13 +42,13 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: color.surfaceContainerLowest,
     borderColor: color.outlineVariant,
-    borderRadius: radius.lg,
+    borderRadius: radius.card,
     borderWidth: 1,
     overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.04,
-    shadowRadius: 12,
+    shadowColor: color.sidebar,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.07,
+    shadowRadius: 18,
     elevation: 2,
   },
   padded: {

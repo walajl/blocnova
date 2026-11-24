@@ -1,7 +1,7 @@
 import { MaterialIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, ImageBackground, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, Card, Input, LanguageToggle, Row, Text, useRowDirection } from '@/components/ui';
@@ -86,9 +86,16 @@ export default function SignInScreen() {
    * fold, and staff signing in between cases need the fields, not the pitch.
    */
   const brandPanel = (
-    <View style={[styles.brandPanel, isRTL && styles.brandPanelRTL]}>
+    // La photo du bloc en bichromie bleue (maquette du 24/11), fondue dans le bleu
+    // nuit : le texte, en bas, ne passe que sur le bleu nuit uni (13:1).
+    <ImageBackground
+      source={PANNEAU}
+      resizeMode="cover"
+      style={[styles.brandPanel, isRTL && styles.brandPanelRTL]}
+      accessibilityIgnoresInvertColors
+    >
       <Row style={styles.brandMark}>
-        <MaterialIcons name="local-hospital" size={28} color={color.sidebarAccent} />
+        <Image source={LOGO} style={styles.logoImage} accessibilityIgnoresInvertColors />
         <Text variant="headlineLg" style={styles.brandName}>{t('appName')}</Text>
       </Row>
       <Text variant="titleMd" style={styles.brandTagline}>{t('appTagline')}</Text>
@@ -100,7 +107,7 @@ export default function SignInScreen() {
           </Row>
         ))}
       </View>
-    </View>
+    </ImageBackground>
   );
 
   const form = (
@@ -115,9 +122,8 @@ export default function SignInScreen() {
       {/* On a phone there is no brand panel, so the mark belongs here. */}
       {!isDesktop ? (
         <View style={styles.brand}>
-          <View style={styles.logo}>
-            <MaterialIcons name="local-hospital" size={32} color={color.onPrimaryContainer} />
-          </View>
+          <Image source={BANDE} style={styles.photoMobile} resizeMode="cover" accessibilityIgnoresInvertColors />
+          <Image source={LOGO} style={styles.logoImage} accessibilityIgnoresInvertColors />
           <Text variant="displayLg" tone="primary" style={styles.centered}>
             {t('appName')}
           </Text>
@@ -126,7 +132,11 @@ export default function SignInScreen() {
           </Text>
         </View>
       ) : (
-        <Text variant="headlineMd" tone="onSurface">{t('authSignIn')}</Text>
+        <View style={styles.titre}>
+          <Image source={LOGO} style={styles.logoImage} accessibilityIgnoresInvertColors />
+          <Text variant="headlineMd" tone="onSurface">{t('authWelcome')}</Text>
+          <Text variant="bodyMd" tone="onSurfaceVariant">{t('authWelcomeSub')}</Text>
+        </View>
       )}
 
       <View style={styles.form}>
@@ -203,6 +213,10 @@ export default function SignInScreen() {
           </Text>
         </Pressable>
       )}
+      <Row style={[styles.securite, rowDirection]}>
+        <MaterialIcons name="verified-user" size={16} color={color.onSurfaceVariant} />
+        <Text variant="labelSm" tone="onSurfaceVariant">{t('authSecure')}</Text>
+      </Row>
     </Card>
   );
 
@@ -230,6 +244,10 @@ export default function SignInScreen() {
   );
 }
 
+const LOGO = require('../../assets/images/logo-cube.png');
+const BANDE = require('../../assets/images/bande-bloc.jpg');
+const PANNEAU = require('../../assets/images/panneau-connexion.jpg');
+
 const styles = StyleSheet.create({
   safe: { backgroundColor: color.background, flex: 1 },
   flex: { flex: 1 },
@@ -242,15 +260,21 @@ const styles = StyleSheet.create({
   // Aucune inversion locale : le sens de lecture est posé une fois pour toute
   // l'application par DirectionGate dans app/_layout.tsx. Inverser ici en plus
   // annulerait le premier retournement et remettrait la rangée à l'endroit.
+  // flexBasis 0 et overflow : sans eux, la photo impose sa largeur (1 200 px)
+  // et le panneau passe sous le formulaire.
   brandPanel: {
     backgroundColor: color.sidebar,
-    flex: 1,
+    flexBasis: 0,
+    flexGrow: 1,
+    overflow: 'hidden',
     gap: space.lg,
-    justifyContent: 'center',
+    justifyContent: 'flex-end',
     paddingHorizontal: space.xxl,
     paddingVertical: space.xl,
   },
   brandMark: { alignItems: 'center', flexDirection: 'row', gap: space.sm },
+  photoMobile: { alignSelf: 'stretch', borderRadius: radius.xl, height: 110, marginBottom: space.sm },
+  logoImage: { height: 48, width: 48 },
   brandName: { color: color.onSidebar },
   brandPanelRTL: { alignItems: 'flex-end' },
   // White, not mint: pale tints on the brand colour fell to 6.6:1.
@@ -261,13 +285,18 @@ const styles = StyleSheet.create({
 
   formSide: {
     alignItems: 'center',
-    flex: 1,
+    backgroundColor: color.surfaceContainerLowest,
+    flexBasis: 0,
+    flexGrow: 1,
     justifyContent: 'center',
     padding: space.xl,
   },
 
   card: { gap: space.lg, padding: space.lg },
-  cardDesktop: { alignSelf: 'center', maxWidth: 420, width: '100%' },
+  // Sur PC le formulaire est posé sur le blanc du panneau, sans cadre.
+  cardDesktop: { alignSelf: 'center', borderWidth: 0, elevation: 0, maxWidth: 400, shadowOpacity: 0, width: '100%' },
+  titre: { gap: space.xs },
+  securite: { alignItems: 'center', flexDirection: 'row', gap: space.xs, justifyContent: 'center' },
   langRow: { alignSelf: 'flex-start' },
   langRowRTL: { alignSelf: 'flex-end' },
   brand: { alignItems: 'center', gap: space.xs },

@@ -1,4 +1,4 @@
-import { MaterialIcons } from '@expo/vector-icons';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet } from 'react-native';
 
@@ -32,9 +32,9 @@ export default function MenuScreen() {
             onPress={() => router.replace(item.href as never)}
             style={[styles.row, rowDirection, n > 0 && styles.divider]}
           >
-            <MaterialIcons name={item.icon} size={22} color={color.primary} />
+            <MaterialCommunityIcons name={item.icon} size={22} color={color.primary} />
             <Text variant="bodyLg" tone="onSurface" style={styles.flex}>{t(item.labelKey)}</Text>
-            <MaterialIcons name="chevron-right" size={22} color={color.onSurfaceVariant} />
+            <MaterialCommunityIcons name="chevron-right" size={22} color={color.onSurfaceVariant} />
           </Pressable>
         ))}
       </Card>

@@ -12,7 +12,7 @@ export type StatusTone = 'success' | 'warning' | 'danger' | 'info' | 'neutral';
  * without competing with the content around it.
  */
 const toneStyles: Record<StatusTone, { background: string; foreground: string }> = {
-  success: { background: color.primaryFixed, foreground: color.onPrimaryFixed },
+  success: { background: color.successContainer, foreground: color.onSuccessContainer },
   warning: { background: color.warningContainer, foreground: color.onWarningContainer },
   danger: { background: color.errorContainer, foreground: color.onErrorContainer },
   info: { background: color.secondaryContainer, foreground: color.onSecondaryFixed },
@@ -43,7 +43,7 @@ export function StatusChip({ label, tone = 'neutral', glyph }: StatusChipProps) 
         </Text>
       ) : null}
       <Text variant="labelSm" numberOfLines={1} style={{ color: foreground }}>
-        {label.toUpperCase()}
+        {label}
       </Text>
     </Row>
   );
@@ -56,7 +56,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
     flexDirection: 'row',
     gap: space.xs,
-    paddingHorizontal: space.sm,
-    paddingVertical: space.xs,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
   },
 });

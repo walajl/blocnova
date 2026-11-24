@@ -19,15 +19,15 @@ function unwrap<T>(result: { data: T | null; error: { message: string } | null }
 }
 
 const INTERVENTION_SELECT = `
-  id, date_prevue, heure_debut, heure_fin, statut, urgence, score_asa,
+  id, numero, date_prevue, heure_debut, heure_fin, statut, urgence, score_asa,
   position_patient, instruments_supplementaires, chirurgien_id,
   instrumentiste_id, panseur_id,
   chirurgien:chirurgien_id(nom, prenom),
   instrumentiste:instrumentiste_id(nom, prenom),
   panseur:panseur_id(nom, prenom),
   patient:patients(id, mrn, nom, prenom, date_naissance, allergies),
-  acte:actes(id, code, libelle, duree_estimee_min),
-  salle:salles(id, code, statut, bloc:blocs(code))
+  acte:actes(id, code, libelle, specialite, duree_estimee_min),
+  salle:salles(id, code, nom, statut, bloc:blocs(code))
 `;
 
 /**
@@ -92,6 +92,24 @@ export async function listInterventionBoites(
       .select('boite_id, scanne_at, sterilite_confirmee, boite:boites(code, libelle, date_expiration)')
       .eq('intervention_id', interventionId),
   ) as unknown as InterventionBoite[];
+}
+
+export interface BoiteDuCas {
+  intervention_id: string;
+  scanne_at: string;
+  boite: { id: string; code: string; libelle: string; statut: string; date_sterilisation: string | null; date_expiration: string | null; qr_hash: string } | null;
+}
+
+/** Les boîtes associées à plusieurs interventions d'un coup : la colonne « Boîte » des tableaux de bord. */
+export async function listBoitesDesInterventions(client: BlocNovaClient, ids: string[]): Promise<BoiteDuCas[]> {
+  if (ids.length === 0 || usingSpring()) return [];
+  return unwrap(
+    await client
+      .from('intervention_boites')
+      .select('intervention_id, scanne_at, boite:boites(id, code, libelle, statut, date_sterilisation, date_expiration, qr_hash)')
+      .in('intervention_id', ids)
+      .order('scanne_at'),
+  ) as unknown as BoiteDuCas[];
 }
 
 export async function listConsommables(client: BlocNovaClient): Promise<Consommable[]> {

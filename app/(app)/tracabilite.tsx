@@ -16,6 +16,7 @@ import {
   useFailedCycles,
   type FailedCycle,
 } from '@/features/dashboard/hooks/useDashboard';
+import { useAuth } from '@/features/auth/AuthProvider';
 import { useTranslation } from '@/i18n';
 import { color, space, touchTarget } from '@/theme/tokens';
 
@@ -34,6 +35,10 @@ import { color, space, touchTarget } from '@/theme/tokens';
 export default function TracabiliteScreen() {
   const { t } = useTranslation();
   const [selected, setSelected] = useState<string | null>(null);
+  // L'agent voit les cycles et leurs boîtes, jamais les patients (RLS) : la
+  // liste vide ne doit pas se lire « personne n'a été exposé ».
+  const { role } = useAuth();
+  const horsSoins = role === 'agent_sterilisation';
 
   const { data: cycles, isPending } = useFailedCycles();
   const { data: exposed, isPending: exposedPending } = useExposedPatients(selected);
@@ -67,7 +72,9 @@ export default function TracabiliteScreen() {
           <Text variant="titleMd" tone="onSurface">{t('recallExposed')}</Text>
           <Text variant="labelSm" tone="onSurfaceVariant">{t('recallWindow')}</Text>
 
-          {exposedPending ? (
+          {horsSoins ? (
+            <Text variant="bodyMd" tone="onSurfaceVariant">{t('tracePatientsHidden')}</Text>
+          ) : exposedPending ? (
             <SkeletonList rows={3} />
           ) : (exposed ?? []).length === 0 ? (
             <Text variant="bodyMd" tone="onSurfaceVariant">{t('stateEmpty')}</Text>

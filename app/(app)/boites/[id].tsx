@@ -71,6 +71,16 @@ export default function FicheBoiteScreen() {
 
       {secret && peut(role, 'scanner') ? <Associer secret={secret} /> : null}
 
+      {peut(role, 'message') ? (
+        <Lien
+          label={t('boxReportToInstrumentiste')}
+          icon="mail-outline"
+          onPress={() =>
+            router.push({ pathname: '/messages', params: { boite: boite.id, texte: `${boite.code} : ` } } as never)
+          }
+        />
+      ) : null}
+
       {peut(role, 'steriliser') ? (
         <Lien label={t('boxOpenVerification')} icon="fact-check" onPress={() => router.push(`/sterilisation/${boite.id}` as never)} />
       ) : null}

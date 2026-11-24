@@ -39,6 +39,7 @@ const FONCTION_VERS_CAPACITE: Record<string, Capability> = {
   joindre_trace_cycle: 'composer',
   marquer_absence: 'absences',
   annuler_absence: 'absences',
+  envoyer_message: 'message',
 };
 
 describe('capabilities.ts suit le contrat de capacites.sql', () => {

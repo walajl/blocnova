@@ -1,36 +1,53 @@
-import type { MaterialIcons } from '@expo/vector-icons';
+import type { MaterialCommunityIcons } from '@expo/vector-icons';
 
 import type { TranslationKey } from '@/i18n';
 import type { AppRole } from '@/types/domain';
+
+export type NavIcon = keyof typeof MaterialCommunityIcons.glyphMap;
 
 export interface NavItem {
   /** Route path under the (app) group. */
   href: string;
   labelKey: TranslationKey;
-  icon: keyof typeof MaterialIcons.glyphMap;
+  /** Outline icons, as in the maquette du 24/11. */
+  icon: NavIcon;
+  /**
+   * In the top bar on a PC (the search field, the scan button), so the rail
+   * keeps the maquette's list; on a phone it goes with the others in the tabs.
+   */
+  barre?: true;
 }
 
-const DASHBOARD: NavItem = { href: '/', labelKey: 'navDashboard', icon: 'dashboard' };
-const AGENDA: NavItem = { href: '/agenda', labelKey: 'navAgenda', icon: 'event-note' };
-const INTERVENTIONS: NavItem = { href: '/interventions', labelKey: 'navInterventions', icon: 'medical-services' };
-const STERILISATION: NavItem = { href: '/sterilisation', labelKey: 'navSterilisation', icon: 'sanitizer' };
-const SUPERVISION: NavItem = { href: '/supervision', labelKey: 'navSupervision', icon: 'grid-view' };
+const DASHBOARD: NavItem = { href: '/', labelKey: 'navDashboard', icon: 'view-dashboard-outline' };
+// Le programme lu par ceux qui opèrent : l'agenda des interventions.
+const PROGRAMME_LU: NavItem = { href: '/agenda', labelKey: 'navProgrammeOperatoire', icon: 'calendar-month-outline' };
 // Composer le programme est le premier geste du circuit, et il n'existait pas.
-const PROGRAMME: NavItem = { href: '/programme', labelKey: 'navProgramme', icon: 'edit-calendar' };
-const TRACABILITE: NavItem = { href: '/tracabilite', labelKey: 'recallTitle', icon: 'fact-check' };
-const ALERTES: NavItem = { href: '/alertes', labelKey: 'navAlertes', icon: 'notifications' };
-const SETTINGS: NavItem = { href: '/settings', labelKey: 'navSettings', icon: 'settings' };
-const PERSONNEL: NavItem = { href: '/personnel', labelKey: 'navPersonnel', icon: 'manage-accounts' };
+const PROGRAMME: NavItem = { href: '/programme', labelKey: 'navProgrammeOperatoire', icon: 'calendar-month-outline' };
+const MES_INTERVENTIONS: NavItem = { href: '/interventions', labelKey: 'navMesInterventions', icon: 'asterisk' };
+const INTERVENTIONS: NavItem = { href: '/interventions', labelKey: 'navInterventions', icon: 'asterisk' };
+// Toutes les boîtes, leur statut et leur fiche, pour chaque rôle.
+const BOITES_OPERATOIRES: NavItem = { href: '/boites', labelKey: 'navBoitesOperatoires', icon: 'cube-outline' };
+const CYCLES: NavItem = { href: '/sterilisation/cycles', labelKey: 'navCycles', icon: 'autorenew' };
+const BOITES_STERILISATION: NavItem = { href: '/sterilisation', labelKey: 'navBoites', icon: 'cube-outline' };
+const STERILISATION: NavItem = { href: '/sterilisation', labelKey: 'navSterilisation', icon: 'spray-bottle' };
+const SUPERVISION: NavItem = { href: '/supervision', labelKey: 'navSupervision', icon: 'view-grid-outline' };
+const TRACABILITE: NavItem = { href: '/tracabilite', labelKey: 'navTracabilite', icon: 'shield-check-outline' };
+const ALERTES: NavItem = { href: '/alertes', labelKey: 'navAlertes', icon: 'bell-outline' };
+const MESSAGES: NavItem = { href: '/messages', labelKey: 'navMessages', icon: 'message-text-outline' };
+const RAPPORTS: NavItem = { href: '/rapports', labelKey: 'navRapports', icon: 'file-document-outline' };
+const SETTINGS: NavItem = { href: '/settings', labelKey: 'navSettings', icon: 'cog-outline' };
+const PERSONNEL: NavItem = { href: '/personnel', labelKey: 'navPersonnel', icon: 'account-group-outline' };
+// Les chiffres d'un pilote en conditions réelles, agrégés et sans patient.
+const STATISTIQUES: NavItem = { href: '/statistiques', labelKey: 'navPilote', icon: 'chart-box-outline' };
 // Carnet, point 12 : retrouver un patient, un acte, une boîte, un instrument,
 // une salle, un collègue ou une équipe, depuis n'importe quel rôle.
-const RECHERCHE: NavItem = { href: '/recherche', labelKey: 'navRecherche', icon: 'search' };
-// Les chiffres d'un pilote en conditions réelles, agrégés et sans patient.
+const RECHERCHE: NavItem = { href: '/recherche', labelKey: 'navRecherche', icon: 'magnify', barre: true };
 // Scanner une boîte ouvre sa fiche, depuis n'importe quel rôle.
-const SCANNER: NavItem = { href: '/scanner', labelKey: 'navScanner', icon: 'qr-code-scanner' };
-const STATISTIQUES: NavItem = { href: '/statistiques', labelKey: 'navPilote', icon: 'insights' };
+const SCANNER: NavItem = { href: '/scanner', labelKey: 'navScanner', icon: 'qrcode-scan', barre: true };
 
 /**
- * What each role sees.
+ * What each role sees, in the maquette's order: the dashboard first, settings
+ * last, the search field and the scanner in the top bar.
  *
  * This is presentation only. It decides what is worth drawing, never what a
  * user may reach: row level security already returns nothing for data outside
@@ -40,18 +57,19 @@ const STATISTIQUES: NavItem = { href: '/statistiques', labelKey: 'navPilote', ic
  * confidentiality bug.
  */
 const NAV_BY_ROLE: Record<AppRole, NavItem[]> = {
-  chef_service: [DASHBOARD, PROGRAMME, SUPERVISION, INTERVENTIONS, STERILISATION, SCANNER, TRACABILITE, STATISTIQUES, ALERTES, RECHERCHE, PERSONNEL, SETTINGS],
-  surveillant: [DASHBOARD, PROGRAMME, SUPERVISION, INTERVENTIONS, STERILISATION, SCANNER, TRACABILITE, STATISTIQUES, ALERTES, RECHERCHE, PERSONNEL, SETTINGS],
-  chirurgien: [AGENDA, INTERVENTIONS, SCANNER, ALERTES, RECHERCHE, SETTINGS],
-  instrumentiste: [INTERVENTIONS, SCANNER, STERILISATION, ALERTES, RECHERCHE, SETTINGS],
-  panseur: [INTERVENTIONS, SCANNER, ALERTES, RECHERCHE, SETTINGS],
+  chef_service: [DASHBOARD, PROGRAMME, SUPERVISION, INTERVENTIONS, BOITES_OPERATOIRES, STERILISATION, TRACABILITE, STATISTIQUES, ALERTES, MESSAGES, PERSONNEL, SCANNER, RECHERCHE, SETTINGS],
+  surveillant: [DASHBOARD, PROGRAMME, SUPERVISION, INTERVENTIONS, BOITES_OPERATOIRES, STERILISATION, TRACABILITE, STATISTIQUES, ALERTES, MESSAGES, PERSONNEL, SCANNER, RECHERCHE, SETTINGS],
+  chirurgien: [DASHBOARD, PROGRAMME_LU, MES_INTERVENTIONS, BOITES_OPERATOIRES, TRACABILITE, ALERTES, MESSAGES, SCANNER, RECHERCHE, SETTINGS],
+  instrumentiste: [DASHBOARD, MES_INTERVENTIONS, SCANNER, BOITES_OPERATOIRES, TRACABILITE, ALERTES, MESSAGES, RECHERCHE, SETTINGS],
+  panseur: [DASHBOARD, MES_INTERVENTIONS, SCANNER, BOITES_OPERATOIRES, ALERTES, MESSAGES, RECHERCHE, SETTINGS],
   // Deliberately no clinical routes: this role has no business in the
-  // operative record, and the database enforces the same boundary.
-  agent_sterilisation: [STERILISATION, SCANNER, ALERTES, RECHERCHE, SETTINGS],
+  // operative record, and the database enforces the same boundary. Its
+  // dashboard shows trays and cycles only.
+  agent_sterilisation: [DASHBOARD, CYCLES, SCANNER, BOITES_STERILISATION, TRACABILITE, ALERTES, MESSAGES, RAPPORTS, RECHERCHE, SETTINGS],
   // Carnet du 19/09 : le résident consulte tout le programme (le tableau de
   // bord le lui montre dans l'ordre acte, heure, salle, chirurgien,
   // instrumentiste) et les dossiers. Il n'a aucun écran d'action.
-  resident: [DASHBOARD, INTERVENTIONS, SCANNER, ALERTES, RECHERCHE, SETTINGS],
+  resident: [DASHBOARD, INTERVENTIONS, ALERTES, SCANNER, RECHERCHE, SETTINGS],
 };
 
 /**
@@ -61,7 +79,7 @@ const NAV_BY_ROLE: Record<AppRole, NavItem[]> = {
  * that lists the rest. The PC sidebar always shows everything.
  */
 export const MAX_TABS = 4;
-export const MORE: NavItem = { href: '/menu', labelKey: 'navMore', icon: 'more-horiz' };
+export const MORE: NavItem = { href: '/menu', labelKey: 'navMore', icon: 'dots-horizontal' };
 
 export function splitTabs(items: NavItem[]): { tabs: NavItem[]; more: NavItem[] } {
   if (items.length <= MAX_TABS) return { tabs: items, more: [] };
@@ -72,7 +90,18 @@ export function navItemsForRole(role: AppRole | null): NavItem[] {
   return role ? NAV_BY_ROLE[role] : [];
 }
 
-/** Where a role lands after signing in. */
+/** Where a role lands after signing in: its dashboard, whose content is its own. */
 export function landingRouteForRole(role: AppRole | null): string {
   return navItemsForRole(role)[0]?.href ?? '/settings';
 }
+
+/** The translation key naming a role, for the rail's « Espace … » and the avatar. */
+export const ROLE_LABEL: Record<AppRole, TranslationKey> = {
+  chef_service: 'roleChefService',
+  surveillant: 'roleSurveillant',
+  chirurgien: 'roleChirurgien',
+  instrumentiste: 'roleInstrumentiste',
+  panseur: 'rolePanseur',
+  agent_sterilisation: 'roleAgentSterilisation',
+  resident: 'roleResident',
+};

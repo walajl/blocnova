@@ -9,7 +9,9 @@ import { landingRouteForRole, MAX_TABS, navItemsForRole, splitTabs } from '../ro
  * return nothing from, which reads to staff as a broken app.
  */
 describe('navItemsForRole', () => {
-  const CLINICAL_ROUTES = ['/', '/agenda', '/interventions', '/supervision'];
+  // The dashboard ('/') is not among them since 1.7: each role sees its own,
+  // and the agent's shows trays and cycles only.
+  const CLINICAL_ROUTES = ['/agenda', '/interventions', '/supervision'];
 
   it('gives every role at least one destination', () => {
     for (const role of APP_ROLES) {
@@ -81,14 +83,11 @@ describe('landingRouteForRole', () => {
     }
   });
 
-  it('sends a surgeon to the agenda rather than a dashboard', () => {
-    // Opening the app mid-shift, a surgeon wants today's list immediately.
-    expect(landingRouteForRole('chirurgien')).toBe('/agenda');
+  it('lands every role on its own dashboard (maquette du 24/11)', () => {
+    // A surgeon's dashboard opens on today's list, as the agenda did.
+    for (const role of APP_ROLES) expect(landingRouteForRole(role)).toBe('/');
   });
 
-  it('never lands a sterilisation agent on a clinical screen', () => {
-    expect(landingRouteForRole('agent_sterilisation')).toBe('/sterilisation');
-  });
 
   it('falls back to settings with no role, so a broken session is recoverable', () => {
     expect(landingRouteForRole(null)).toBe('/settings');

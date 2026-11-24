@@ -802,6 +802,7 @@ export type Database = {
       cycles_autoclave: {
         Row: {
           autoclave_id: string
+          numero: number
           commentaire: string | null
           created_at: string
           debut: string
@@ -928,6 +929,42 @@ export type Database = {
           created_at?: string
           id?: string
           nom?: string
+        }
+        Relationships: []
+      }
+      messages: {
+        Row: {
+          auteur_id: string
+          boite_id: string | null
+          corps: string
+          created_at: string
+          destinataire_id: string | null
+          equipe_id: string | null
+          id: string
+          intervention_id: string | null
+          lu_at: string | null
+        }
+        Insert: {
+          auteur_id: string
+          boite_id?: string | null
+          corps: string
+          created_at?: string
+          destinataire_id?: string | null
+          equipe_id?: string | null
+          id?: string
+          intervention_id?: string | null
+          lu_at?: string | null
+        }
+        Update: {
+          auteur_id?: string
+          boite_id?: string | null
+          corps?: string
+          created_at?: string
+          destinataire_id?: string | null
+          equipe_id?: string | null
+          id?: string
+          intervention_id?: string | null
+          lu_at?: string | null
         }
         Relationships: []
       }
@@ -1200,6 +1237,7 @@ export type Database = {
       interventions: {
         Row: {
           acte_id: string
+          numero: number
           anesthesiste: string | null
           chirurgien_id: string | null
           created_at: string
@@ -1596,6 +1634,28 @@ export type Database = {
       }
     }
     Functions: {
+      activite_recente: {
+        Args: { p_limite?: number }
+        Returns: {
+          autoclave: string | null
+          boite_code: string | null
+          cycle_numero: number | null
+          genre: string
+          quand: string
+        }[]
+      }
+      envoyer_message: {
+        Args: {
+          p_boite_id?: string
+          p_corps: string
+          p_destinataire_id?: string
+          p_equipe_id?: string
+          p_intervention_id?: string
+        }
+        Returns: Database["public"]["Tables"]["messages"]["Row"]
+      }
+      marquer_message_lu: { Args: { p_message_id: string }; Returns: undefined }
+      ping: { Args: never; Returns: string }
       ajouter_document_patient: {
         Args: {
           p_contenu: string

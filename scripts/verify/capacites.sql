@@ -52,7 +52,8 @@ declare
     'ajouter_document_patient',    'chef_service,surveillant',
     'joindre_trace_cycle',         'agent_sterilisation,surveillant',
     'marquer_absence',             'surveillant',
-    'annuler_absence',             'surveillant'
+    'annuler_absence',             'surveillant',
+    'envoyer_message',             'agent_sterilisation,chef_service,chirurgien,instrumentiste,panseur,surveillant'
   );
   v_nom     text;
   v_def     text;

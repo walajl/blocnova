@@ -1,0 +1,17 @@
+Photos of the dashboard banners and the sign-in screen, turned into the blue
+duotone of the maquette du 24/11 (scratchpad duotone.py / duotone2.py): a pale
+fade under the greeting, a dense blue under the quote (white text measured at
+7:1 or more on every pixel), and for panneau-connexion.jpg a fade into the navy
+rail. Both photos are in the public domain.
+
+banniere-bloc.jpg, bande-bloc.jpg, panneau-connexion.jpg
+  "Operating room", John Crawford (photographer), National Cancer Institute.
+  Public domain. https://commons.wikimedia.org/wiki/File:Operating_room.jpg
+
+banniere-sterilisation.jpg, bande-sterilisation.jpg
+  "From Preventive Care to Environmental Health, 39th OMRS Maintains Force
+  Capability", U.S. Air Force photo by Staff Sgt. Brieana Bolfing.
+  Public domain (work of the U.S. federal government).
+  https://commons.wikimedia.org/wiki/File:From_Preventive_Care_to_Environmental_Health,_39th_OMRS_Maintains_Force_Capability_(9253867).jpg
+
+logo-cube.png: drawn for BlocNova (scratchpad logo.py), no third-party source.

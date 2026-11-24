@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 
 import { api, usingSpring } from '@/lib/api';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { listBoitesDesInterventions, type BoiteDuCas } from '@/features/interventions/services/interventions';
 
 export interface Telemetry {
   interventions_jour: number;
@@ -110,5 +111,46 @@ export function useExposedPatients(cycleId: string | null) {
       return data ?? [];
     },
     enabled: !!client && !!cycleId,
+  });
+}
+
+/** Les boîtes associées aux interventions affichées, par intervention. */
+export function useBoitesDesInterventions(ids: string[]) {
+  const { client } = useAuth();
+  const cle = [...ids].sort().join(',');
+  return useQuery({
+    queryKey: ['dashboard', 'boites-des-cas', cle],
+    queryFn: async () => {
+      const lignes = await listBoitesDesInterventions(client!, ids);
+      const parCas = new Map<string, BoiteDuCas['boite'][]>();
+      for (const l of lignes) parCas.set(l.intervention_id, [...(parCas.get(l.intervention_id) ?? []), l.boite]);
+      return parCas;
+    },
+    enabled: !!client && ids.length > 0,
+    refetchInterval: 60_000,
+  });
+}
+
+export interface Activite {
+  quand: string;
+  genre: 'debut_cycle' | 'fin_cycle' | 'echec_cycle' | 'scan' | `verification_${string}`;
+  autoclave: string | null;
+  boite_code: string | null;
+  cycle_numero: number | null;
+}
+
+/** « Dernières activités » : cycles, contrôles et associations récents (RLS appliquée). */
+export function useActiviteRecente(limite = 6) {
+  const { client } = useAuth();
+  return useQuery({
+    queryKey: ['dashboard', 'activite', limite],
+    queryFn: async (): Promise<Activite[]> => {
+      if (usingSpring()) return [];
+      const { data, error } = await client!.rpc('activite_recente', { p_limite: limite });
+      if (error) throw new Error(error.message);
+      return (data ?? []) as Activite[];
+    },
+    enabled: !!client,
+    refetchInterval: 60_000,
   });
 }

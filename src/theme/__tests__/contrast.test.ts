@@ -46,11 +46,18 @@ const pairs: [string, keyof typeof color, keyof typeof color, number][] = [
   ['patient bar: allergies', 'tertiaryFixedDim', 'inverseSurface', AAA_TEXT],
   ['patient bar: no known allergy', 'primaryFixedDim', 'inverseSurface', AAA_TEXT],
   ['navigation rail', 'onSidebar', 'sidebar', AAA_TEXT],
+  ['navigation rail, lower end of its gradient', 'onSidebarMuted', 'sidebarDeep', AAA_TEXT],
   ['navigation rail: active item', 'onSidebar', 'sidebarActive', AAA_TEXT],
   ['navigation rail: secondary text', 'onSidebarMuted', 'sidebar', AAA_TEXT],
   ['navigation rail: active marker', 'sidebarAccent', 'sidebarActive', NON_TEXT],
+  ['navigation rail: « Espace » box', 'onSidebar', 'sidebarRaised', AAA_TEXT],
   ['unchecked boxes and outlines', 'outline', 'surfaceContainerLowest', NON_TEXT],
-  ['chart bars, similarity bars', 'dataMark', 'surfaceContainerLowest', NON_TEXT],
+  ['chart bars, progress, similarity bars', 'dataMark', 'surfaceContainerLowest', NON_TEXT],
+  ['sterile / done chip', 'onSuccessContainer', 'successContainer', AAA_TEXT],
+  ['check marks (present, verified)', 'success', 'surfaceContainerLowest', NON_TEXT],
+  ['notification badge figure', 'onBadge', 'badge', AAA_TEXT],
+  ['blue tiles: label in ink', 'onPrimaryContainer', 'primaryContainer', AAA_TEXT],
+  ['dashboard figures on a card', 'onSurface', 'surfaceContainerLowest', AAA_TEXT],
 ];
 
 describe('contraste des couleurs (WCAG)', () => {

@@ -195,7 +195,9 @@ export async function listCycles(client: BlocNovaClient): Promise<CycleAutoclave
   return unwrap(
     await client
       .from('cycles_autoclave')
-      .select('id, autoclave_id, debut, fin, statut, temperature_c, pression_bar, validation_physico_chimique, test_biologique, duree_min')
+      .select(
+        'id, numero, autoclave_id, debut, fin, statut, temperature_c, pression_bar, validation_physico_chimique, test_biologique, duree_min, autoclave:autoclaves(code), cycle_boites(boite:boites(id, code, libelle, qr_hash))',
+      )
       .order('debut', { ascending: false })
       .limit(50),
   );

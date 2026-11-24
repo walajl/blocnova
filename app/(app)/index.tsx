@@ -1,5 +1,4 @@
-import { MaterialIcons } from '@expo/vector-icons';
-import { Redirect, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import {
@@ -13,18 +12,23 @@ import {
   Text,
 } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { DashboardAgent } from '@/features/dashboard/components/DashboardAgent';
+import { DashboardChirurgien } from '@/features/dashboard/components/DashboardChirurgien';
+import { DashboardInstrumentiste } from '@/features/dashboard/components/DashboardInstrumentiste';
+import { Banniere, CarteStat } from '@/features/dashboard/components/Elements';
 import { useStatistiques, useTelemetry } from '@/features/dashboard/hooks/useDashboard';
+import { nomAffiche } from '@/features/navigation/components/Coquille';
+import type { NavIcon } from '@/features/navigation/routes';
 import { RemarqueCard, VigilancesCard } from '@/features/interventions/components/Carnet';
 import { EquipesCard } from '@/features/interventions/components/EquipesCard';
 import { ProgrammeDuJour } from '@/features/interventions/components/ProgrammeDuJour';
 import { SalleTimeline } from '@/features/interventions/components/SalleTimeline';
 import { useInterventionsDuJour } from '@/features/interventions/hooks/useInterventions';
-import { landingRouteForRole } from '@/features/navigation/routes';
 import { useSalles } from '@/features/supervision/hooks/useSupervision';
 import { useTranslation, type TranslationKey } from '@/i18n';
-import { color, radius, space, ton as TON, type Ton } from '@/theme/tokens';
+import { color, radius, space, type Ton } from '@/theme/tokens';
 
-type Icon = keyof typeof MaterialIcons.glyphMap;
+type Icon = NavIcon;
 
 interface Tuile {
   key: TranslationKey;
@@ -49,8 +53,11 @@ export default function DashboardScreen() {
   // sends everyone to the fallback destination regardless of who they are.
   if (initialising || (session && !profile)) return null;
 
-  const landing = landingRouteForRole(role);
-  if (landing !== '/') return <Redirect href={landing as never} />;
+  // Chaque rôle a son tableau de bord (maquette du 24/11).
+  if (role === 'chirurgien') return <Screen><DashboardChirurgien /></Screen>;
+  if (role === 'instrumentiste') return <Screen><DashboardInstrumentiste /></Screen>;
+  if (role === 'panseur') return <Screen><DashboardInstrumentiste champ="panseur_id" /></Screen>;
+  if (role === 'agent_sterilisation') return <Screen><DashboardAgent /></Screen>;
 
   // Carnet du 19/09 : le résident consulte le programme (acte, heure, salle,
   // chirurgien, instrumentiste). Les compteurs de gestion et le rappel sanitaire
@@ -64,11 +71,11 @@ export default function DashboardScreen() {
         {
           titre: 'dashGroupBloc',
           tuiles: [
-            { key: 'dashToday', value: data.interventions_jour, icon: 'event', ton: 'indigo' },
+            { key: 'dashToday', value: data.interventions_jour, icon: 'calendar-month-outline', ton: 'indigo' },
             { key: 'dashRunning', value: data.interventions_en_cours, icon: 'play-circle-outline', ton: 'amber' },
             { key: 'dashDone', value: data.interventions_terminees, icon: 'check-circle-outline', ton: 'teal' },
-            { key: 'dashCancelled', value: data.interventions_annulees, icon: 'block', ton: 'slate' },
-            { key: 'dashRooms', value: data.salles_occupees, icon: 'meeting-room', ton: 'indigo' },
+            { key: 'dashCancelled', value: data.interventions_annulees, icon: 'cancel', ton: 'slate' },
+            { key: 'dashRooms', value: data.salles_occupees, icon: 'door-open', ton: 'indigo' },
           ],
         },
         {
@@ -77,22 +84,22 @@ export default function DashboardScreen() {
             { key: 'dashCycles', value: data.cycles_en_cours, icon: 'autorenew', ton: 'indigo' },
             // The manual names these by tray, not by cycle: one cycle carries
             // several trays, and a tray can wait between cycles.
-            { key: 'dashInSterilisation', value: data.boites_en_sterilisation, icon: 'sanitizer', ton: 'amber' },
-            { key: 'dashInUse', value: data.boites_utilisees, icon: 'medical-services', ton: 'slate' },
-            { key: 'dashSterile', value: data.boites_steriles, icon: 'verified', ton: 'teal' },
+            { key: 'dashInSterilisation', value: data.boites_en_sterilisation, icon: 'spray-bottle', ton: 'amber' },
+            { key: 'dashInUse', value: data.boites_utilisees, icon: 'medical-bag', ton: 'slate' },
+            { key: 'dashSterile', value: data.boites_steriles, icon: 'shield-check-outline', ton: 'teal' },
             // Expired trays still read "sterile" in the column but cannot be
             // used. That gap is exactly what a CSSD needs surfaced.
-            { key: 'dashExpired', value: data.boites_perimees, icon: 'event-busy', ton: 'rose', alerte: data.boites_perimees > 0 },
+            { key: 'dashExpired', value: data.boites_perimees, icon: 'calendar-remove-outline', ton: 'rose', alerte: data.boites_perimees > 0 },
           ],
         },
         {
           titre: 'dashGroupSignalements',
           tuiles: [
-            { key: 'dashAlerts', value: data.alertes_ouvertes, icon: 'notifications-active', ton: 'rose', alerte: data.alertes_ouvertes > 0 },
+            { key: 'dashAlerts', value: data.alertes_ouvertes, icon: 'bell-alert-outline', ton: 'rose', alerte: data.alertes_ouvertes > 0 },
             // The manual asks for the three signals separately, not one total.
-            { key: 'dashSignalProblem', value: data.signal_probleme, icon: 'report-problem', ton: 'amber', alerte: data.signal_probleme > 0 },
-            { key: 'dashSignalSurgeon', value: data.signal_alerte_chirurgien, icon: 'campaign', ton: 'rose', alerte: data.signal_alerte_chirurgien > 0 },
-            { key: 'dashSignalCancelled', value: data.signal_acte_annule, icon: 'cancel', ton: 'slate' },
+            { key: 'dashSignalProblem', value: data.signal_probleme, icon: 'alert-outline', ton: 'amber', alerte: data.signal_probleme > 0 },
+            { key: 'dashSignalSurgeon', value: data.signal_alerte_chirurgien, icon: 'bullhorn-outline', ton: 'rose', alerte: data.signal_alerte_chirurgien > 0 },
+            { key: 'dashSignalCancelled', value: data.signal_acte_annule, icon: 'close-circle-outline', ton: 'slate' },
           ],
         },
       ]
@@ -106,10 +113,11 @@ export default function DashboardScreen() {
 
   return (
     <Screen>
-      <View style={styles.header}>
-        <Text variant="headlineMd" tone="onSurface">{t('navDashboard')}</Text>
-        <Text variant="bodyLg" tone="onSurfaceVariant" style={styles.date}>{aujourdhui}</Text>
-      </View>
+      <Banniere
+        titre={t('dashHello', { nom: nomAffiche(profile, role) })}
+        sousTitre={`${t(gestion ? 'dashSubSupervision' : 'dashSubResident')} ${aujourdhui}`}
+        citation={t('dashQuote')}
+      />
       <VigilancesCard />
 
       {/* Carnet du 19/09 : le chef de service et le surveillant voient tout le
@@ -131,28 +139,17 @@ export default function DashboardScreen() {
         groupes.map((g) => (
           <View key={g.titre} style={styles.groupe}>
             <Text variant="labelSm" tone="onSurfaceVariant">{t(g.titre).toUpperCase()}</Text>
-            <Grid minColumnWidth={190}>
+            <View style={styles.tuiles}>
               {g.tuiles.map((tile) => (
-                <Card key={tile.key} style={styles.tile}>
-                  <Row style={styles.tileHead}>
-                    <View style={[styles.badge, { backgroundColor: TON[tile.ton].fond }]}>
-                      <MaterialIcons name={tile.icon} size={20} color={TON[tile.ton].trait} />
-                    </View>
-                    <Text variant="labelSm" tone="onSurfaceVariant" numberOfLines={2} style={styles.flex}>
-                      {t(tile.key)}
-                    </Text>
-                  </Row>
-                  {/* Large monospace so the board reads from across a room. */}
-                  <Text
-                    variant="monoData"
-                    tone="onSurface"
-                    style={[styles.value, tile.alerte && { color: TON[tile.ton].trait }]}
-                  >
-                    {tile.value}
-                  </Text>
-                </Card>
+                <CarteStat
+                  key={tile.key}
+                  icone={tile.icon}
+                  titre={t(tile.key)}
+                  valeur={tile.value}
+                  ton={tile.alerte ? tile.ton : 'bleu'}
+                />
               ))}
-            </Grid>
+            </View>
           </View>
         ))
       )}
@@ -235,6 +232,7 @@ const styles = StyleSheet.create({
   header: { gap: 2 },
   date: { textTransform: 'capitalize' },
   groupe: { gap: space.sm },
+  tuiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
   // Not `panel`: that one stretches to its grid row (height 100%), which here
   // meant the whole page and pushed every tile out of view.
   timelineCard: { gap: space.sm },

@@ -1,7 +1,7 @@
 import type { Instrument } from '@/features/sterilisation/types';
 
 /** « Écarteur » et « ecarteur » sont le même mot pour qui tape vite, ganté. */
-function plier(texte: string): string {
+export function plier(texte: string): string {
   return texte.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 }
 

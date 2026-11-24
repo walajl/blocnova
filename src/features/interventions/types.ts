@@ -21,12 +21,16 @@ export interface Acte {
   id: string;
   code: string;
   libelle: string;
+  /** « Orthopédie », « Chirurgie générale » : la ligne du dessus dans les tableaux. */
+  specialite?: string | null;
   duree_estimee_min: number | null;
 }
 
 export interface SalleRef {
   id: string;
   code: string;
+  /** « Salle 3 », quand la salle en porte un. */
+  nom?: string | null;
   statut?: 'libre' | 'occupee' | 'nettoyage' | 'maintenance';
   /** Le bloc qui contient la salle (carnet : « Bloc A → Salle A »). */
   bloc?: { code: string } | null;
@@ -50,6 +54,8 @@ export function nomCourt(p: Personne | null | undefined): string {
 
 export interface Intervention {
   id: string;
+  /** Le numéro qu'on dit à voix haute : INT-0261 (1.7). Absent du service Spring. */
+  numero?: number | null;
   date_prevue: string;
   heure_debut: string | null;
   heure_fin: string | null;
