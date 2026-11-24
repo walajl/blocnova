@@ -102,3 +102,27 @@ describe('splitTabs', () => {
     expect([...tabs, ...more]).toEqual(items);
   });
 });
+
+describe('menus 2.4', () => {
+  it('gives Formation to every role but the administrator (Fiche § 8)', () => {
+    for (const role of APP_ROLES) {
+      const hrefs = navItemsForRole(role).map((item) => item.href);
+      if (role === 'administrateur') expect(hrefs).not.toContain('/formation');
+      else expect(hrefs).toContain('/formation');
+    }
+  });
+
+  it('points every menu entry at a screen that exists', () => {
+    const fs = require('node:fs') as typeof import('node:fs');
+    const path = require('node:path') as typeof import('node:path');
+    const app = path.join(__dirname, '..', '..', '..', '..', 'app', '(app)');
+    for (const role of APP_ROLES) {
+      for (const { href } of navItemsForRole(role)) {
+        if (href === '/') continue;
+        const base = path.join(app, ...href.slice(1).split('/'));
+        const existe = [`${base}.tsx`, path.join(base, 'index.tsx')].some((f) => fs.existsSync(f));
+        expect({ role, href, existe }).toEqual({ role, href, existe: true });
+      }
+    }
+  });
+});
