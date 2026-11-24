@@ -478,6 +478,7 @@ export type Database = {
           cycle_count: number
           date_expiration: string | null
           date_sterilisation: string | null
+          emplacement: string | null
           etape_retraitement: "retour" | "predesinfection" | "lavage" | "controle" | null
           id: string
           libelle: string

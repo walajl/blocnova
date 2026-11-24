@@ -55,7 +55,7 @@ export async function getBoite(client: BlocNovaClient, id: string): Promise<Boit
 }
 
 const BOITE =
-  'id, code, libelle, type, qr_hash, numero_lot, statut, date_sterilisation, date_expiration, cycle_count, etape_retraitement, motif_indisponibilite';
+  'id, code, libelle, type, qr_hash, numero_lot, statut, date_sterilisation, date_expiration, cycle_count, etape_retraitement, motif_indisponibilite, emplacement';
 
 /**
  * La boîte d'une étiquette lue. Toute l'équipe lit les boîtes (RLS) : chaque

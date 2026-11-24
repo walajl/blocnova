@@ -46,7 +46,8 @@ export type Capability =
   | 'remettre'         // remettre_en_service
   | 'signaler'         // signaler_non_conformite
   | 'assigner'         // assigner_anomalie (et cloturer_anomalie, avec la personne chargée)
-  | 'liberer';         // cloturer_cycle_attente_bi, lire_indicateur_biologique
+  | 'liberer'          // cloturer_cycle_attente_bi, lire_indicateur_biologique
+  | 'ranger';          // ranger_boite
 
 const PAR_CAPACITE: Record<Capability, readonly AppRole[]> = {
   planifier:  ['chef_service', 'surveillant'],
@@ -95,6 +96,7 @@ const PAR_CAPACITE: Record<Capability, readonly AppRole[]> = {
   signaler: ['chef_service', 'surveillant', 'chirurgien', 'instrumentiste', 'panseur', 'agent_sterilisation'],
   assigner: ['chef_service', 'surveillant'],
   liberer: ['agent_sterilisation', 'surveillant'],
+  ranger: ['agent_sterilisation', 'instrumentiste', 'panseur', 'surveillant'],
 };
 
 /** Ce rôle peut-il faire ce geste ? Sans rôle résolu, non — jamais « peut-être ». */

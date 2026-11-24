@@ -35,6 +35,10 @@ const TRACABILITE: NavItem = { href: '/tracabilite', labelKey: 'navTracabilite',
 const ALERTES: NavItem = { href: '/alertes', labelKey: 'navAlertes', icon: 'bell-outline' };
 // Suivies jusqu'à leur clôture (priorité 1, 1.8).
 const NON_CONFORMITES: NavItem = { href: '/non-conformites', labelKey: 'navNonConformites', icon: 'alert-octagon-outline' };
+// La relève : ce que l'équipe suivante doit savoir, sur un écran (1.9).
+const RELEVE: NavItem = { href: '/releve', labelKey: 'navReleve', icon: 'account-switch-outline' };
+// Qui a fait quoi et quand : lecture réservée au chef de service par la base.
+const JOURNAL: NavItem = { href: '/journal', labelKey: 'navJournal', icon: 'history' };
 const MESSAGES: NavItem = { href: '/messages', labelKey: 'navMessages', icon: 'message-text-outline' };
 const RAPPORTS: NavItem = { href: '/rapports', labelKey: 'navRapports', icon: 'file-document-outline' };
 const SETTINGS: NavItem = { href: '/settings', labelKey: 'navSettings', icon: 'cog-outline' };
@@ -59,15 +63,15 @@ const SCANNER: NavItem = { href: '/scanner', labelKey: 'navScanner', icon: 'qrco
  * confidentiality bug.
  */
 const NAV_BY_ROLE: Record<AppRole, NavItem[]> = {
-  chef_service: [DASHBOARD, PROGRAMME, SUPERVISION, INTERVENTIONS, BOITES_OPERATOIRES, STERILISATION, TRACABILITE, STATISTIQUES, ALERTES, NON_CONFORMITES, MESSAGES, PERSONNEL, SCANNER, RECHERCHE, SETTINGS],
-  surveillant: [DASHBOARD, PROGRAMME, SUPERVISION, INTERVENTIONS, BOITES_OPERATOIRES, STERILISATION, TRACABILITE, STATISTIQUES, ALERTES, NON_CONFORMITES, MESSAGES, PERSONNEL, SCANNER, RECHERCHE, SETTINGS],
+  chef_service: [DASHBOARD, PROGRAMME, SUPERVISION, INTERVENTIONS, BOITES_OPERATOIRES, STERILISATION, TRACABILITE, STATISTIQUES, ALERTES, NON_CONFORMITES, RELEVE, MESSAGES, PERSONNEL, JOURNAL, SCANNER, RECHERCHE, SETTINGS],
+  surveillant: [DASHBOARD, PROGRAMME, SUPERVISION, INTERVENTIONS, BOITES_OPERATOIRES, STERILISATION, TRACABILITE, STATISTIQUES, ALERTES, NON_CONFORMITES, RELEVE, MESSAGES, PERSONNEL, SCANNER, RECHERCHE, SETTINGS],
   chirurgien: [DASHBOARD, PROGRAMME_LU, MES_INTERVENTIONS, BOITES_OPERATOIRES, TRACABILITE, ALERTES, NON_CONFORMITES, MESSAGES, SCANNER, RECHERCHE, SETTINGS],
-  instrumentiste: [DASHBOARD, MES_INTERVENTIONS, SCANNER, BOITES_OPERATOIRES, TRACABILITE, ALERTES, NON_CONFORMITES, MESSAGES, RECHERCHE, SETTINGS],
-  panseur: [DASHBOARD, MES_INTERVENTIONS, SCANNER, BOITES_OPERATOIRES, ALERTES, NON_CONFORMITES, MESSAGES, RECHERCHE, SETTINGS],
+  instrumentiste: [DASHBOARD, MES_INTERVENTIONS, SCANNER, BOITES_OPERATOIRES, TRACABILITE, ALERTES, NON_CONFORMITES, RELEVE, MESSAGES, RECHERCHE, SETTINGS],
+  panseur: [DASHBOARD, MES_INTERVENTIONS, SCANNER, BOITES_OPERATOIRES, ALERTES, NON_CONFORMITES, RELEVE, MESSAGES, RECHERCHE, SETTINGS],
   // Deliberately no clinical routes: this role has no business in the
   // operative record, and the database enforces the same boundary. Its
   // dashboard shows trays and cycles only.
-  agent_sterilisation: [DASHBOARD, CYCLES, SCANNER, BOITES_STERILISATION, TRACABILITE, ALERTES, NON_CONFORMITES, MESSAGES, RAPPORTS, RECHERCHE, SETTINGS],
+  agent_sterilisation: [DASHBOARD, CYCLES, SCANNER, BOITES_STERILISATION, TRACABILITE, ALERTES, NON_CONFORMITES, RELEVE, MESSAGES, RAPPORTS, RECHERCHE, SETTINGS],
   // Carnet du 19/09 : le résident consulte tout le programme (le tableau de
   // bord le lui montre dans l'ordre acte, heure, salle, chirurgien,
   // instrumentiste) et les dossiers. Il n'a aucun écran d'action.

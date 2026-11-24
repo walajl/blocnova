@@ -47,6 +47,8 @@ const FONCTION_VERS_CAPACITE: Record<string, Capability> = {
   assigner_anomalie: 'assigner',
   cloturer_cycle_attente_bi: 'liberer',
   lire_indicateur_biologique: 'liberer',
+  valider_nettoyage: 'nettoyer',
+  ranger_boite: 'ranger',
 };
 
 describe('capabilities.ts suit le contrat de capacites.sql', () => {

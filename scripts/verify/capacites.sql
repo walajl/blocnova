@@ -60,7 +60,9 @@ declare
     'signaler_non_conformite',     'agent_sterilisation,chef_service,chirurgien,instrumentiste,panseur,surveillant',
     'assigner_anomalie',           'chef_service,surveillant',
     'cloturer_cycle_attente_bi',   'agent_sterilisation,surveillant',
-    'lire_indicateur_biologique',  'agent_sterilisation,surveillant'
+    'lire_indicateur_biologique',  'agent_sterilisation,surveillant',
+    'valider_nettoyage',           'instrumentiste,panseur,surveillant',
+    'ranger_boite',                'agent_sterilisation,instrumentiste,panseur,surveillant'
   );
   v_nom     text;
   v_def     text;

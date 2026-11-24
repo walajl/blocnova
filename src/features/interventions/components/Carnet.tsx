@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Avatar, Button, Card, Input, Row, StatusChip, Text, useRowDirection } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { peut } from '@/features/navigation/capabilities';
+import { ChecklistNettoyage } from '@/features/qualite/components/ChecklistNettoyage';
 import { useTranslation, type TranslationKey } from '@/i18n';
 import type { AppRole } from '@/types/domain';
 import { color, space, touchTarget } from '@/theme/tokens';
@@ -367,31 +368,12 @@ const ICONE_VIGILANCE: Record<Vigilance['genre'], keyof typeof MaterialIcons.gly
   anomalie_ouverte: 'report-problem',
 };
 
-/** Déclarer la salle propre après l'acte — ceux qui sont en salle. */
+/**
+ * Rendre la salle après l'acte : depuis 1.9 par sa checklist de nettoyage
+ * (ChecklistNettoyage), plus par un seul geste. Garde son nom pour ses trois écrans.
+ */
 export function SallePropreButton({ salleId, code }: { salleId: string; code: string }) {
-  const { role } = useAuth();
-  const { t } = useTranslation();
-  const declarer = useDeclarerSallePropre();
-  const [erreur, setErreur] = useState<string | null>(null);
-  if (!peut(role, 'nettoyer')) return null;
-
-  return (
-    <>
-      <Button
-        label={t('sallePropre', { salle: code })}
-        variant="secondary"
-        block
-        loading={declarer.isPending}
-        onPress={() => {
-          setErreur(null);
-          declarer.mutateAsync(salleId).catch((e: unknown) =>
-            setErreur(e instanceof Error ? e.message : t('stateError')),
-          );
-        }}
-      />
-      {erreur ? <Text variant="bodyMd" tone="error">{erreur}</Text> : null}
-    </>
-  );
+  return <ChecklistNettoyage salleId={salleId} code={code} />;
 }
 
 const hhmm = (iso: string | null | undefined) =>

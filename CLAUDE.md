@@ -534,3 +534,21 @@ closing, as the floor must.
   table with « Voir tout », one « Détails de l'intervention » card with the QR, a
   vertical day timeline, 2×2 access tiles, the ECG line in the rail. Banner text stays
   on the pale 35 % (navy measured ≥ 11:1), the white quote on the dense blue (≥ 7:1).
+
+## Before launch (1.9.0, 24/11/2026)
+
+- **Room cleaning checklist** (`valider_nettoyage`, table `nettoyages_salle`): waste,
+  surfaces, floor, equipment, linen; the room is `libre` only when all are ticked, with
+  time and person. `declarer_salle_propre` now refuses and points to the checklist;
+  `SallePropreButton` renders `ChecklistNettoyage` on its three screens. Suite
+  `vigilances` updated.
+- **Tray location** (`boites.emplacement`, `ranger_boite`, table `boite_mouvements`):
+  last place and the history of moves on the tray's record.
+- **Relève** (`/releve`): cases in progress, trays out of circuit, open
+  non-conformities, rooms to clean, then the hand-over remark to a team.
+- **Journal d'audit** (`/journal`, chef de service; `audit_logs` has no foreign key to
+  `profiles`, names come from the staff list).
+- AI disclaimer on the recognition card; « Développé / À venir » card in Paramètres
+  (`EtatDuProjet`); the demo access code is no longer printed in the demo guide
+  (`scripts/docs/guide_demo.py`, PDF rebuilt; reportlab installed in
+  `F:\blocnova-ia\.venv`, pip bootstrapped with `ensurepip`).

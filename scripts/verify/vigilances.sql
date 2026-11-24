@@ -125,16 +125,23 @@ begin
     'l''alerte de relance va à la surveillante, pas au panseur');
 
   perform pg_temp.verdict(
-    pg_temp.essayer(v_chir, format('select public.declarer_salle_propre(%L)', v_salle)) is not null,
-    'le chirurgien ne déclare pas la salle propre');
+    pg_temp.essayer(v_chir, format('select public.valider_nettoyage(%L, %L)', v_salle, '{"dechets": true, "surfaces": true, "sol": true, "equipements": true, "linge": true}')) is not null,
+    'le chirurgien ne valide pas le nettoyage');
+  -- 1.9 : la salle se libère par sa checklist complète, plus d''un seul geste.
   perform pg_temp.verdict(
-    pg_temp.essayer(v_pans, format('select public.declarer_salle_propre(%L)', v_salle)) is null,
-    'CONTRÔLE POSITIF : le panseur déclare la salle propre');
+    pg_temp.essayer(v_pans, format('select public.declarer_salle_propre(%L)', v_salle)) like '%checklist%',
+    'l''ancienne déclaration en un geste est refusée');
+  perform pg_temp.verdict(
+    pg_temp.essayer(v_pans, format('select public.valider_nettoyage(%L, %L)', v_salle, '{"dechets": true}')) like '%incomplète%',
+    'une checklist incomplète ne libère pas la salle');
+  perform pg_temp.verdict(
+    pg_temp.essayer(v_pans, format('select public.valider_nettoyage(%L, %L)', v_salle, '{"dechets": true, "surfaces": true, "sol": true, "equipements": true, "linge": true}')) is null,
+    'CONTRÔLE POSITIF : le panseur valide la checklist de nettoyage');
   perform pg_temp.verdict((select statut from public.salles where id = v_salle) = 'libre'
       and pg_temp.vues(v_surv, 'salle_non_nettoyee', v_salle) = 0,
     'la salle redevient libre et l''alerte s''éteint');
   perform pg_temp.verdict(
-    pg_temp.essayer(v_pans, format('select public.declarer_salle_propre(%L)', v_salle)) like '%pas en nettoyage%',
+    pg_temp.essayer(v_pans, format('select public.valider_nettoyage(%L, %L)', v_salle, '{"dechets": true, "surfaces": true, "sol": true, "equipements": true, "linge": true}')) like '%pas en nettoyage%',
     'une salle déjà libre ne se « nettoie » pas deux fois');
 
   perform set_config('request.jwt.claims', '', true);

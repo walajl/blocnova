@@ -115,7 +115,7 @@ def contenu():
                   'reconnaissance par photo, qui se fait dans le navigateur du même téléphone.'),
           Spacer(1, 6),
           tableau(['Champ', 'Valeur'], [['Matricule', 'BN-10001 (chef de service)'],
-                                         ['Code d’accès', 'BlocNova2026!']], [50, 120], mono_col=-1),
+                                         ['Code d’accès', 'remis séparément par le chef de service']], [50, 120], mono_col=-1),
           Spacer(1, 8),
           encadre('Attention', 'Cet environnement ne contient que des données fictives. Ne saisissez jamais le '
                   'nom, le dossier ou l’allergie d’un patient réel, ni la photo d’un vrai dossier.', ERREUR),
@@ -123,7 +123,7 @@ def contenu():
 
     # ---- 1. Comptes ---------------------------------------------------------
     c += [P('1. Se connecter', 'h1'),
-          *puces(['Entrer le <b>matricule</b> (pas d’adresse e-mail), puis le code commun <b>BlocNova2026!</b>.',
+          *puces(['Entrer le <b>matricule</b> (pas d’adresse e-mail), puis le code d’accès remis séparément (jamais écrit dans un document diffusé).',
                   'Une fenêtre privée par rôle : la session reste ouverte au rafraîchissement, mais chaque '
                   'onglet a la sienne.',
                   'Pour l’alerte et l’appel en direct, garder deux fenêtres ouvertes côte à côte.']),

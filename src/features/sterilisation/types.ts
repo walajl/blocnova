@@ -28,6 +28,8 @@ export interface Boite {
   /** La dernière étape de retraitement faite depuis le retour (1.8). */
   etape_retraitement?: EtapeRetraitement | null;
   motif_indisponibilite?: string | null;
+  /** Le dernier lieu enregistré : réserve stérile, salle, lavage… (1.9). */
+  emplacement?: string | null;
 }
 
 /** Le circuit d'une boîte revenue d'intervention, dans l'ordre. */

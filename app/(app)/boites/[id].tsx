@@ -7,6 +7,7 @@ import { Button, Card, Row, Screen, SkeletonList, Text, useRowDirection } from '
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useAssocierBoite, useInterventionsDuJour } from '@/features/interventions/hooks/useInterventions';
 import { peut } from '@/features/navigation/capabilities';
+import { Emplacement } from '@/features/qualite/components/Emplacement';
 import { Retraitement } from '@/features/qualite/components/Retraitement';
 import { useBloquerBoite } from '@/features/qualite/qualite';
 import { EtiquetteQr } from '@/features/sterilisation/components/EtiquetteQr';
@@ -73,6 +74,7 @@ export default function FicheBoiteScreen() {
 
       {secret && peut(role, 'scanner') && boite.statut === 'sterile' ? <Associer secret={secret} boiteId={boite.id} /> : null}
 
+      <Emplacement boite={boite} />
       <Retraitement boite={boite} />
 
       {peut(role, 'message') ? (

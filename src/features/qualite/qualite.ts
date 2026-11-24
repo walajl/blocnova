@@ -219,3 +219,71 @@ export function usePreparationJour(jour: string) {
 }
 
 export { etatBesoin } from './besoins';
+
+// --- Nettoyage des salles, emplacement des boîtes, journal (1.9) -------------
+
+export const ITEMS_NETTOYAGE = ['dechets', 'surfaces', 'sol', 'equipements', 'linge'] as const;
+
+export const useValiderNettoyage = () =>
+  useGeste((c, a: { salleId: string; items: Record<(typeof ITEMS_NETTOYAGE)[number], boolean> }) =>
+    appel(c, 'valider_nettoyage', { p_salle_id: a.salleId, p_items: a.items }),
+  );
+
+export const useRangerBoite = () =>
+  useGeste((c, a: { boiteId: string; emplacement: string }) =>
+    appel(c, 'ranger_boite', { p_boite_id: a.boiteId, p_emplacement: a.emplacement }),
+  );
+
+export interface Mouvement {
+  id: string;
+  emplacement: string;
+  fait_le: string;
+  auteur: { nom: string; prenom: string } | null;
+}
+
+export function useMouvements(boiteId: string | undefined) {
+  const { client } = useAuth();
+  return useQuery({
+    queryKey: ['qualite', 'mouvements', boiteId ?? ''],
+    queryFn: async () => {
+      const { data, error } = await libre(client!)
+        .from('boite_mouvements')
+        .select('id, emplacement, fait_le, auteur:profiles!boite_mouvements_fait_par_fkey(nom, prenom)')
+        .eq('boite_id', boiteId!)
+        .order('fait_le', { ascending: false });
+      if (error) throw new Error(error.message);
+      return (data ?? []) as Mouvement[];
+    },
+    enabled: !!client && !!boiteId,
+  });
+}
+
+export interface LigneJournal {
+  id: string;
+  action: string;
+  table_name: string;
+  record_id: string | null;
+  created_at: string;
+  old_data: Record<string, unknown> | null;
+  new_data: Record<string, unknown> | null;
+  actor_id: string | null;
+}
+
+/** Le journal d'audit (lecture réservée au chef de service par la base). */
+export function useJournal() {
+  const { client } = useAuth();
+  return useQuery({
+    queryKey: ['qualite', 'journal'],
+    queryFn: async () => {
+      const { data, error } = await libre(client!)
+        .from('audit_logs')
+        // Pas de clé étrangère vers profiles : le nom se retrouve dans la liste du personnel.
+        .select('id, action, table_name, record_id, created_at, old_data, new_data, actor_id')
+        .order('created_at', { ascending: false })
+        .limit(200);
+      if (error) throw new Error(error.message);
+      return (data ?? []) as LigneJournal[];
+    },
+    enabled: !!client,
+  });
+}

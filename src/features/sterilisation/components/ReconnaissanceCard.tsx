@@ -111,6 +111,10 @@ export function ReconnaissanceCard({
         <Text variant="bodyMd" tone="onSurfaceVariant" style={styles.paragraphe}>
           {t('iaScope')}
         </Text>
+        {/* Recommandations, sécurité : la photo aide, la personne valide. */}
+        <Text variant="labelSm" tone="onSurface" style={styles.paragraphe}>
+          {t('iaDisclaimer')}
+        </Text>
       </View>
 
       {Platform.OS !== 'web' ? (
