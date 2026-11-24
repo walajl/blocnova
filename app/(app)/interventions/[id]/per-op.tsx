@@ -25,6 +25,7 @@ import { AnomaliesCard, TempsOperatoireCard } from '@/features/interventions/com
 import { useAuth } from '@/features/auth/AuthProvider';
 import { peut } from '@/features/navigation/capabilities';
 import { ComptageInstruments } from '@/features/qualite/components/ComptageInstruments';
+import { ImplantsPrelevements } from '@/features/qualite/components/ImplantsPrelevements';
 import { useTranslation } from '@/i18n';
 import { uuidV4 } from '@/lib/uuid';
 import { color, radius, space } from '@/theme/tokens';
@@ -209,6 +210,7 @@ export default function PerOpScreen() {
 
       {/* Les instruments de chaque boîte, comptés comme les compresses (1.8). */}
       {peut(role, 'compter') && boites ? <ComptageInstruments interventionId={id} boites={boites} /> : null}
+      <ImplantsPrelevements interventionId={id} />
     </Screen>
   );
 }

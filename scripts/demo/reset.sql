@@ -203,6 +203,22 @@ update public.cycles_autoclave c
   ) pick
  where c.id = pick.id;
 
+-- 6. Stocks and equipment (2.0): levels a demo can show, one item under its threshold.
+update public.consommables c
+   set stock = v.stock, seuil_alerte = v.seuil, prix_unitaire = v.prix
+  from (values ('CMP-10', 400, 100, 0.150), ('CMP-40', 120, 40, 0.900), ('CHP-STD', 60, 20, 2.500),
+               ('CHP-FEN', 15, 20, 3.200), ('AIG-SUT', 300, 80, 1.100), ('LAM-11', 150, 50, 0.350),
+               ('LAM-15', 150, 50, 0.350), ('LAM-23', 90, 30, 0.400)) v(code, stock, seuil, prix)
+ where c.code = v.code;
+insert into public.materiels (code, libelle, categorie, numero_serie) values
+  ('END-GAS-01', 'Gastroscope', 'endoscope', 'GIF-H190-2210'),
+  ('END-COL-01', 'Coloscope', 'endoscope', 'CF-H190-1187'),
+  ('COE-COL-01', 'Colonne de cœlioscopie', 'coelioscopie', 'IMG-S1-0042'),
+  ('COE-OPT-01', 'Optique 30° 10 mm', 'coelioscopie', 'OPT-30-0519'),
+  ('ELC-01', 'Bistouri électrique', 'electrochirurgie', 'ESU-300-0311'),
+  ('ASP-01', 'Aspiration chirurgicale', 'aspiration', 'ASP-80-0077')
+on conflict (code) do update set statut = 'disponible', motif_hors_service = null;
+
 select 'trays sterile'   as item, count(*)::text from public.boites where statut = 'sterile'
 union all select 'trays awaiting', count(*)::text from public.boites where statut = 'a_steriliser'
 union all select 'cases today',    count(*)::text from public.interventions

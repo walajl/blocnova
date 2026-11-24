@@ -47,7 +47,11 @@ export type Capability =
   | 'signaler'         // signaler_non_conformite
   | 'assigner'         // assigner_anomalie (et cloturer_anomalie, avec la personne chargée)
   | 'liberer'          // cloturer_cycle_attente_bi, lire_indicateur_biologique
-  | 'ranger';          // ranger_boite
+  | 'ranger'           // ranger_boite
+  | 'stock'            // entree_stock, inventaire_stock, seuil_stock, creer_materiel
+  | 'controler'        // controler_materiel
+  | 'tracer'           // enregistrer_implant, enregistrer_prelevement
+  | 'gardes';          // planifier_garde, annuler_garde
 
 const PAR_CAPACITE: Record<Capability, readonly AppRole[]> = {
   planifier:  ['chef_service', 'surveillant'],
@@ -97,6 +101,11 @@ const PAR_CAPACITE: Record<Capability, readonly AppRole[]> = {
   assigner: ['chef_service', 'surveillant'],
   liberer: ['agent_sterilisation', 'surveillant'],
   ranger: ['agent_sterilisation', 'instrumentiste', 'panseur', 'surveillant'],
+  // 2.0 : la surveillante et le chef tiennent le stock et le parc de matériel.
+  stock: ['chef_service', 'surveillant'],
+  controler: ['instrumentiste', 'panseur', 'agent_sterilisation', 'surveillant'],
+  tracer: ['chirurgien', 'instrumentiste', 'panseur', 'surveillant'],
+  gardes: ['surveillant'],
 };
 
 /** Ce rôle peut-il faire ce geste ? Sans rôle résolu, non — jamais « peut-être ». */

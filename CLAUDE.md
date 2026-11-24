@@ -552,3 +552,29 @@ closing, as the floor must.
   (`EtatDuProjet`); the demo access code is no longer printed in the demo guide
   (`scripts/docs/guide_demo.py`, PDF rebuilt; reportlab installed in
   `F:\blocnova-ia\.venv`, pip bootstrapped with `ensurepip`).
+
+## Priorité 2 (2.0.0, 24/11/2026)
+
+Migration `20261124140000_priorite2.sql`, suite `priorite2` (21 checks, positive controls).
+
+- **Stocks** (`/stocks`, capability `stock`: chef de service, surveillante):
+  `consommables.stock`, `seuil_alerte`, `prix_unitaire`; movements in
+  `stock_mouvements`. Opening a consumable in theatre decrements it (trigger
+  `stock_apres_ouverture`); crossing below the threshold alerts the surveillante. Deliveries
+  with lot and expiry (`entree_stock`, an expired lot is refused), inventory
+  (`inventaire_stock` replaces the computed figure), threshold (`seuil_stock`). A negative
+  stock never blocks care: it is shown as « À régulariser ».
+- **Tracked equipment** (`/materiel`, table `materiels`, `controles_materiel`):
+  endoscopes, coelio column, electrosurgery, suction, out-of-tray instruments.
+  `controler_materiel` (capability `controler`) requires the leak test for an endoscope
+  after use or in reprocessing; a failure or a defect puts it `hors_service` and opens a
+  critical non-conformity (`anomalies.materiel_id`). Back in service only through
+  `remettre_materiel_en_service` (capability `remettre`), which closes it. Six demo devices
+  in `reset.sql`.
+- **Implants and specimens** on the per-op screen (`ImplantsPrelevements`, capability
+  `tracer`): an implant needs reference and lot and must be unexpired; a specimen is
+  refused unless it matches the request.
+- **Gardes** (`/gardes`, every role reads; `planifier_garde`/`annuler_garde`, surveillante
+  only): seven days, day / night / on-call; an absent person cannot be put on duty.
+- Still to come, and listed as such in Paramètres: training mode, offline mode, automatic
+  reports, the Administrateur role, delay analysis.

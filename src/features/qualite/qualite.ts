@@ -287,3 +287,160 @@ export function useJournal() {
     enabled: !!client,
   });
 }
+
+// --- 2.0 : stocks, matériel suivi, implants, prélèvements, gardes ---------------
+
+export interface ArticleStock {
+  id: string;
+  code: string;
+  libelle: string;
+  type: string;
+  stock: number;
+  seuil_alerte: number;
+  prix_unitaire: number | null;
+}
+
+export interface EntreeLot {
+  consommable_id: string;
+  lot: string | null;
+  peremption: string | null;
+  quantite: number;
+  fait_at: string;
+}
+
+function useListe<T>(cle: unknown[], table: string, colonnes: string, ordre: string, filtre?: [string, unknown]) {
+  const { client } = useAuth();
+  return useQuery({
+    queryKey: ['qualite', ...cle],
+    queryFn: async () => {
+      const requete = libre(client!).from(table).select(colonnes);
+      const { data, error } = await (filtre ? requete.eq(filtre[0], filtre[1]).order(ordre, { ascending: false }) : requete.order(ordre, { ascending: true }).limit(500));
+      if (error) throw new Error(error.message);
+      return (data ?? []) as T[];
+    },
+    enabled: !!client && (!filtre || !!filtre[1]),
+  });
+}
+
+export const useStocks = () => useListe<ArticleStock>(['stocks'], 'consommables', 'id, code, libelle, type, stock, seuil_alerte, prix_unitaire', 'libelle');
+/** Les entrées avec date de péremption, pour repérer les lots à surveiller. */
+export const useLots = () => useListe<EntreeLot>(['lots'], 'stock_mouvements', 'consommable_id, lot, peremption, quantite, fait_at, sens', 'peremption');
+
+export const useEntreeStock = () =>
+  useGeste((c, a: { id: string; quantite: number; lot?: string; peremption?: string | null }) =>
+    appel(c, 'entree_stock', { p_consommable_id: a.id, p_quantite: a.quantite, p_lot: a.lot || null, p_peremption: a.peremption || null }),
+  );
+export const useInventaire = () =>
+  useGeste((c, a: { id: string; quantite: number }) => appel(c, 'inventaire_stock', { p_consommable_id: a.id, p_quantite: a.quantite }));
+export const useSeuil = () =>
+  useGeste((c, a: { id: string; seuil: number }) => appel(c, 'seuil_stock', { p_consommable_id: a.id, p_seuil: a.seuil }));
+
+export type CategorieMateriel = 'endoscope' | 'coelioscopie' | 'electrochirurgie' | 'aspiration' | 'instrument' | 'autre';
+export interface Materiel {
+  id: string;
+  code: string;
+  libelle: string;
+  categorie: CategorieMateriel;
+  numero_serie: string | null;
+  statut: 'disponible' | 'hors_service';
+  motif_hors_service: string | null;
+}
+export interface ControleMateriel {
+  id: string;
+  moment: string;
+  conforme: boolean;
+  etancheite: boolean | null;
+  commentaire: string | null;
+  fait_at: string;
+  auteur: { nom: string; prenom: string } | null;
+}
+
+export const useMateriels = () =>
+  useListe<Materiel>(['materiels'], 'materiels', 'id, code, libelle, categorie, numero_serie, statut, motif_hors_service', 'code');
+export const useControles = (materielId: string | undefined) =>
+  useListe<ControleMateriel>(
+    ['controles', materielId ?? ''],
+    'controles_materiel',
+    'id, moment, conforme, etancheite, commentaire, fait_at, auteur:profiles!controles_materiel_fait_par_fkey(nom, prenom)',
+    'fait_at',
+    ['materiel_id', materielId],
+  );
+export const useControlerMateriel = () =>
+  useGeste((c, a: { id: string; moment: string; items: Record<string, boolean>; etancheite: boolean | null; commentaire?: string }) =>
+    appel(c, 'controler_materiel', {
+      p_materiel_id: a.id,
+      p_moment: a.moment,
+      p_items: a.items,
+      p_etancheite: a.etancheite,
+      p_commentaire: a.commentaire || null,
+    }),
+  );
+export const useRemettreMateriel = () =>
+  useGeste((c, a: { id: string; commentaire: string }) => appel(c, 'remettre_materiel_en_service', { p_materiel_id: a.id, p_commentaire: a.commentaire }));
+export const useCreerMateriel = () =>
+  useGeste((c, a: { code: string; libelle: string; categorie: CategorieMateriel; serie?: string }) =>
+    appel(c, 'creer_materiel', { p_code: a.code, p_libelle: a.libelle, p_categorie: a.categorie, p_numero_serie: a.serie || null }),
+  );
+
+export interface Implant {
+  id: string;
+  designation: string;
+  reference: string;
+  lot: string;
+  peremption: string | null;
+  taille: string | null;
+  statut: 'pose' | 'ouvert_non_utilise';
+  enregistre_at: string;
+}
+export interface Prelevement {
+  id: string;
+  nature: string;
+  site: string;
+  contenant: string;
+  conservation: string | null;
+  transmis_a: string;
+  transmis_at: string;
+}
+export const useImplants = (cas: string | undefined) =>
+  useListe<Implant>(['implants', cas ?? ''], 'intervention_implants', 'id, designation, reference, lot, peremption, taille, statut, enregistre_at', 'enregistre_at', ['intervention_id', cas]);
+export const usePrelevements = (cas: string | undefined) =>
+  useListe<Prelevement>(['prelevements', cas ?? ''], 'intervention_prelevements', 'id, nature, site, contenant, conservation, transmis_a, transmis_at', 'transmis_at', ['intervention_id', cas]);
+export const useEnregistrerImplant = () =>
+  useGeste((c, a: { cas: string; designation: string; reference: string; lot: string; peremption: string | null; taille: string; statut: 'pose' | 'ouvert_non_utilise' }) =>
+    appel(c, 'enregistrer_implant', {
+      p_intervention_id: a.cas,
+      p_designation: a.designation,
+      p_reference: a.reference,
+      p_lot: a.lot,
+      p_peremption: a.peremption || null,
+      p_taille: a.taille || null,
+      p_statut: a.statut,
+    }),
+  );
+export const useEnregistrerPrelevement = () =>
+  useGeste((c, a: { cas: string; nature: string; site: string; contenant: string; conservation: string; concordante: boolean; transmisA: string }) =>
+    appel(c, 'enregistrer_prelevement', {
+      p_intervention_id: a.cas,
+      p_nature: a.nature,
+      p_site: a.site,
+      p_contenant: a.contenant,
+      p_conservation: a.conservation || null,
+      p_demande_concordante: a.concordante,
+      p_transmis_a: a.transmisA,
+    }),
+  );
+
+export interface Garde {
+  id: string;
+  jour: string;
+  type: 'jour' | 'nuit' | 'astreinte';
+  profile_id: string;
+  personne: { nom: string; prenom: string; role: string } | null;
+}
+export const useGardes = () =>
+  useListe<Garde>(['gardes'], 'gardes', 'id, jour, type, profile_id, personne:profiles!gardes_profile_id_fkey(nom, prenom, role)', 'jour');
+export const usePlanifierGarde = () =>
+  useGeste((c, a: { personne: string; jour: string; type: Garde['type'] }) =>
+    appel(c, 'planifier_garde', { p_profile_id: a.personne, p_jour: a.jour, p_type: a.type }),
+  );
+export const useAnnulerGarde = () => useGeste((c, id: string) => appel(c, 'annuler_garde', { p_garde_id: id }));

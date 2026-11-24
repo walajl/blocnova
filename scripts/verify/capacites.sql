@@ -62,7 +62,17 @@ declare
     'cloturer_cycle_attente_bi',   'agent_sterilisation,surveillant',
     'lire_indicateur_biologique',  'agent_sterilisation,surveillant',
     'valider_nettoyage',           'instrumentiste,panseur,surveillant',
-    'ranger_boite',                'agent_sterilisation,instrumentiste,panseur,surveillant'
+    'ranger_boite',                'agent_sterilisation,instrumentiste,panseur,surveillant',
+    'entree_stock',                'chef_service,surveillant',
+    'inventaire_stock',            'chef_service,surveillant',
+    'seuil_stock',                 'chef_service,surveillant',
+    'creer_materiel',              'chef_service,surveillant',
+    'controler_materiel',          'agent_sterilisation,instrumentiste,panseur,surveillant',
+    'remettre_materiel_en_service', 'agent_sterilisation,chef_service,surveillant',
+    'enregistrer_implant',         'chirurgien,instrumentiste,panseur,surveillant',
+    'enregistrer_prelevement',     'chirurgien,instrumentiste,panseur,surveillant',
+    'planifier_garde',             'surveillant',
+    'annuler_garde',               'surveillant'
   );
   v_nom     text;
   v_def     text;

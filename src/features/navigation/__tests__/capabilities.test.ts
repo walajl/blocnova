@@ -49,6 +49,16 @@ const FONCTION_VERS_CAPACITE: Record<string, Capability> = {
   lire_indicateur_biologique: 'liberer',
   valider_nettoyage: 'nettoyer',
   ranger_boite: 'ranger',
+  entree_stock: 'stock',
+  inventaire_stock: 'stock',
+  seuil_stock: 'stock',
+  creer_materiel: 'stock',
+  controler_materiel: 'controler',
+  remettre_materiel_en_service: 'remettre',
+  enregistrer_implant: 'tracer',
+  enregistrer_prelevement: 'tracer',
+  planifier_garde: 'gardes',
+  annuler_garde: 'gardes',
 };
 
 describe('capabilities.ts suit le contrat de capacites.sql', () => {
