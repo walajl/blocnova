@@ -61,3 +61,7 @@ ml/instruments/web/travail/
 
 # Captures de npm run demo:check (données de démonstration, régénérées à chaque passage)
 output/captures/
+
+# Captures with demo patient names, for the local jury guide only: never pushed.
+scripts/docs/captures/*
+!scripts/docs/captures/tel-apprendre.jpg
