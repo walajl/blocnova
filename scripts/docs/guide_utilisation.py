@@ -17,8 +17,8 @@ from reportlab.platypus import CondPageBreak, PageBreak, SimpleDocTemplate, Spac
 import guide_demo as g
 from guide_demo import P, puces, tableau
 
-VERSION = '2.3.0'
-DATE = '24 novembre 2026'
+VERSION = '2.5.0'
+DATE = '25 novembre 2026'
 URL = 'https://blocnova.vercel.app'
 
 # La palette de la maquette (src/theme/tokens.ts) ; les helpers la lisent à l'appel.
@@ -81,16 +81,22 @@ def contenu():
                 '8. Matériel suivi : endoscopes, cœlioscopie, équipements de salle',
                 '9. Organisation : préparation de demain, nettoyage, relève, gardes, messages',
                 '10. Reconnaissance des instruments par photo',
-                '11. Confidentialité et sécurité',
-                '12. Questions fréquentes',
-                '13. Ce qui est prévu ensuite'])
+                '11. Mode formation',
+                '12. Confidentialité et sécurité',
+                '13. Questions fréquentes',
+                '14. Choix et suite'])
 
     # ---- 1. Prise en main ----------------------------------------------------
     c += section('1. Prise en main')
     c += [P('Se connecter', 'h2'),
           P('Saisissez votre matricule (de la forme <font name="Mono">BN-10001</font>) et votre code d’accès. '
-            'L’écran indique si le serveur répond. Après trois minutes sans réseau, l’état « hors connexion » '
-            's’affiche en permanence : une saisie n’est enregistrée que lorsque l’écran le confirme.'),
+            'L’écran indique si le serveur répond.'),
+          P('L’état de la connexion', 'h2'),
+          P('Sur PC, la barre du haut affiche toujours l’état : <b>« Système connecté »</b>, <b>« Hors ligne »</b> ou '
+            '<b>« N modification(s) en attente »</b>. Sur téléphone, la même bande apparaît sous l’en-tête dès que le '
+            'réseau manque ou qu’une saisie attend. Hors ligne, les écrans gardent ce qu’ils ont déjà lu, et une saisie '
+            'qui n’a pas atteint le serveur repart d’elle-même au retour du réseau. Une saisie n’est enregistrée '
+            'que lorsque l’indicateur revient à « Système connecté ».'),
           P('L’écran', 'h2'),
           P('Sur PC, le menu bleu marine à gauche liste les écrans de votre rôle ; l’élément actif est surligné. '
             'La barre du haut porte la recherche, le bouton <b>Scanner</b>, la cloche des alertes (avec leur nombre), '
@@ -118,17 +124,17 @@ def contenu():
           tableau(['Rôle', 'Menu'], [
               ['Chef de service', 'Tableau de bord, Programme opératoire, Supervision, Interventions, Boîtes opératoires, '
                'Stérilisation, Traçabilité, Pilote, Stocks, Matériel, Alertes, Non-conformités, Relève, Gardes, '
-               'Messages, Personnel, Journal, Paramètres'],
+               'Messages, Personnel, Journal, Formation, Paramètres'],
               ['Surveillante', 'Les mêmes, sans le Journal d’audit'],
               ['Chirurgien', 'Tableau de bord, Programme (lecture), Mes interventions, Boîtes opératoires, Traçabilité, '
-               'Alertes, Non-conformités, Gardes, Messages, Paramètres'],
+               'Alertes, Non-conformités, Gardes, Messages, Formation, Paramètres'],
               ['Instrumentiste', 'Tableau de bord, Mes interventions, Boîtes opératoires, Matériel, Traçabilité, Alertes, '
-               'Non-conformités, Relève, Gardes, Messages, Paramètres'],
+               'Non-conformités, Relève, Gardes, Messages, Formation, Paramètres'],
               ['Panseur', 'Tableau de bord, Mes interventions, Boîtes opératoires, Matériel, Alertes, Non-conformités, '
-               'Relève, Gardes, Messages, Paramètres'],
+               'Relève, Gardes, Messages, Formation, Paramètres'],
               ['Agent de stérilisation', 'Tableau de bord, Cycles, Boîtes, Matériel, Traçabilité, Alertes, '
-               'Non-conformités, Relève, Gardes, Messages, Rapports, Paramètres'],
-              ['Résident', 'Tableau de bord, Interventions, Alertes, Gardes, Paramètres (lecture seule)'],
+               'Non-conformités, Relève, Gardes, Messages, Rapports, Formation, Paramètres'],
+              ['Résident', 'Tableau de bord, Interventions, Alertes, Gardes, Formation, Paramètres (lecture seule)'],
               ['Administrateur', 'Tableau de bord, Personnel, Journal (sans données patient), Paramètres'],
           ], [38, 132], mono_col=-1),
           Spacer(1, 6), P('Qui fait quoi', 'h2'),
@@ -338,8 +344,11 @@ def contenu():
     c += [P('Dans « Nouvelle boîte » et sur la fiche d’une boîte, sur PC ou dans le navigateur du téléphone : une photo, '
             'un instrument. Le modèle propose les trois noms les plus proches ; l’agent confirme ou corrige. Rien n’entre '
             'dans une boîte sans cette confirmation. Tout fonctionne sans internet.')]
-    c += puces(['45 instruments sont reconnus dès l’installation ; les autres s’apprennent sur place (Apprendre, 3 à 5 '
-                'photos chacun).',
+    c += puces(['44 instruments sont reconnus dès l’installation ; les autres s’apprennent sur place (Apprendre, 5 '
+                'photos chacun, 10 pour ceux qui se ressemblent). Le guide « Apprendre les instruments à l’IA » le '
+                'détaille pas à pas.',
+                'Dans l’application Android, le bouton « Ouvrir l’application web » mène à la reconnaissance, dans '
+                'Chrome, avec le même compte.',
                 'La précision affichée est mesurée sur vos propres photos, jamais un chiffre annoncé.',
                 '« Scanner la boîte entière » : instruments étalés et séparés sur le champ, numérotés sur la photo, '
                 'confirmés un par un.'])
@@ -347,8 +356,19 @@ def contenu():
                                 'instrument ; la proposition ne vaut jamais validation, et le comptage physique reste '
                                 'la référence.', g.ERREUR)]
 
-    # ---- 11. Sécurité --------------------------------------------------------
-    c += section('11. Confidentialité et sécurité')
+    # ---- 11. Formation ------------------------------------------------------
+    c += section('11. Mode formation')
+    c += [P('Menu <b>Formation</b>, pour tous les rôles sauf l’administrateur. Rien n’y est enregistré, et rien n’y vaut '
+            'validation officielle : sur le terrain, la référence reste la composition de la boîte, le comptage et la '
+            'procédure du service.')]
+    c += puces(['<b>Photothèque</b> : les instruments avec leur dessin du catalogue, à chercher par nom ou par famille.',
+                '<b>Quiz</b> : un dessin, quatre noms ; le score reste à l’écran et disparaît en le quittant.',
+                '<b>Fiches des boîtes</b> : la composition de référence de chaque boîte, avec le dessin de chaque instrument.',
+                '<b>Étapes du retraitement</b> : retour, prédésinfection, lavage, contrôle, conditionnement, '
+                'stérilisation et libération, avec ce qu’il faut faire à chacune.'])
+
+    # ---- 12. Sécurité --------------------------------------------------------
+    c += section('12. Confidentialité et sécurité')
     c += puces(['Chaque droit est vérifié par la base de données, pas seulement par l’écran.',
                 'L’agent de stérilisation ne voit aucun nom de patient ; le résident lit sans jamais écrire.',
                 'Chaque geste est signé (qui, quand) ; le chef de service consulte le Journal d’audit.',
@@ -359,7 +379,7 @@ def contenu():
                 'tunisienne sur les données de santé (INPDP).'])
 
     # ---- 12. FAQ -------------------------------------------------------------
-    c += section('12. Questions fréquentes')
+    c += section('13. Questions fréquentes')
     c += [tableau(['Situation', 'Que faire'], [
               ['« Boîte périmée » au scan', 'Elle doit repasser en retraitement ; prenez une autre boîte stérile.'],
               ['« Réservé pour INT-… » au scan', 'La boîte est prévue pour une autre intervention du jour : prenez-en '
@@ -372,17 +392,18 @@ def contenu():
                'remet en service avec un commentaire.'],
               ['« Personne absente » en planifiant une garde', 'Retirez d’abord l’absence, ou choisissez quelqu’un '
                'd’autre.'],
-              ['L’écran dit « hors connexion »', 'Rien n’est enregistré ; attendez le retour du réseau puis refaites '
-               'le geste.'],
+              ['L’indicateur dit « Hors ligne » ou « en attente »', 'Restez sur l’écran : la saisie repart au retour du '
+               'réseau. Elle compte quand l’indicateur revient à « Système connecté ».'],
               ['Un menu manque', 'Il n’appartient pas à votre rôle ; demandez à la surveillante.'],
           ], [55, 115], mono_col=-1)]
 
     # ---- 13. Ensuite ---------------------------------------------------------
-    c += [Spacer(1, 8), P('13. Ce qui est prévu ensuite', 'h1'),
-          P('Ces fonctions ne sont pas dans la version 2.3, et l’application ne les montre pas :')]
-    c += puces(['Mode formation (photothèque, fiches, quiz d’identification)',
-                'Mode hors connexion avec reprise des saisies',
-                ])
+    c += [Spacer(1, 8), P('14. Choix et suite', 'h1'),
+          P('Le travail complet hors connexion (données gardées sur l’appareil) a été <b>écarté volontairement</b> : '
+            'aucune donnée patient ne doit rester sur un téléphone perdu ou partagé. L’état de la connexion reste '
+            'toujours visible, et une saisie en attente repart au retour du réseau.'),
+          P('L’installation sur le serveur de l’hôpital suit le guide <font name="Mono">deploy/GUIDE_INSTALLATION.md</font> : '
+            'serveur local, données réelles, autorisation INPDP, puis un pilote sur un bloc en parallèle du papier.')]
     c += [Spacer(1, 6), P('Le chef de service peut anonymiser les dossiers anciens (Paramètres) à une date qu’il '
                           'choisit, au moins un an en arrière ; la durée de conservation est fixée par l’établissement.'),
           Spacer(1, 6), P('La liste à jour se trouve dans Paramètres → « BlocNova : état du projet ».', 'petit')]
