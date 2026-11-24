@@ -183,14 +183,19 @@ function StatutCycle({ statut }: { statut: CycleAutoclave['statut'] }) {
 export function TableauCycles({ cycles }: { cycles: CycleAutoclave[] }) {
   const { t } = useTranslation();
   const rowDirection = useRowDirection();
-  const colonnes = [
-    ['colCode', 0.9],
-    ['colBoite', 1.4],
-    ['colAutoclave', 1.1],
-    ['colDebut', 0.8],
-    ['colFin', 0.8],
-    ['colStatut', 1.3],
-  ] as const;
+  // Sur un téléphone, six colonnes ne tiennent pas : code, boîte et statut seulement.
+  // L'autoclave et les heures restent sur PC et dans le registre imprimé.
+  const etroit = useWindowDimensions().width < 640;
+  const colonnes = (
+    [
+      ['colCode', 0.9],
+      ['colBoite', 1.4],
+      ['colAutoclave', 1.1],
+      ['colDebut', 0.8],
+      ['colFin', 0.8],
+      ['colStatut', 1.3],
+    ] as const
+  ).filter(([cle]) => !etroit || cle === 'colCode' || cle === 'colBoite' || cle === 'colStatut');
   return (
     <View>
       <Row style={[styles.entete, rowDirection]}>
@@ -211,15 +216,19 @@ export function TableauCycles({ cycles }: { cycles: CycleAutoclave[] }) {
               {boites[0] ?? '—'}
               {boites.length > 1 ? ` +${boites.length - 1}` : ''}
             </Text>
-            <Text variant="bodyMd" tone="onSurface" numberOfLines={1} style={{ flex: 1.1 }}>
-              {c.autoclave?.code ?? '—'}
-            </Text>
-            <Text variant="monoData" tone="onSurface" style={{ flex: 0.8 }}>
-              {heure(c.debut)}
-            </Text>
-            <Text variant="monoData" tone="onSurface" style={{ flex: 0.8 }}>
-              {heure(c.fin)}
-            </Text>
+            {etroit ? null : (
+              <>
+                <Text variant="bodyMd" tone="onSurface" numberOfLines={1} style={{ flex: 1.1 }}>
+                  {c.autoclave?.code ?? '—'}
+                </Text>
+                <Text variant="monoData" tone="onSurface" style={{ flex: 0.8 }}>
+                  {heure(c.debut)}
+                </Text>
+                <Text variant="monoData" tone="onSurface" style={{ flex: 0.8 }}>
+                  {heure(c.fin)}
+                </Text>
+              </>
+            )}
             <View style={{ flex: 1.3 }}>
               <StatutCycle statut={c.statut} />
             </View>

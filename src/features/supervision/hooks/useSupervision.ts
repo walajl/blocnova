@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useEffect, useId } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { api, usingSpring } from '@/lib/api';
@@ -45,6 +45,9 @@ export function useSalles() {
     refetchInterval: usingSpring() ? 30_000 : false,
   });
 
+  // Un canal par écran monté, comme pour les alertes : Supabase renvoie le même canal pour un
+  // même nom, et le second écran (tableau de bord + agenda) levait « after subscribe() ».
+  const canal = useId();
   useEffect(() => {
     if (!client) return;
     let channel: ReturnType<typeof client.channel> | null = null;
@@ -58,7 +61,7 @@ export function useSalles() {
       if (cancelled) return;
 
       channel = client
-        .channel('blocnova-supervision')
+        .channel(`blocnova-supervision-${canal}`)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'salles' }, () => {
           void qc.invalidateQueries({ queryKey: ['supervision', 'salles'] });
         })
@@ -72,7 +75,7 @@ export function useSalles() {
       cancelled = true;
       if (channel) void client.removeChannel(channel);
     };
-  }, [client, qc]);
+  }, [client, qc, canal]);
 
   return query;
 }
