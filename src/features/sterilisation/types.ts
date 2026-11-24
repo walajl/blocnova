@@ -7,6 +7,9 @@ export const BOX_STATUSES = [
   'en_utilisation',
   'contamine',
   'perime',
+  // 1.8 : indicateur biologique pas encore lu ; matériel hors service.
+  'en_attente_liberation',
+  'indisponible',
 ] as const;
 
 export type BoxStatus = (typeof BOX_STATUSES)[number];
@@ -22,7 +25,14 @@ export interface Boite {
   date_sterilisation: string | null;
   date_expiration: string | null;
   cycle_count: number;
+  /** La dernière étape de retraitement faite depuis le retour (1.8). */
+  etape_retraitement?: EtapeRetraitement | null;
+  motif_indisponibilite?: string | null;
 }
+
+/** Le circuit d'une boîte revenue d'intervention, dans l'ordre. */
+export const ETAPES_RETRAITEMENT = ['retour', 'predesinfection', 'lavage', 'controle', 'conditionnement'] as const;
+export type EtapeRetraitement = (typeof ETAPES_RETRAITEMENT)[number];
 
 export interface Instrument {
   id: string;
@@ -60,6 +70,8 @@ export interface CycleAutoclave {
   numero?: number | null;
   autoclave_id: string;
   autoclave?: { code: string } | null;
+  /** Indicateur biologique lu plus tard (1.8) : en_attente, conforme, non_conforme. */
+  bi_statut?: 'en_attente' | 'conforme' | 'non_conforme' | null;
   /** Les boîtes du cycle, pour les tableaux de bord. */
   cycle_boites?: { boite: { id: string; code: string; libelle: string; qr_hash: string } | null }[];
   debut: string;

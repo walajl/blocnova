@@ -37,7 +37,7 @@ export async function listBoites(client: BlocNovaClient): Promise<Boite[]> {
   return unwrap(
     await client
       .from('boites')
-      .select('id, code, libelle, type, qr_hash, numero_lot, statut, date_sterilisation, date_expiration, cycle_count')
+      .select(BOITE)
       .order('code'),
   );
 }
@@ -48,13 +48,14 @@ export async function getBoite(client: BlocNovaClient, id: string): Promise<Boit
   return unwrap(
     await client
       .from('boites')
-      .select('id, code, libelle, type, qr_hash, numero_lot, statut, date_sterilisation, date_expiration, cycle_count')
+      .select(BOITE)
       .eq('id', id)
       .single(),
   );
 }
 
-const BOITE = 'id, code, libelle, type, qr_hash, numero_lot, statut, date_sterilisation, date_expiration, cycle_count';
+const BOITE =
+  'id, code, libelle, type, qr_hash, numero_lot, statut, date_sterilisation, date_expiration, cycle_count, etape_retraitement, motif_indisponibilite';
 
 /**
  * La boîte d'une étiquette lue. Toute l'équipe lit les boîtes (RLS) : chaque
@@ -196,7 +197,7 @@ export async function listCycles(client: BlocNovaClient): Promise<CycleAutoclave
     await client
       .from('cycles_autoclave')
       .select(
-        'id, numero, autoclave_id, debut, fin, statut, temperature_c, pression_bar, validation_physico_chimique, test_biologique, duree_min, autoclave:autoclaves(code), cycle_boites(boite:boites(id, code, libelle, qr_hash))',
+        'id, numero, autoclave_id, debut, fin, statut, bi_statut, temperature_c, pression_bar, validation_physico_chimique, test_biologique, duree_min, autoclave:autoclaves(code), cycle_boites(boite:boites(id, code, libelle, qr_hash))',
       )
       .order('debut', { ascending: false })
       .limit(50),

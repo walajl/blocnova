@@ -11,9 +11,10 @@ export const STATUS_STYLE: Record<
   InterventionStatus,
   { tone: StatusTone; glyph: string; labelKey: TranslationKey }
 > = {
-  planifiee: { tone: 'neutral', glyph: '○', labelKey: 'interStatusPlanifiee' },
-  patient_pret: { tone: 'info', glyph: '→', labelKey: 'interStatusPatientPret' },
-  en_cours: { tone: 'warning', glyph: '◉', labelKey: 'interStatusEnCours' },
+  // Maquette du 24/11 : « À venir » en bleu avec une horloge, « En cours » en vert.
+  planifiee: { tone: 'info', glyph: '◷', labelKey: 'interStatusPlanifiee' },
+  patient_pret: { tone: 'warning', glyph: '→', labelKey: 'interStatusPatientPret' },
+  en_cours: { tone: 'success', glyph: '▶', labelKey: 'interStatusEnCours' },
   terminee: { tone: 'success', glyph: '✓', labelKey: 'interStatusTerminee' },
   annulee: { tone: 'danger', glyph: '✕', labelKey: 'interStatusAnnulee' },
 };

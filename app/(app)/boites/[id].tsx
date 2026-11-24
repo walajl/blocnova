@@ -7,6 +7,8 @@ import { Button, Card, Row, Screen, SkeletonList, Text, useRowDirection } from '
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useAssocierBoite, useInterventionsDuJour } from '@/features/interventions/hooks/useInterventions';
 import { peut } from '@/features/navigation/capabilities';
+import { Retraitement } from '@/features/qualite/components/Retraitement';
+import { useBloquerBoite } from '@/features/qualite/qualite';
 import { EtiquetteQr } from '@/features/sterilisation/components/EtiquetteQr';
 import { FicheBoite, formatDate } from '@/features/sterilisation/components/FicheBoite';
 import { HistoriqueBoite } from '@/features/sterilisation/components/HistoriqueBoite';
@@ -69,7 +71,9 @@ export default function FicheBoiteScreen() {
         {t('scanDisclaimer')}
       </Text>
 
-      {secret && peut(role, 'scanner') ? <Associer secret={secret} /> : null}
+      {secret && peut(role, 'scanner') && boite.statut === 'sterile' ? <Associer secret={secret} boiteId={boite.id} /> : null}
+
+      <Retraitement boite={boite} />
 
       {peut(role, 'message') ? (
         <Lien
@@ -145,13 +149,18 @@ export default function FicheBoiteScreen() {
  * jour. La base refuse une boîte non stérile ou périmée et le dit : son message
  * est affiché tel quel, c'est un constat, pas une panne.
  */
-function Associer({ secret }: { secret: string }) {
+function Associer({ secret, boiteId }: { secret: string; boiteId: string }) {
   const { role, profile } = useAuth();
   const { t } = useTranslation();
   const router = useRouter();
   const { data: programme } = useInterventionsDuJour();
   const associer = useAssocierBoite();
   const [retour, setRetour] = useState<{ ok: boolean; texte: string; interventionId?: string } | null>(null);
+  // Avant l'ouverture : l'emballage et l'indicateur de passage, vus de ses yeux.
+  const [emballage, setEmballage] = useState(false);
+  const [indicateur, setIndicateur] = useState(false);
+  const bloquer = useBloquerBoite();
+  const verifie = emballage && indicateur;
 
   // Les siennes d'abord ; la surveillante choisit parmi toutes.
   const aMoi = (i: { instrumentiste_id?: string | null; panseur_id?: string | null }) =>
@@ -179,7 +188,22 @@ function Associer({ secret }: { secret: string }) {
       <Text variant="bodyMd" tone="onSurfaceVariant" style={styles.paragraphe}>
         {t('boxAssociateIntro')}
       </Text>
-      {!programme ? (
+      <Coche label={t('openPackaging')} valeur={emballage} onChange={setEmballage} />
+      <Coche label={t('openIndicator')} valeur={indicateur} onChange={setIndicateur} />
+      <Lien
+        label={t('openDefect')}
+        icon="block"
+        loading={bloquer.isPending}
+        onPress={async () => {
+          try {
+            await bloquer.mutateAsync({ boiteId, motif: t('openDefectReason') });
+            setRetour({ ok: false, texte: t('openDefectDone') });
+          } catch (e) {
+            setRetour({ ok: false, texte: e instanceof Error ? e.message : t('stateError') });
+          }
+        }}
+      />
+      {!verifie ? null : !programme ? (
         <SkeletonList rows={2} />
       ) : cas.length === 0 ? (
         <Text variant="bodyMd" tone="onSurfaceVariant">
@@ -221,7 +245,25 @@ function Associer({ secret }: { secret: string }) {
   );
 }
 
+function Coche({ label, valeur, onChange }: { label: string; valeur: boolean; onChange: (v: boolean) => void }) {
+  const rowDirection = useRowDirection();
+  return (
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: valeur }}
+      onPress={() => onChange(!valeur)}
+      style={[styles.ligne, rowDirection, styles.coche]}
+    >
+      <MaterialIcons name={valeur ? 'check-box' : 'check-box-outline-blank'} size={24} color={valeur ? color.primary : color.outline} />
+      <Text variant="bodyMd" tone="onSurface" style={styles.flex}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
+  coche: { minHeight: 44 },
   back: { alignItems: 'center', flexDirection: 'row', gap: space.xs },
   gap: { gap: space.sm },
   paragraphe: { maxWidth: 640 },

@@ -18,6 +18,7 @@ import { MORE, ROLE_LABEL, splitTabs, type NavItem } from '../routes';
  */
 
 const LOGO = require('../../../../assets/images/logo-cube.png');
+const ECG = require('../../../../assets/images/ecg-barre.png');
 
 /** The rail's navy gradient where the platform draws one; flat navy otherwise. */
 const DEGRADE: ViewStyle = Platform.select({
@@ -110,6 +111,7 @@ export function Rail({ items, nbAlertes }: { items: NavItem[]; nbAlertes: number
         {reglages.map(lien)}
       </ScrollView>
 
+      <Image source={ECG} style={styles.ecg} resizeMode="contain" accessibilityIgnoresInvertColors />
       <Text variant="bodyMd" style={styles.pied}>
         {t('shellFooter')}
       </Text>
@@ -388,6 +390,7 @@ const styles = StyleSheet.create({
   },
   lienTexte: { flex: 1 },
   separateur: { backgroundColor: 'rgba(255,255,255,0.14)', height: 1, marginHorizontal: space.sm, marginVertical: space.sm },
+  ecg: { height: 56, width: '100%' },
   pied: { color: color.onSidebarMuted, paddingHorizontal: space.sm },
   pastille: {
     alignItems: 'center',

@@ -40,6 +40,13 @@ const FONCTION_VERS_CAPACITE: Record<string, Capability> = {
   marquer_absence: 'absences',
   annuler_absence: 'absences',
   envoyer_message: 'message',
+  compter_boite: 'compter',
+  bloquer_boite: 'bloquer',
+  remettre_en_service: 'remettre',
+  signaler_non_conformite: 'signaler',
+  assigner_anomalie: 'assigner',
+  cloturer_cycle_attente_bi: 'liberer',
+  lire_indicateur_biologique: 'liberer',
 };
 
 describe('capabilities.ts suit le contrat de capacites.sql', () => {

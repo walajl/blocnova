@@ -39,7 +39,14 @@ export type Capability =
   | 'empreinte'        // enregistrer_empreinte, oublier_empreintes, journaliser_reconnaissance
   | 'statistiques'     // statistiques_pilote
   | 'absences'         // marquer_absence, annuler_absence
-  | 'message';         // envoyer_message
+  | 'message'          // envoyer_message
+  | 'retourner'        // etape_retraitement('retour')
+  | 'retraiter'        // etape_retraitement, les autres étapes
+  | 'bloquer'          // bloquer_boite
+  | 'remettre'         // remettre_en_service
+  | 'signaler'         // signaler_non_conformite
+  | 'assigner'         // assigner_anomalie (et cloturer_anomalie, avec la personne chargée)
+  | 'liberer';         // cloturer_cycle_attente_bi, lire_indicateur_biologique
 
 const PAR_CAPACITE: Record<Capability, readonly AppRole[]> = {
   planifier:  ['chef_service', 'surveillant'],
@@ -81,6 +88,13 @@ const PAR_CAPACITE: Record<Capability, readonly AppRole[]> = {
   absences: ['surveillant'],
   // Tout le monde écrit, sauf le résident qui n'écrit nulle part.
   message: ['chef_service', 'surveillant', 'chirurgien', 'instrumentiste', 'panseur', 'agent_sterilisation'],
+  retourner: ['agent_sterilisation', 'instrumentiste', 'panseur', 'surveillant'],
+  retraiter: ['agent_sterilisation', 'surveillant'],
+  bloquer: ['agent_sterilisation', 'instrumentiste', 'panseur', 'surveillant', 'chef_service'],
+  remettre: ['agent_sterilisation', 'surveillant', 'chef_service'],
+  signaler: ['chef_service', 'surveillant', 'chirurgien', 'instrumentiste', 'panseur', 'agent_sterilisation'],
+  assigner: ['chef_service', 'surveillant'],
+  liberer: ['agent_sterilisation', 'surveillant'],
 };
 
 /** Ce rôle peut-il faire ce geste ? Sans rôle résolu, non — jamais « peut-être ». */

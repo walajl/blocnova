@@ -18,6 +18,9 @@ const STATUS_STYLE: Record<BoxStatus, { tone: StatusTone; glyph: string; labelKe
   en_utilisation: { tone: 'info', glyph: '◉', labelKey: 'boxEnUtilisation' },
   contamine: { tone: 'danger', glyph: '✕', labelKey: 'boxContamine' },
   perime: { tone: 'danger', glyph: '!', labelKey: 'boxPerime' },
+  // Physico-chimique conforme, indicateur biologique pas encore lu : pas stérile.
+  en_attente_liberation: { tone: 'warning', glyph: '⧗', labelKey: 'boxEnAttenteLiberation' },
+  indisponible: { tone: 'danger', glyph: '⊘', labelKey: 'boxIndisponible' },
 };
 
 export function BoiteStatusChip({ boite }: { boite: Pick<Boite, 'statut' | 'date_expiration'> }) {

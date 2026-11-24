@@ -146,6 +146,12 @@ begin
     and (select complete from public.checklist_oms where intervention_id = v_case and moment = 'sign_out'),
     'CONTRÔLE POSITIF : un Sign Out complet et un compte juste sont enregistrés');
 
+  -- Depuis 1.8, la boîte associée est comptée à la fin, instrument par instrument.
+  v_msg := pg_temp.essayer(v_instru, format('select public.compter_boite(%L, %L, %L, %L)', v_case, v_boite, 'final',
+    (select jsonb_agg(jsonb_build_object('instrument_id', instrument_id, 'compte', quantite_attendue))
+       from public.boite_instruments where boite_id = v_boite)::text));
+  perform pg_temp.verdict(v_msg is null, 'CONTRÔLE POSITIF : comptage final des instruments, sans écart' || coalesce(' — ' || v_msg, ''));
+
   -- L'instrumentiste clôture — il en a désormais le droit.
   perform pg_temp.verdict(
     pg_temp.essayer(v_instru, format('select public.close_intervention(%L)', v_case)) is null,

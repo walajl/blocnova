@@ -494,3 +494,43 @@ bottom tabs on phones (`src/features/navigation/components/Coquille.tsx`).
 - Dashboards need a signed-in user, so they were checked by typecheck, tests and the
   export, and by eye only on the deployed site by the user; the sign-in screen was
   screenshot at 1440 and 390 px from the local export.
+
+## Priorité 1 of the Recommandations (1.8.0, 24/11/2026)
+
+Migrations `20261124110000_p1_valeurs.sql` (enum values, alone: Postgres cannot use a
+value in the transaction that adds it) and `20261124120000_priorite1.sql`; suite
+`priorite1` (33 checks, positive controls). `carnet.sql` now counts the tray before
+closing, as the floor must.
+
+- **Instrument count** (`compter_boite`, table `comptages_instruments`, screen per-op):
+  each associated tray at « initial », « intermédiaire », « final », every composition
+  line counted. A final gap opens a critical « comptage » non-conformity;
+  `verifier_cloture()` refuses closure without a final count per tray or with a gap
+  open; a clean recount closes it. Needles and blades are consumables
+  (`aiguille`, `lame`), reconciled like compresses.
+- **Reprocessing** (`etape_retraitement`, table `boite_retraitements`,
+  `boites.etape_retraitement`): retour → prédésinfection → lavage → contrôle →
+  conditionnement, in order; content checked line by line (présent / manquant /
+  endommagé) at retour and contrôle. A used tray reaches « à stériliser » only through
+  conditionnement (trigger `boites_retraitement_requis`; the demo reset, run as the
+  owner, is exempt).
+- **Out of service**: box status `indisponible` + `motif_indisponibilite`
+  (`bloquer_boite`, `remettre_en_service` → back to the start of reprocessing). Before
+  associating a tray, « emballage intact » and « indicateur viré » are ticked; « non »
+  blocks it.
+- **Biological indicator read later**: `cloturer_cycle_attente_bi` → trays
+  `en_attente_liberation` (not scannable); `lire_indicateur_biologique` once → sterile
+  with expiry from the cycle end, or contaminated + critical non-conformity + alert.
+  `guard_verdict_cycle` allows exactly that one late verdict.
+- **Non-conformities** (`anomalies` + `boite_id`, `cycle_id`, `gravite`, `assigne_a`,
+  `echeance`, `action_corrective`; `signaler_non_conformite`, `assigner_anomalie`,
+  `cloturer_anomalie`; screen `/non-conformites`). The agent reads those about trays and
+  cycles, never those of a case.
+- **Needs and preparation**: `acte_besoins` (tray types per acte, pre-filled from past
+  cases, edited by chef and surveillante); `preparation_jour(date)` (definer, no
+  patient) feeds « Boîtes nécessaires » and the agent's « Préparation de demain »
+  (prête / à préparer / bloquante, `besoins.ts`).
+- The surgeon's dashboard follows the second maquette: banner and figures full width,
+  table with « Voir tout », one « Détails de l'intervention » card with the QR, a
+  vertical day timeline, 2×2 access tiles, the ECG line in the rail. Banner text stays
+  on the pale 35 % (navy measured ≥ 11:1), the white quote on the dense blue (≥ 7:1).

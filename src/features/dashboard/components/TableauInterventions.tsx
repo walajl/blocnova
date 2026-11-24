@@ -155,10 +155,10 @@ export function TableauInterventions({
               hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
               style={[styles.voir, rowDirection]}
             >
-              <Text variant="labelSm" tone="primary">
+              <Text variant="labelSm" tone="onPrimaryContainer">
                 {t('actionView')}
               </Text>
-              <MaterialCommunityIcons name="chevron-right" size={16} color={color.primary} />
+              <MaterialCommunityIcons name="arrow-right" size={16} color={color.primary} />
             </Pressable>
           </View>
         </Pressable>
@@ -168,13 +168,14 @@ export function TableauInterventions({
 }
 
 const styles = StyleSheet.create({
+  // L'en-tête teinté de la maquette.
   entete: {
-    borderBottomColor: color.outlineVariant,
-    borderBottomWidth: 1,
+    backgroundColor: color.surfaceContainer,
+    borderRadius: radius.lg,
     flexDirection: 'row',
     gap: space.sm,
-    paddingBottom: space.sm,
     paddingHorizontal: space.sm,
+    paddingVertical: space.sm,
   },
   ligne: {
     alignItems: 'center',
@@ -191,8 +192,9 @@ const styles = StyleSheet.create({
   voir: {
     alignItems: 'center',
     alignSelf: 'flex-start',
-    borderColor: color.outlineVariant,
-    borderRadius: radius.lg,
+    backgroundColor: color.primaryContainer,
+    borderColor: color.primaryContainer,
+    borderRadius: radius.full,
     borderWidth: 1,
     flexDirection: 'row',
     gap: 2,

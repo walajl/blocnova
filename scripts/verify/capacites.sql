@@ -53,7 +53,14 @@ declare
     'joindre_trace_cycle',         'agent_sterilisation,surveillant',
     'marquer_absence',             'surveillant',
     'annuler_absence',             'surveillant',
-    'envoyer_message',             'agent_sterilisation,chef_service,chirurgien,instrumentiste,panseur,surveillant'
+    'envoyer_message',             'agent_sterilisation,chef_service,chirurgien,instrumentiste,panseur,surveillant',
+    'compter_boite',               'instrumentiste,panseur,surveillant',
+    'bloquer_boite',               'agent_sterilisation,chef_service,instrumentiste,panseur,surveillant',
+    'remettre_en_service',         'agent_sterilisation,chef_service,surveillant',
+    'signaler_non_conformite',     'agent_sterilisation,chef_service,chirurgien,instrumentiste,panseur,surveillant',
+    'assigner_anomalie',           'chef_service,surveillant',
+    'cloturer_cycle_attente_bi',   'agent_sterilisation,surveillant',
+    'lire_indicateur_biologique',  'agent_sterilisation,surveillant'
   );
   v_nom     text;
   v_def     text;

@@ -28,6 +28,7 @@ const PHOTOS = {
  * (mesuré à la fabrication : 7,6 et 7,2).
  */
 const FOND_BANNIERE = '#ecf6ff';
+const ECG = require('../../../../assets/images/ecg-banniere.png');
 
 /**
  * La bannière d'accueil : une photo du bloc (ou de la stérilisation), le
@@ -77,11 +78,12 @@ export function Banniere({
       imageStyle={styles.banniereImage}
       accessibilityIgnoresInvertColors
     >
+      {/* Le texte reste sur les 35 % clairs : marine à 11:1 au moins, mesuré pixel par pixel. */}
       <View style={styles.banniereTexte}>
         <Text variant="headlineMd" tone="onSurface">
           {titre} 👋
         </Text>
-        <Text variant="bodyMd" tone="onSurfaceVariant">
+        <Text variant="bodyMd" tone="onSurface">
           {sousTitre}
         </Text>
       </View>
@@ -90,7 +92,7 @@ export function Banniere({
           <Text variant="bodyMd" style={styles.citationTexte}>
             {citation}
           </Text>
-          <MaterialCommunityIcons name="heart-pulse" size={24} color={color.onSidebar} style={styles.pouls} />
+          <Image source={ECG} style={styles.pouls} resizeMode="contain" accessibilityIgnoresInvertColors />
         </View>
       ) : null}
     </ImageBackground>
@@ -242,6 +244,27 @@ export function ListeAcces({ liens }: { liens: ActionRapide[] }) {
   );
 }
 
+/** « Accès rapide » de la maquette : quatre tuiles en deux colonnes, l'icône au-dessus du libellé. */
+export function TuilesAcces({ tuiles }: { tuiles: ActionRapide[] }) {
+  return (
+    <View style={styles.tuiles}>
+      {tuiles.map((a) => (
+        <Pressable
+          key={a.label}
+          accessibilityRole="link"
+          onPress={a.onPress}
+          style={(etat) => [styles.tuileAcces, (etat as { hovered?: boolean }).hovered && styles.actionSurvol, etat.pressed && styles.appuye]}
+        >
+          <MaterialCommunityIcons name={a.icone} size={24} color={TON.bleu.trait} />
+          <Text variant="labelSm" tone="onSurface" numberOfLines={2} style={styles.actionTexte}>
+            {a.label}
+          </Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
 /** Un rappel de bonne pratique, avec son bouclier. */
 export function Conseil({ texte }: { texte: string }) {
   const rowDirection = useRowDirection();
@@ -260,12 +283,12 @@ export function Conseil({ texte }: { texte: string }) {
 }
 
 /** Une ligne de vérification : l'icône du sujet, son libellé, son état, la coche ou l'alerte. */
-export function LigneVerifiee({ icone, titre, detail, ok }: { icone: NavIcon; titre: string; detail: string; ok: boolean }) {
+export function LigneVerifiee({ icone, titre, detail, ok, ton = 'bleu' }: { icone: NavIcon; titre: string; detail: string; ok: boolean; ton?: Ton }) {
   const rowDirection = useRowDirection();
   return (
     <Row style={[styles.verifiee, rowDirection]}>
-      <View style={[styles.tuilePetite, { backgroundColor: TON.bleu.fond }]}>
-        <MaterialCommunityIcons name={icone} size={20} color={TON.bleu.trait} />
+      <View style={[styles.tuilePetite, { backgroundColor: TON[ton].fond }]}>
+        <MaterialCommunityIcons name={icone} size={20} color={TON[ton].trait} />
       </View>
       <View style={styles.flex}>
         <Text variant="labelLg" tone="onSurface">
@@ -345,22 +368,10 @@ const styles = StyleSheet.create({
   },
   banniereProportions: { aspectRatio: 2400 / 360, minHeight: 0 },
   banniereImage: { borderRadius: radius.card },
-  banniereTexte: { gap: space.xs, maxWidth: '44%' },
-  // Encadrée, comme la maquette : un filet blanc autour de la citation.
-  citation: {
-    borderColor: 'rgba(255,255,255,0.55)',
-    borderRadius: radius.xl,
-    borderWidth: 1,
-    gap: space.xs,
-    paddingHorizontal: space.sm,
-    paddingVertical: space.xs,
-    position: 'absolute',
-    right: '2%',
-    top: '22%',
-    width: '17%',
-  },
+  banniereTexte: { gap: space.xs, maxWidth: '35%' },
+  citation: { gap: space.xs, position: 'absolute', right: '2.5%', top: '20%', width: '17%' },
   citationTexte: { color: color.onSidebar, fontFamily: fontFamily.medium, fontSize: 13, lineHeight: 19 },
-  pouls: { alignSelf: 'flex-end' },
+  pouls: { alignSelf: 'stretch', height: 24, width: '100%' },
   banniereMobile: {
     backgroundColor: color.surfaceContainerLowest,
     borderColor: color.outlineVariant,
@@ -401,6 +412,20 @@ const styles = StyleSheet.create({
   actionSurvol: { borderColor: color.primary },
   actionTexte: { textAlign: 'center' },
   acces: { gap: space.sm },
+  tuiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  tuileAcces: {
+    alignItems: 'center',
+    backgroundColor: color.surfaceContainerLowest,
+    borderColor: color.outlineVariant,
+    borderRadius: radius.xl,
+    borderWidth: 1,
+    flexBasis: '46%',
+    flexGrow: 1,
+    gap: space.xs,
+    justifyContent: 'center',
+    minHeight: 84,
+    padding: space.sm,
+  },
   accesLigne: {
     alignItems: 'center',
     backgroundColor: color.primaryContainer,

@@ -478,8 +478,10 @@ export type Database = {
           cycle_count: number
           date_expiration: string | null
           date_sterilisation: string | null
+          etape_retraitement: "retour" | "predesinfection" | "lavage" | "controle" | null
           id: string
           libelle: string
+          motif_indisponibilite: string | null
           numero_lot: string | null
           qr_hash: string
           statut: Database["public"]["Enums"]["box_status"]
@@ -802,6 +804,7 @@ export type Database = {
       cycles_autoclave: {
         Row: {
           autoclave_id: string
+          bi_statut: "en_attente" | "conforme" | "non_conforme" | null
           numero: number
           commentaire: string | null
           created_at: string
@@ -2444,7 +2447,9 @@ export type Database = {
         | "en_utilisation"
         | "contamine"
         | "perime"
-      consommable_type: "compresse" | "champ" | "prothese" | "autre"
+        | "en_attente_liberation"
+        | "indisponible"
+      consommable_type: "compresse" | "champ" | "prothese" | "autre" | "aiguille" | "lame"
       cycle_status: "en_cours" | "termine" | "echec"
       intervention_status:
         | "planifiee"

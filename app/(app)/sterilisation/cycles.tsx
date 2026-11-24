@@ -26,6 +26,7 @@ import type { CycleAutoclave } from '@/features/sterilisation/types';
 import { TracesCycle } from '@/features/documents/TracesCycle';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { peut } from '@/features/navigation/capabilities';
+import { useCloturerAttenteBi, useLireIndicateur } from '@/features/qualite/qualite';
 import { useTranslation } from '@/i18n';
 import { color, space, touchTarget } from '@/theme/tokens';
 
@@ -228,14 +229,19 @@ export default function CyclesScreen() {
 function RunningCycle({ cycle, canClose }: { cycle: CycleAutoclave; canClose: boolean }) {
   const { t } = useTranslation();
   const cloturer = useCloturerCycle();
+  const cloturerAttente = useCloturerAttenteBi();
   const [physico, setPhysico] = useState(false);
   const [bio, setBio] = useState(false);
+  // L'indicateur biologique incube des heures : on peut clôturer sans lui, la
+  // boîte attend alors sa libération, jamais stérile avant la lecture.
+  const [attente, setAttente] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function close() {
     setError(null);
     try {
-      await cloturer.mutateAsync({ cycleId: cycle.id, physicoChimique: physico, biologique: bio });
+      if (attente) await cloturerAttente.mutateAsync({ cycleId: cycle.id, physico });
+      else await cloturer.mutateAsync({ cycleId: cycle.id, physicoChimique: physico, biologique: bio });
     } catch (e) {
       setError(e instanceof Error ? e.message : t('stateError'));
     }
@@ -261,7 +267,8 @@ function RunningCycle({ cycle, canClose }: { cycle: CycleAutoclave; canClose: bo
       {canClose ? (
         <>
           <Toggle label={t('sterilIndicatorPhysico')} value={physico} onToggle={() => setPhysico((v) => !v)} />
-          <Toggle label={t('sterilIndicatorBio')} value={bio} onToggle={() => setBio((v) => !v)} />
+          <Toggle label={t('biPending')} value={attente} onToggle={() => setAttente((v) => !v)} />
+          {attente ? null : <Toggle label={t('sterilIndicatorBio')} value={bio} onToggle={() => setBio((v) => !v)} />}
         </>
       ) : null}
 
@@ -278,8 +285,8 @@ function RunningCycle({ cycle, canClose }: { cycle: CycleAutoclave; canClose: bo
         <Button
           label={t('sterilCloseCycle')}
           block
-          variant={physico && bio ? 'primary' : 'danger'}
-          loading={cloturer.isPending}
+          variant={physico && (bio || attente) ? 'primary' : 'danger'}
+          loading={cloturer.isPending || cloturerAttente.isPending}
           onPress={() => void close()}
         />
       ) : null}
@@ -300,15 +307,48 @@ function PastCycle({ cycle }: { cycle: CycleAutoclave }) {
           {cycle.duree_min ? ` · ${cycle.duree_min} min` : ''}
         </Text>
         <Row style={styles.chips}>
-          <StatusChip
-            label={ok ? t('sterilCycleDone') : t('sterilCycleFailed')}
-            tone={ok ? 'success' : 'danger'}
-            glyph={ok ? '✓' : '✕'}
-          />
+          {cycle.bi_statut === 'en_attente' ? (
+            <StatusChip label={t('biPendingChip')} tone="warning" glyph="⧗" />
+          ) : (
+            <StatusChip
+              label={ok ? t('sterilCycleDone') : t('sterilCycleFailed')}
+              tone={ok ? 'success' : 'danger'}
+              glyph={ok ? '✓' : '✕'}
+            />
+          )}
         </Row>
+        {cycle.bi_statut === 'en_attente' ? <LireIndicateur cycleId={cycle.id} /> : null}
         <TracesCycle cycleId={cycle.id} />
       </View>
     </Card>
+  );
+}
+
+/** La lecture de l'indicateur, une seule fois : elle libère les boîtes ou les renvoie au retraitement. */
+function LireIndicateur({ cycleId }: { cycleId: string }) {
+  const { t } = useTranslation();
+  const { role } = useAuth();
+  const lire = useLireIndicateur();
+  const rowDirection = useRowDirection();
+  const [erreur, setErreur] = useState<string | null>(null);
+  if (!peut(role, 'liberer')) return null;
+  const lecture = async (conforme: boolean) => {
+    setErreur(null);
+    try {
+      await lire.mutateAsync({ cycleId, conforme });
+    } catch (e) {
+      setErreur(e instanceof Error ? e.message : t('stateError'));
+    }
+  };
+  return (
+    <View style={styles.section}>
+      <Text variant="bodyMd" tone="onSurfaceVariant">{t('biReadIntro')}</Text>
+      <Row style={[styles.chips, rowDirection]}>
+        <Button label={t('biConform')} loading={lire.isPending} onPress={() => void lecture(true)} />
+        <Button label={t('biNotConform')} variant="danger" onPress={() => void lecture(false)} />
+      </Row>
+      {erreur ? <Text variant="bodyMd" tone="error">{erreur}</Text> : null}
+    </View>
   );
 }
 

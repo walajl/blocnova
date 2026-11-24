@@ -3,7 +3,9 @@ import { useRouter } from 'expo-router';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Button, Row, SkeletonList, StatusChip, Text, useRowDirection } from '@/components/ui';
+import { aujourdhui } from '@/features/absences/absences';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { etatBesoin, usePreparationJour } from '@/features/qualite/qualite';
 import { useActiviteRecente, type Activite } from '@/features/dashboard/hooks/useDashboard';
 import { nomAffiche } from '@/features/navigation/components/Coquille';
 import { BoiteStatusChip } from '@/features/sterilisation/components/BoiteStatusChip';
@@ -35,7 +37,9 @@ export function DashboardAgent() {
   const { data: autoclaves } = useAutoclaves();
   const large = width >= 1280;
 
-  const enAttente = (boites ?? []).filter((b) => ['en_composition', 'a_steriliser', 'contamine'].includes(b.statut)).length;
+  const enAttente = (boites ?? []).filter((b) =>
+    ['en_composition', 'a_steriliser', 'contamine', 'en_attente_liberation'].includes(b.statut),
+  ).length;
   const pretes = (boites ?? []).filter((b) => b.statut === 'sterile' && (daysUntilExpiry(b) ?? 1) >= 0).length;
   const enCours = (cycles ?? []).filter((c) => c.statut === 'en_cours');
   const termines = (cycles ?? []).filter((c) => c.statut !== 'en_cours' && estAujourdhui(c.fin)).length;
@@ -99,6 +103,8 @@ export function DashboardAgent() {
         </View>
       </View>
 
+      <PreparationDemain />
+
       <Section icone="alert-outline" titre={t('watchTitle')}>
         {aSurveiller.length === 0 ? (
           <Text variant="bodyMd" tone="onSurfaceVariant">
@@ -119,6 +125,48 @@ export function DashboardAgent() {
         )}
       </Section>
     </View>
+  );
+}
+
+/**
+ * « Préparation de demain » : pour chaque intervention, les boîtes que son acte
+ * demande, celles déjà associées, celles qui attendent en réserve stérile. Ce qui
+ * n'est pas couvert est à stériliser en priorité, dans l'ordre des heures.
+ */
+function PreparationDemain() {
+  const { t } = useTranslation();
+  const rowDirection = useRowDirection();
+  const { data: besoins } = usePreparationJour(aujourdhui(1));
+  return (
+    <Section icone="calendar-arrow-right" titre={t('prepTomorrow')}>
+      {!besoins ? (
+        <SkeletonList rows={3} />
+      ) : besoins.length === 0 ? (
+        <Text variant="bodyMd" tone="onSurfaceVariant">{t('prepNone')}</Text>
+      ) : (
+        besoins.map((b, i) => {
+          const etat = etatBesoin(b);
+          return (
+            <Row key={`${b.intervention_id}-${b.type_boite}`} style={[styles.surveille, rowDirection, i > 0 && styles.filet]}>
+              <Text variant="monoData" tone="onSurface">{heure(b.debut)}</Text>
+              <Text variant="bodyMd" tone="onSurface" numberOfLines={1} style={styles.flex1}>
+                {b.acte}{b.salle ? ` · ${b.salle}` : ''}
+              </Text>
+              <Text variant="monoData" tone="onSurfaceVariant">
+                {t('prepNeed', { type: b.type_boite, n: b.quantite, dispo: b.disponibles })}
+              </Text>
+              {etat === 'prete' ? (
+                <StatusChip label={t('prepReady')} tone="success" glyph="✓" />
+              ) : etat === 'a_preparer' ? (
+                <StatusChip label={t('prepToDo')} tone="info" glyph="→" />
+              ) : (
+                <StatusChip label={t('prepBlocking')} tone="danger" glyph="!" />
+              )}
+            </Row>
+          );
+        })
+      )}
+    </Section>
   );
 }
 

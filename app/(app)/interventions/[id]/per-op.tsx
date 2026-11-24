@@ -18,9 +18,13 @@ import {
   useConsommations,
   useEnregistrerConsommation,
   useIntervention,
+  useInterventionBoites,
   useInterventionConsommables,
 } from '@/features/interventions/hooks/useInterventions';
 import { AnomaliesCard, TempsOperatoireCard } from '@/features/interventions/components/Carnet';
+import { useAuth } from '@/features/auth/AuthProvider';
+import { peut } from '@/features/navigation/capabilities';
+import { ComptageInstruments } from '@/features/qualite/components/ComptageInstruments';
 import { useTranslation } from '@/i18n';
 import { uuidV4 } from '@/lib/uuid';
 import { color, radius, space } from '@/theme/tokens';
@@ -43,6 +47,8 @@ export default function PerOpScreen() {
   const { data: declared } = useInterventionConsommables(id);
   const { data: events } = useConsommations(id);
   const ajouter = useEnregistrerConsommation(id);
+  const { data: boites } = useInterventionBoites(id);
+  const { role } = useAuth();
 
   /** Running total per consumable, summed from the append-only log. */
   const totals = useMemo(() => {
@@ -200,6 +206,9 @@ export default function PerOpScreen() {
           })}
         </Card>
       ) : null}
+
+      {/* Les instruments de chaque boîte, comptés comme les compresses (1.8). */}
+      {peut(role, 'compter') && boites ? <ComptageInstruments interventionId={id} boites={boites} /> : null}
     </Screen>
   );
 }

@@ -89,7 +89,7 @@ export interface Consommable {
   id: string;
   code: string;
   libelle: string;
-  type: 'compresse' | 'champ' | 'prothese' | 'autre';
+  type: 'compresse' | 'champ' | 'prothese' | 'autre' | 'aiguille' | 'lame';
   unite: string;
 }
 
