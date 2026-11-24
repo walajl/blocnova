@@ -178,7 +178,7 @@ def contenu():
                 '« Associer à une intervention » n’apparaît qu’après une vraie lecture du QR.'])
     c += [P('Avant d’ouvrir une boîte', 'h2'),
           P('L’association demande deux vérifications : <b>emballage intact</b> et <b>indicateur viré</b>. Un « non » '
-            'met la boîte hors service et ouvre une non-conformité. Une boîte périmée, non stérile, en attente de '
+            'met la boîte hors service et ouvre une non-conformité. Une boîte périmée, non stérile '
             'ou en attente de libération est refusée par la base.'),
           encadre('À retenir', 'Le scan atteste la lecture de l’étiquette, pas le contenu. Le contenu se vérifie à '
                   'l’ouverture, puis se compte.')]
