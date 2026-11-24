@@ -17,7 +17,7 @@ from reportlab.platypus import CondPageBreak, PageBreak, SimpleDocTemplate, Spac
 import guide_demo as g
 from guide_demo import P, puces, tableau
 
-VERSION = '2.2.0'
+VERSION = '2.3.0'
 DATE = '24 novembre 2026'
 URL = 'https://blocnova.vercel.app'
 
@@ -129,6 +129,7 @@ def contenu():
               ['Agent de stérilisation', 'Tableau de bord, Cycles, Boîtes, Matériel, Traçabilité, Alertes, '
                'Non-conformités, Relève, Gardes, Messages, Rapports, Paramètres'],
               ['Résident', 'Tableau de bord, Interventions, Alertes, Gardes, Paramètres (lecture seule)'],
+              ['Administrateur', 'Tableau de bord, Personnel, Journal (sans données patient), Paramètres'],
           ], [38, 132], mono_col=-1),
           Spacer(1, 6), P('Qui fait quoi', 'h2'),
           tableau(['Geste', 'Rôles'], [
@@ -145,6 +146,8 @@ def contenu():
               ['Contrôler un matériel', 'Instrumentiste, panseur, agent, surveillante'],
               ['Stocks, ajout de matériel', 'Chef de service, surveillante'],
               ['Absences, gardes', 'Surveillante'],
+              ['Créer des comptes, changer un rôle', 'Chef de service, surveillante, administrateur ; les rôles chef de '
+               'service et administrateur ne se donnent que par un chef de service ou un administrateur'],
               ['Assigner une non-conformité', 'Chef de service, surveillante'],
               ['Écrire un message', 'Tous, sauf le résident'],
           ], [85, 85], mono_col=-1)]
@@ -351,6 +354,7 @@ def contenu():
                 'Chaque geste est signé (qui, quand) ; le chef de service consulte le Journal d’audit.',
                 'Ne partagez jamais votre code d’accès ; déconnectez-vous sur un poste partagé.',
                 'Le QR d’une boîte ne contient aucune donnée de patient.',
+                'L’administrateur gère comptes et réglages sans jamais lire de donnée patient : la base ne lui en rend aucune.',
                 'Un déploiement avec de vrais patients exige l’hébergement et les déclarations conformes à la loi '
                 'tunisienne sur les données de santé (INPDP).'])
 
@@ -375,10 +379,10 @@ def contenu():
 
     # ---- 13. Ensuite ---------------------------------------------------------
     c += [Spacer(1, 8), P('13. Ce qui est prévu ensuite', 'h1'),
-          P('Ces fonctions ne sont pas dans la version 2.2, et l’application ne les montre pas :')]
+          P('Ces fonctions ne sont pas dans la version 2.3, et l’application ne les montre pas :')]
     c += puces(['Mode formation (photothèque, fiches, quiz d’identification)',
                 'Mode hors connexion avec reprise des saisies',
-                'Rôle administrateur (comptes, droits, réglages, sans données patient)'])
+                ])
     c += [Spacer(1, 6), P('Le chef de service peut anonymiser les dossiers anciens (Paramètres) à une date qu’il '
                           'choisit, au moins un an en arrière ; la durée de conservation est fixée par l’établissement.'),
           Spacer(1, 6), P('La liste à jour se trouve dans Paramètres → « BlocNova : état du projet ».', 'petit')]
