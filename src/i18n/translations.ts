@@ -856,7 +856,7 @@ export const fr = {
   aboutDone:
     "Programme opératoire et tableaux de bord par rôle · QR code et fiche de chaque boîte · Traçabilité des cycles et rappel sanitaire · Comptage des compresses, aiguilles, lames et instruments · Retraitement des boîtes et libération par l'indicateur biologique · Mise hors service et remise en service · Non-conformités et actions correctives · Prévision des besoins et préparation du jour · Nettoyage des salles et relève · Messages entre équipes · Reconnaissance des instruments par photo · Journal d'audit · Stocks, seuils et péremptions · Endoscopes, cœlioscopie et test d’étanchéité · Matériel suivi et fiche de vie · Implants et prélèvements opératoires · Planning des gardes · Réservation et remplacement des boîtes · Historique complet de chaque boîte · Versions de la composition · Tâches de la stérilisation et boîtes immobilisées · Coût des consommables · Causes et statistiques des retards · Alerte de 18 h sur la préparation du lendemain · Charge du personnel pour les gardes · Photos des non-conformités · Anonymisation des dossiers anciens · Rôle administrateur, sans accès aux données patient · Mode formation (photothèque, quiz, fiches) · État de la connexion toujours visible, écritures en attente comptées",
   aboutNext:
-    'Travail complet hors connexion : écarté volontairement, pour qu\x27aucune donnée patient ne reste enregistrée sur un appareil perdu ou partagé',
+    'Travail complet hors connexion : écarté volontairement, pour qu’aucune donnée patient ne reste enregistrée sur un appareil perdu ou partagé',
   navStocks: "Stocks",
   navMateriel: "Matériel",
   navGardes: "Gardes",
