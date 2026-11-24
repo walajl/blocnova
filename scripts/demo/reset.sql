@@ -219,6 +219,56 @@ insert into public.materiels (code, libelle, categorie, numero_serie) values
   ('ASP-01', 'Aspiration chirurgicale', 'aspiration', 'ASP-80-0077')
 on conflict (code) do update set statut = 'disponible', motif_hors_service = null;
 
+-- 7. Organisation and steering (2.1 to 2.2), so each new screen has something to show.
+--
+-- Tomorrow: three cases on procedures that have tray needs, so « Préparation de
+-- demain » (agent's dashboard) and the 18:00 alert are not empty.
+insert into public.interventions (id, patient_id, acte_id, salle_id, chirurgien_id, instrumentiste_id, panseur_id,
+                                  date_prevue, statut, is_synthetic)
+select v.id::uuid,
+       (select id from public.patients order by mrn offset v.n limit 1),
+       (select id from public.actes where code = v.acte),
+       (select id from public.salles order by code offset v.n limit 1),
+       (select id from public.profiles where matricule = v.chir),
+       (select id from public.profiles where matricule = 'BN-10004'),
+       (select id from public.profiles where matricule = 'BN-10005'),
+       current_date + 1 + v.heure, 'planifiee', true
+  from (values ('dddddddd-0000-0000-0000-000000000001', 0, 'VIS-CHO', 'BN-10003', time '08:30'),
+               ('dddddddd-0000-0000-0000-000000000002', 1, 'ORT-PTH', 'BN-10007', time '09:00'),
+               ('dddddddd-0000-0000-0000-000000000003', 2, 'GYN-HYS', 'BN-10008', time '11:00')) v(id, n, acte, chir, heure)
+on conflict (id) do update
+   set date_prevue = excluded.date_prevue, statut = 'planifiee', heure_debut = null, heure_fin = null,
+       motif_retard = null, retard_commentaire = null;
+
+-- Duty for the next seven days: a day nurse, a night nurse and a surgeon on call.
+delete from public.gardes where jour >= current_date;
+insert into public.gardes (jour, profile_id, type, created_by)
+select current_date + d, p.id, g.type, (select id from public.profiles where matricule = 'BN-10002')
+  from generate_series(0, 6) d
+ cross join (values ('jour', array['BN-10004', 'BN-10010', 'BN-10005', 'BN-10011', 'BN-10012']),
+                    ('nuit', array['BN-10011', 'BN-10012', 'BN-10010', 'BN-10005', 'BN-10004']),
+                    ('astreinte', array['BN-10007', 'BN-10008', 'BN-10009', 'BN-10003'])) g(type, rota)
+  join public.profiles p on p.matricule = g.rota[1 + d % array_length(g.rota, 1)]
+ where not exists (select 1 from public.absences_personnel a where a.profile_id = p.id and a.jour = current_date + d)
+on conflict do nothing;
+
+-- One tray reserved for today's first case, so its page shows the reservation card in use.
+delete from public.reservations_boite where intervention_id::text like 'cccccccc-%' or intervention_id::text like 'dddddddd-%';
+insert into public.reservations_boite (intervention_id, boite_id, reserve_par)
+select 'cccccccc-0000-0000-0000-000000000001', b.id, (select id from public.profiles where matricule = 'BN-10004')
+  from public.boites b
+ where b.statut = 'sterile' and b.date_expiration > now()
+ order by b.code limit 1;
+
+-- Delay causes on the synthetic history (late starts only), so the Pilote's delay
+-- statistics have causes to group. Only rows the seed generated, never a real case.
+update public.interventions
+   set motif_retard = (array['materiel_indisponible', 'preparation_tardive', 'salle_non_prete', 'equipe_incomplete',
+                             'patient_non_pret', 'urgence', 'consommable_manquant'])[1 + abs(hashtext(id::text)) % 7]
+ where is_synthetic and motif_retard is null
+   and heure_debut > date_prevue + interval '15 minutes'
+   and id::text not like 'cccccccc-%' and id::text not like 'dddddddd-%';
+
 select 'trays sterile'   as item, count(*)::text from public.boites where statut = 'sterile'
 union all select 'trays awaiting', count(*)::text from public.boites where statut = 'a_steriliser'
 union all select 'cases today',    count(*)::text from public.interventions
@@ -231,4 +281,7 @@ union all select 'case 4 opened / added during the case',
 union all select 'case 4 WHO moments done', count(*)::text from public.checklist_oms
     where intervention_id = 'cccccccc-0000-0000-0000-000000000004' and complete
 union all select 'open alerts',    count(*)::text from public.alertes where acquittee_at is null
+union all select 'cases tomorrow', count(*)::text from public.interventions
+    where (date_prevue at time zone 'Africa/Tunis')::date = current_date + 1
+union all select 'duty shifts, 7 days', count(*)::text from public.gardes where jour between current_date and current_date + 6
 union all select 'failed cycle exposes', coalesce((select cas_exposes::text from public.cycles_non_conformes() limit 1), '0');
