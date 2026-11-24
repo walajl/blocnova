@@ -53,7 +53,8 @@ declare
     'joindre_trace_cycle',         'agent_sterilisation,surveillant',
     'marquer_absence',             'surveillant',
     'annuler_absence',             'surveillant',
-    'envoyer_message',             'agent_sterilisation,chef_service,chirurgien,instrumentiste,panseur,surveillant',
+    'envoyer_message',             'agent_sterilisation,chef_service,chirurgien,instrumentiste,panseur,surveillant'
+  ) || jsonb_build_object(  -- une fonction prend 100 arguments au plus
     'compter_boite',               'instrumentiste,panseur,surveillant',
     'bloquer_boite',               'agent_sterilisation,chef_service,instrumentiste,panseur,surveillant',
     'remettre_en_service',         'agent_sterilisation,chef_service,surveillant',
@@ -72,7 +73,12 @@ declare
     'enregistrer_implant',         'chirurgien,instrumentiste,panseur,surveillant',
     'enregistrer_prelevement',     'chirurgien,instrumentiste,panseur,surveillant',
     'planifier_garde',             'surveillant',
-    'annuler_garde',               'surveillant'
+    'annuler_garde',               'surveillant',
+    'reserver_boite',              'chef_service,instrumentiste,panseur,surveillant',
+    'annuler_reservation',         'chef_service,instrumentiste,panseur,surveillant',
+    'remplacer_boite',             'chef_service,instrumentiste,panseur,surveillant',
+    'modifier_composition',        'agent_sterilisation,surveillant',
+    'prendre_boite',               'agent_sterilisation,surveillant'
   );
   v_nom     text;
   v_def     text;

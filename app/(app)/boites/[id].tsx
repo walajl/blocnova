@@ -12,7 +12,7 @@ import { Retraitement } from '@/features/qualite/components/Retraitement';
 import { useBloquerBoite } from '@/features/qualite/qualite';
 import { EtiquetteQr } from '@/features/sterilisation/components/EtiquetteQr';
 import { FicheBoite, formatDate } from '@/features/sterilisation/components/FicheBoite';
-import { HistoriqueBoite } from '@/features/sterilisation/components/HistoriqueBoite';
+import { CompositionModifiable, JournalBoite } from '@/features/qualite/components/Organisation';
 import { Lien } from '@/features/sterilisation/components/Lien';
 import { useBoite, useComposition, useUtilisationsBoite } from '@/features/sterilisation/hooks/useSterilisation';
 import { secretLu } from '@/features/sterilisation/services/lecture';
@@ -111,7 +111,8 @@ export default function FicheBoiteScreen() {
         )}
       </Card>
 
-      <HistoriqueBoite boiteId={boite.id} />
+      {composition ? <CompositionModifiable boiteId={boite.id} lignes={composition} /> : null}
+      <JournalBoite boiteId={boite.id} />
 
       {utilisations && utilisations.length > 0 ? (
         <Card style={styles.gap}>

@@ -4,6 +4,7 @@ import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { Button, Card, Row, Screen, SkeletonList, StatusChip, Text, useRowDirection } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { peut } from '@/features/navigation/capabilities';
+import { CoutsPeriode } from '@/features/qualite/components/Organisation';
 import { useEntreeStock, useInventaire, useLots, useSeuil, useStocks, type ArticleStock } from '@/features/qualite/qualite';
 import { useTranslation } from '@/i18n';
 import { color, fontFamily, radius, space, touchTarget } from '@/theme/tokens';
@@ -83,6 +84,8 @@ export default function StocksScreen() {
           })}
         </Card>
       ) : null}
+
+      {gere ? <CoutsPeriode /> : null}
 
       <Card style={styles.liste}>
         {isPending ? (

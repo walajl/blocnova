@@ -51,7 +51,8 @@ export type Capability =
   | 'stock'            // entree_stock, inventaire_stock, seuil_stock, creer_materiel
   | 'controler'        // controler_materiel
   | 'tracer'           // enregistrer_implant, enregistrer_prelevement
-  | 'gardes';          // planifier_garde, annuler_garde
+  | 'gardes'           // planifier_garde, annuler_garde
+  | 'reserver';        // reserver_boite, annuler_reservation, remplacer_boite
 
 const PAR_CAPACITE: Record<Capability, readonly AppRole[]> = {
   planifier:  ['chef_service', 'surveillant'],
@@ -106,6 +107,7 @@ const PAR_CAPACITE: Record<Capability, readonly AppRole[]> = {
   controler: ['instrumentiste', 'panseur', 'agent_sterilisation', 'surveillant'],
   tracer: ['chirurgien', 'instrumentiste', 'panseur', 'surveillant'],
   gardes: ['surveillant'],
+  reserver: ['chef_service', 'surveillant', 'instrumentiste', 'panseur'],
 };
 
 /** Ce rôle peut-il faire ce geste ? Sans rôle résolu, non — jamais « peut-être ». */

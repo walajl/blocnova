@@ -46,6 +46,7 @@ import {
   type ChecklistFlags,
 } from '@/features/interventions/types';
 import { peut } from '@/features/navigation/capabilities';
+import { ReservationsCard } from '@/features/qualite/components/Organisation';
 import { useTranslation, type TranslationKey } from '@/i18n';
 import { color, radius, space, touchTarget } from '@/theme/tokens';
 
@@ -172,6 +173,7 @@ export default function InterventionDetailScreen() {
       <RecommandationsCard interventionId={intervention.id} />
       <TempsOperatoireCard intervention={intervention} />
       <AnomaliesCard intervention={intervention} />
+      <ReservationsCard interventionId={intervention.id} />
 
       {/* Scanner un plateau est le geste de l'instrumentiste. Le chirurgien
           voyait le lecteur et recevait « Rôle non autorisé » en s'en servant. */}

@@ -578,3 +578,30 @@ Migration `20261124140000_priorite2.sql`, suite `priorite2` (21 checks, positive
   only): seven days, day / night / on-call; an absent person cannot be put on duty.
 - Still to come, and listed as such in Paramètres: training mode, offline mode, automatic
   reports, the Administrateur role, delay analysis.
+
+## Organisation (2.1.0, 24/11/2026)
+
+Migration `20261124150000_organisation.sql`, suite `organisation` (21 checks).
+
+- **Reservation** (`reservations_boite`, `reserver_boite` / `annuler_reservation`, capability
+  `reserver`; card on the intervention page): a tray reserved (not as spare) for a case is
+  refused to any other case the same Tunis day, at reservation and at scan
+  (`scanner_boite_intervention` now calls `reservation_concurrente`).
+- **Replacement** (`remplacements_possibles`: sterile trays of the same type or sachets
+  sharing an instrument, not reserved today; `remplacer_boite` with a reason moves the
+  reservation and is logged in `remplacements_boite`). A sachet is a tray of type
+  `sachet`.
+- **Composition versions**: trigger `boite_instruments_historique` logs every change,
+  direct writes included, into `composition_historique`; `modifier_composition` requires
+  a reason (passed through `blocnova.motif`).
+- **Tray history** `historique_boite(id)`: status changes (audit), reprocessing, cycles,
+  cases, moves, non-conformities, composition, replacements; `JournalBoite` on the
+  tray's record.
+- **Sterilisation tasks** `taches_sterilisation()` (trays to process, most needed first,
+  « immobilisée » after 24 h) and `prendre_boite` (« Je m'en occupe »,
+  `boites.pris_par`), on the agent's dashboard.
+- **Costs** `couts_periode` / `consommation_periode` (chef, surveillante; prices entered by
+  the hospital, missing prices shown, never guessed), on Stocks. No autoclave cost exists
+  in the data, so there is no cost per cycle.
+- `capacites.sql` builds its contract in two `jsonb_build_object` calls: Postgres caps a
+  call at 100 arguments.

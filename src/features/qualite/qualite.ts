@@ -444,3 +444,92 @@ export const usePlanifierGarde = () =>
     appel(c, 'planifier_garde', { p_profile_id: a.personne, p_jour: a.jour, p_type: a.type }),
   );
 export const useAnnulerGarde = () => useGeste((c, id: string) => appel(c, 'annuler_garde', { p_garde_id: id }));
+
+// --- 2.1 : réservations, remplacements, composition, historique, tâches, coûts ---
+
+export interface Reservation {
+  boite_id: string;
+  secours: boolean;
+  boite: { code: string; libelle: string; statut: string; type: string | null } | null;
+}
+export const useReservations = (cas: string | undefined) =>
+  useListe<Reservation>(['reservations', cas ?? ''], 'reservations_boite', 'boite_id, secours, boite:boites(code, libelle, statut, type)', 'reserve_le', ['intervention_id', cas]);
+export const useReserver = () =>
+  useGeste((c, a: { cas: string; boiteId: string; secours: boolean }) =>
+    appel(c, 'reserver_boite', { p_intervention_id: a.cas, p_boite_id: a.boiteId, p_secours: a.secours }));
+export const useAnnulerReservation = () =>
+  useGeste((c, a: { cas: string; boiteId: string }) => appel(c, 'annuler_reservation', { p_intervention_id: a.cas, p_boite_id: a.boiteId }));
+
+export interface Remplacement {
+  boite_id: string;
+  code: string;
+  libelle: string;
+  type: string | null;
+  emplacement: string | null;
+  date_expiration: string | null;
+  sachet: boolean;
+  instruments_communs: number;
+}
+function useRpc<T>(cle: unknown[], nom: string, args: Record<string, unknown>, actif = true) {
+  const { client } = useAuth();
+  return useQuery({
+    queryKey: ['qualite', ...cle],
+    queryFn: () => appel<T[]>(client!, nom, args),
+    enabled: !!client && actif,
+  });
+}
+export const useRemplacementsPossibles = (boiteId: string | null) =>
+  useRpc<Remplacement>(['remplacements', boiteId], 'remplacements_possibles', { p_boite_id: boiteId }, !!boiteId);
+export const useRemplacer = () =>
+  useGeste((c, a: { cas: string; ancienne: string; nouvelle: string; motif: string }) =>
+    appel(c, 'remplacer_boite', { p_intervention_id: a.cas, p_ancienne_id: a.ancienne, p_nouvelle_id: a.nouvelle, p_motif: a.motif }));
+
+export const useModifierComposition = () =>
+  useGeste((c, a: { boiteId: string; instrumentId: string; quantite: number; motif: string }) =>
+    appel(c, 'modifier_composition', { p_boite_id: a.boiteId, p_instrument_id: a.instrumentId, p_quantite: a.quantite, p_motif: a.motif }));
+
+export interface EvenementBoite {
+  quand: string;
+  quoi: 'statut' | 'retraitement' | 'cycle' | 'intervention' | 'emplacement' | 'non_conformite' | 'cloture_nc' | 'composition' | 'remplacement';
+  detail: string | null;
+  par: string | null;
+}
+export const useJournalBoite = (boiteId: string | undefined) =>
+  useRpc<EvenementBoite>(['journal-boite', boiteId], 'historique_boite', { p_boite_id: boiteId }, !!boiteId);
+
+export interface TacheSterilisation {
+  boite_id: string;
+  code: string;
+  libelle: string;
+  type: string | null;
+  statut: string;
+  etape: string | null;
+  depuis: string;
+  immobilisee: boolean;
+  besoin_le: string | null;
+  pris_par: string | null;
+}
+export const useTaches = () => useRpc<TacheSterilisation>(['taches'], 'taches_sterilisation', { p_heures: 24 });
+export const usePrendreBoite = () => useGeste((c, boiteId: string) => appel(c, 'prendre_boite', { p_boite_id: boiteId }));
+
+export interface CoutIntervention {
+  intervention_id: string;
+  numero: number | null;
+  jour: string;
+  acte: string;
+  salle: string | null;
+  cout: number;
+  lignes_sans_prix: number;
+}
+export interface ConsommationArticle {
+  consommable_id: string;
+  code: string;
+  libelle: string;
+  sorties: number;
+  entrees: number;
+  cout: number | null;
+}
+export const useCouts = (debut: string, fin: string) =>
+  useRpc<CoutIntervention>(['couts', debut, fin], 'couts_periode', { p_debut: debut, p_fin: fin });
+export const useConsommation = (debut: string, fin: string) =>
+  useRpc<ConsommationArticle>(['consommation', debut, fin], 'consommation_periode', { p_debut: debut, p_fin: fin });

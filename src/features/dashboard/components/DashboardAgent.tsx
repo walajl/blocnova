@@ -5,6 +5,7 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Button, Row, SkeletonList, StatusChip, Text, useRowDirection } from '@/components/ui';
 import { aujourdhui } from '@/features/absences/absences';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { TachesSterilisation } from '@/features/qualite/components/Organisation';
 import { etatBesoin, usePreparationJour } from '@/features/qualite/qualite';
 import { useActiviteRecente, type Activite } from '@/features/dashboard/hooks/useDashboard';
 import { nomAffiche } from '@/features/navigation/components/Coquille';
@@ -103,6 +104,7 @@ export function DashboardAgent() {
         </View>
       </View>
 
+      <TachesSterilisation />
       <PreparationDemain />
 
       <Section icone="alert-outline" titre={t('watchTitle')}>

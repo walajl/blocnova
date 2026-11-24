@@ -59,6 +59,11 @@ const FONCTION_VERS_CAPACITE: Record<string, Capability> = {
   enregistrer_prelevement: 'tracer',
   planifier_garde: 'gardes',
   annuler_garde: 'gardes',
+  reserver_boite: 'reserver',
+  annuler_reservation: 'reserver',
+  remplacer_boite: 'reserver',
+  modifier_composition: 'composer',
+  prendre_boite: 'retraiter',
 };
 
 describe('capabilities.ts suit le contrat de capacites.sql', () => {
