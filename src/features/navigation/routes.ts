@@ -43,6 +43,8 @@ const JOURNAL: NavItem = { href: '/journal', labelKey: 'navJournal', icon: 'hist
 const STOCKS: NavItem = { href: '/stocks', labelKey: 'navStocks', icon: 'package-variant-closed' };
 const MATERIEL: NavItem = { href: '/materiel', labelKey: 'navMateriel', icon: 'stethoscope' };
 const GARDES: NavItem = { href: '/gardes', labelKey: 'navGardes', icon: 'calendar-account-outline' };
+// Fiche § 8 : apprendre les instruments et les gestes, sans rien enregistrer.
+const FORMATION: NavItem = { href: '/formation', labelKey: 'navFormation', icon: 'school-outline' };
 const MESSAGES: NavItem = { href: '/messages', labelKey: 'navMessages', icon: 'message-text-outline' };
 const RAPPORTS: NavItem = { href: '/rapports', labelKey: 'navRapports', icon: 'file-document-outline' };
 const SETTINGS: NavItem = { href: '/settings', labelKey: 'navSettings', icon: 'cog-outline' };
@@ -67,19 +69,19 @@ const SCANNER: NavItem = { href: '/scanner', labelKey: 'navScanner', icon: 'qrco
  * confidentiality bug.
  */
 const NAV_BY_ROLE: Record<AppRole, NavItem[]> = {
-  chef_service: [DASHBOARD, PROGRAMME, SUPERVISION, INTERVENTIONS, BOITES_OPERATOIRES, STERILISATION, TRACABILITE, STATISTIQUES, STOCKS, MATERIEL, ALERTES, NON_CONFORMITES, RELEVE, GARDES, MESSAGES, PERSONNEL, JOURNAL, SCANNER, RECHERCHE, SETTINGS],
-  surveillant: [DASHBOARD, PROGRAMME, SUPERVISION, INTERVENTIONS, BOITES_OPERATOIRES, STERILISATION, TRACABILITE, STATISTIQUES, STOCKS, MATERIEL, ALERTES, NON_CONFORMITES, RELEVE, GARDES, MESSAGES, PERSONNEL, SCANNER, RECHERCHE, SETTINGS],
-  chirurgien: [DASHBOARD, PROGRAMME_LU, MES_INTERVENTIONS, BOITES_OPERATOIRES, TRACABILITE, ALERTES, NON_CONFORMITES, GARDES, MESSAGES, SCANNER, RECHERCHE, SETTINGS],
-  instrumentiste: [DASHBOARD, MES_INTERVENTIONS, SCANNER, BOITES_OPERATOIRES, MATERIEL, TRACABILITE, ALERTES, NON_CONFORMITES, RELEVE, GARDES, MESSAGES, RECHERCHE, SETTINGS],
-  panseur: [DASHBOARD, MES_INTERVENTIONS, SCANNER, BOITES_OPERATOIRES, MATERIEL, ALERTES, NON_CONFORMITES, RELEVE, GARDES, MESSAGES, RECHERCHE, SETTINGS],
+  chef_service: [DASHBOARD, PROGRAMME, SUPERVISION, INTERVENTIONS, BOITES_OPERATOIRES, STERILISATION, TRACABILITE, STATISTIQUES, STOCKS, MATERIEL, ALERTES, NON_CONFORMITES, RELEVE, GARDES, MESSAGES, PERSONNEL, JOURNAL, SCANNER, RECHERCHE, FORMATION, SETTINGS],
+  surveillant: [DASHBOARD, PROGRAMME, SUPERVISION, INTERVENTIONS, BOITES_OPERATOIRES, STERILISATION, TRACABILITE, STATISTIQUES, STOCKS, MATERIEL, ALERTES, NON_CONFORMITES, RELEVE, GARDES, MESSAGES, PERSONNEL, SCANNER, RECHERCHE, FORMATION, SETTINGS],
+  chirurgien: [DASHBOARD, PROGRAMME_LU, MES_INTERVENTIONS, BOITES_OPERATOIRES, TRACABILITE, ALERTES, NON_CONFORMITES, GARDES, MESSAGES, SCANNER, RECHERCHE, FORMATION, SETTINGS],
+  instrumentiste: [DASHBOARD, MES_INTERVENTIONS, SCANNER, BOITES_OPERATOIRES, MATERIEL, TRACABILITE, ALERTES, NON_CONFORMITES, RELEVE, GARDES, MESSAGES, RECHERCHE, FORMATION, SETTINGS],
+  panseur: [DASHBOARD, MES_INTERVENTIONS, SCANNER, BOITES_OPERATOIRES, MATERIEL, ALERTES, NON_CONFORMITES, RELEVE, GARDES, MESSAGES, RECHERCHE, FORMATION, SETTINGS],
   // Deliberately no clinical routes: this role has no business in the
   // operative record, and the database enforces the same boundary. Its
   // dashboard shows trays and cycles only.
-  agent_sterilisation: [DASHBOARD, CYCLES, SCANNER, BOITES_STERILISATION, MATERIEL, TRACABILITE, ALERTES, NON_CONFORMITES, RELEVE, GARDES, MESSAGES, RAPPORTS, RECHERCHE, SETTINGS],
+  agent_sterilisation: [DASHBOARD, CYCLES, SCANNER, BOITES_STERILISATION, MATERIEL, TRACABILITE, ALERTES, NON_CONFORMITES, RELEVE, GARDES, MESSAGES, RAPPORTS, RECHERCHE, FORMATION, SETTINGS],
   // Carnet du 19/09 : le résident consulte tout le programme (le tableau de
   // bord le lui montre dans l'ordre acte, heure, salle, chirurgien,
   // instrumentiste) et les dossiers. Il n'a aucun écran d'action.
-  resident: [DASHBOARD, INTERVENTIONS, ALERTES, GARDES, SCANNER, RECHERCHE, SETTINGS],
+  resident: [DASHBOARD, INTERVENTIONS, ALERTES, GARDES, SCANNER, RECHERCHE, FORMATION, SETTINGS],
   // 2.3 : les comptes, le journal sans les tables patient, les réglages. Aucun écran clinique.
   administrateur: [DASHBOARD, PERSONNEL, JOURNAL, SETTINGS],
 };

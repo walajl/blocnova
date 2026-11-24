@@ -649,3 +649,12 @@ Migrations `20261124170000_admin_valeur.sql` (enum value alone) and
   regenerated on 24/11; `sterilisation.ts` narrows `etape_retraitement` / `bi_statut` (text +
   CHECK in the base) with `as` at its seven returns.
 - The first administrator is created by a chef de service from Personnel.
+
+## Formation (2.4.0, 24/11/2026)
+
+`/formation` (every role but the administrator), no database change, nothing recorded:
+photothèque (instruments that have a catalogue drawing, searchable), quiz (a drawing, four
+names, score kept on screen only), tray sheets (reference composition with drawings, one
+tray per name, sachets excluded), the six reprocessing steps (text in the translations).
+Marked « non officielle » on screen. The drawings are Holtex's, read from
+`instrument_dessins` as in Apprendre: never copied under `public/`.
