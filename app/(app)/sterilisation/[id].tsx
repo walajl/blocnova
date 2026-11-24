@@ -13,8 +13,8 @@ import {
   Text,
   useRowDirection,
 } from '@/components/ui';
-import { BoiteStatusChip } from '@/features/sterilisation/components/BoiteStatusChip';
 import { EtiquetteQr } from '@/features/sterilisation/components/EtiquetteQr';
+import { FicheBoite } from '@/features/sterilisation/components/FicheBoite';
 import { HistoriqueBoite } from '@/features/sterilisation/components/HistoriqueBoite';
 import {
   useBoite,
@@ -119,21 +119,7 @@ export default function BoiteDetailScreen() {
 
   const facts = (
     <>
-      <Card accent={boite.statut === 'contamine' ? 'error' : 'primary'} style={styles.gap}>
-        <Text variant="monoData" tone="onSurfaceVariant">
-          {boite.code}
-        </Text>
-        <Text variant="headlineMd" tone="onSurface">
-          {boite.libelle}
-        </Text>
-        <BoiteStatusChip boite={boite} />
-
-        <Row style={styles.facts}>
-          <Fact label={t('sterilCycleCount')} value={String(boite.cycle_count)} />
-          <Fact label={t('sterilSterilisedOn')} value={formatDate(boite.date_sterilisation)} />
-          <Fact label={t('sterilExpiresOn')} value={formatDate(boite.date_expiration)} />
-        </Row>
-      </Card>
+      <FicheBoite boite={boite} />
 
       {/* Carnet : à chaque boîte, qui l'a stérilisée, à chaque fois. */}
       <HistoriqueBoite boiteId={boite.id} />
@@ -247,19 +233,6 @@ export default function BoiteDetailScreen() {
   );
 }
 
-function Fact({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={styles.fact}>
-      <Text variant="labelSm" tone="onSurfaceVariant">
-        {label.toUpperCase()}
-      </Text>
-      <Text variant="monoData" tone="onSurface">
-        {value}
-      </Text>
-    </View>
-  );
-}
-
 function Stepper({ icon, onPress }: { icon: 'add' | 'remove'; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={styles.stepperButton}>
@@ -268,20 +241,9 @@ function Stepper({ icon, onPress }: { icon: 'add' | 'remove'; onPress: () => voi
   );
 }
 
-function formatDate(value: string | null): string {
-  if (!value) return '—';
-  return new Date(value).toLocaleDateString('fr-FR', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
-}
-
 const styles = StyleSheet.create({
   gap: { gap: space.xs },
   back: { alignItems: 'center', flexDirection: 'row', gap: space.xs },
-  facts: { flexDirection: 'row', flexWrap: 'wrap', gap: space.lg, marginTop: space.sm },
-  fact: { gap: 2 },
   line: { alignItems: 'center', flexDirection: 'row', gap: space.sm },
   lineShort: { borderColor: color.error, borderWidth: 2 },
   checkArea: {

@@ -1,3 +1,4 @@
+import { lireEtiquette } from '@/features/sterilisation/services/qr';
 import { api, usingSpring } from '@/lib/api';
 import type { BlocNovaClient } from '@/lib/supabase';
 import type { AppRole } from '@/types/domain';
@@ -126,20 +127,25 @@ export async function listInterventionConsommables(
  * Takes the raw QR payload, never a tray code. The server refuses anything not
  * provably sterile, so a rejection here is a real clinical finding — surface
  * its message rather than a generic failure.
+ *
+ * Since 1.6.1 a label holds a link (`…/b#<secret>`); older labels hold the
+ * secret alone. Both come down to the secret here, the one place every scan
+ * passes through; anything else goes as read and the server names it unknown.
  */
 export async function scannerBoite(
   client: BlocNovaClient,
   input: { interventionId: string; qrHash: string },
 ): Promise<{ code: string; libelle: string }> {
+  const qrHash = lireEtiquette(input.qrHash) ?? input.qrHash.trim();
   if (usingSpring()) {
     return api.post<{ code: string; libelle: string }>(
-      `/api/interventions/${input.interventionId}/scan`, { qrHash: input.qrHash });
+      `/api/interventions/${input.interventionId}/scan`, { qrHash });
   }
 
   return unwrap(
     await client.rpc('scanner_boite_intervention', {
       p_intervention_id: input.interventionId,
-      p_qr_hash: input.qrHash,
+      p_qr_hash: qrHash,
     }),
   );
 }

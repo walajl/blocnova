@@ -7,6 +7,8 @@ import { Avatar, Row, Text, useRowDirection } from '@/components/ui';
 import { AlertOverlay } from '@/features/alerts/components/AlertOverlay';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { MORE, navItemsForRole, splitTabs, type NavItem } from '@/features/navigation/routes';
+import { garderEtiquette } from '@/features/sterilisation/services/lecture';
+import { lireEtiquette } from '@/features/sterilisation/services/qr';
 import { useTranslation } from '@/i18n';
 import { color, space, touchTarget } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
@@ -14,9 +16,16 @@ import { useTheme } from '@/theme/useTheme';
 export default function AppLayout() {
   const { session, initialising, role } = useAuth();
   const { isDesktop } = useTheme();
+  const pathname = usePathname();
 
   if (initialising) return null;
-  if (!session) return <Redirect href="/sign-in" />;
+  if (!session) {
+    // Une étiquette lue par l'appareil photo d'un téléphone pas encore connecté :
+    // son secret attend la connexion, puis /b ouvre la fiche (layout (auth)).
+    const secret = pathname === '/b' ? lireEtiquette(globalThis.location?.hash ?? '') : null;
+    if (secret) garderEtiquette(secret);
+    return <Redirect href="/sign-in" />;
+  }
 
   const items = navItemsForRole(role);
 

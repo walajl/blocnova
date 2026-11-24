@@ -43,6 +43,24 @@ export function useBoite(id: string | undefined) {
   });
 }
 
+export function useBoiteParEtiquette(secret: string | null) {
+  const { client } = useAuth();
+  return useQuery({
+    queryKey: [...sterilisationKeys.boites(), 'etiquette', secret ?? ''],
+    queryFn: () => api.boiteParEtiquette(client!, secret!),
+    enabled: !!client && !!secret,
+  });
+}
+
+export function useUtilisationsBoite(boiteId: string | undefined) {
+  const { client } = useAuth();
+  return useQuery({
+    queryKey: [...sterilisationKeys.boite(boiteId ?? ''), 'utilisations'],
+    queryFn: () => api.utilisationsBoite(client!, boiteId!),
+    enabled: !!client && !!boiteId,
+  });
+}
+
 export function useHistoriqueBoite(boiteId: string | undefined) {
   const { client } = useAuth();
   return useQuery({

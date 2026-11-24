@@ -432,3 +432,28 @@ The surveillante marks absences, one person and one day at a time, with a reason
 person on an operation that day (trigger on `interventions`, Tunis time); the
 programme and the dashboard's team lists show who is absent. Chef de service and
 surveillante read all absences, everyone else only their own. Suite `absences`.
+
+## Tray QR that works anywhere (1.6.1, 24/11/2026)
+
+- **A label holds a link**: `<origin>/b#<secret>` (`contenuEtiquette`, `services/qr.ts`).
+  The secret sits after the `#`, which a browser never sends to the server, so it
+  reaches no log. A phone's own camera opens the tray's record; labels printed before
+  1.6.1 (the bare 64-hex secret) still scan. Every scan goes through `lireEtiquette`,
+  inside `scannerBoite()`, the one function all scans pass.
+- **`/scanner`** (every role) opens **`/boites/[id]`**, the tray's record: status and
+  expiry, contents, autoclave passages, the cases it served (no patient), the label for
+  those who compose trays. « Associer à une intervention » appears only after a real
+  label read (`secretLu`, memory only): a typed tray code opens the record read-only,
+  since a code can be guessed and the scan RPC needs the secret as proof of reading.
+  Signed out, `/b` keeps the secret in `sessionStorage` through sign-in.
+- **Demo trays expire**: sterile ones last 27–28 days after `scripts/demo/reset.sql`.
+  On 24/11/2026 every scan failed because all 15 had expired and no case was dated
+  today. Run the reset before any demo (Node `pg` runner; strip its `\set` line).
+- **Free Supabase pauses after a week without activity.** A daily Vercel Cron
+  (`vercel.json` → `api/keepalive.js` → `public.ping()`, callable by `anon`) keeps it
+  awake. Remove both on a paid plan or the hospital's own server.
+- **New tables need explicit grants.** Since 30/10/2026, Supabase no longer exposes a
+  new `public` table to the API by itself (changelog #45329): every new table's
+  migration carries `grant … to authenticated` next to its RLS.
+- Migrations are applied with the `pg` runner and recorded by hand in
+  `supabase_migrations.schema_migrations` (no Supabase CLI on this PC).

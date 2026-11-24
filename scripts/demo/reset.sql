@@ -192,10 +192,12 @@ update public.cycles_autoclave c
    set statut = 'echec', test_biologique = false,
        commentaire = 'Indicateur biologique non conforme après incubation.'
   from (
+    -- Among the last 300 cycles, however old: the seeded history ends in
+    -- September, and a "last 60 days" window found nothing from November on.
+    -- Counting the exposed patients of every cycle ever times out.
     select c2.id
-      from public.cycles_autoclave c2
-     where c2.debut > now() - interval '60 days'
-       and (select count(*) from public.patients_exposes_au_cycle(c2.id)) between 3 and 10
+      from (select id, debut from public.cycles_autoclave order by debut desc limit 300) c2
+     where (select count(*) from public.patients_exposes_au_cycle(c2.id)) between 3 and 10
      order by c2.debut desc
      limit 1
   ) pick

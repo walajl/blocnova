@@ -5,10 +5,20 @@ import { Button, Card, Text } from '@/components/ui';
 import { useTranslation } from '@/i18n';
 import { color, space } from '@/theme/tokens';
 
-import { matriceQr, svgQr } from '../services/qr';
+import { contenuEtiquette, matriceQr, svgQr } from '../services/qr';
 
-/** Côté du QR à l'écran, en points ; à l'impression il fait 4 cm. */
-const COTE = 200;
+/** Côté du QR à l'écran, en points, au plus ; à l'impression il fait 4 cm. */
+const COTE = 240;
+
+/**
+ * L'adresse du site que l'étiquette ouvre : celle de ce serveur dans le
+ * navigateur (Vercel ou celui de l'hôpital), celle que le build déclare dans
+ * l'application installée, sinon aucune et l'étiquette garde le secret seul.
+ */
+const ORIGINE =
+  Platform.OS === 'web'
+    ? (globalThis.location?.origin ?? null)
+    : (process.env.EXPO_PUBLIC_SITE_URL ?? null);
 
 /**
  * L'étiquette d'une boîte : le QR que l'instrumentiste scanne en salle, avec
@@ -17,8 +27,12 @@ const COTE = 200;
  */
 export function EtiquetteQr({ secret, code, libelle }: { secret: string; code: string; libelle: string }) {
   const { t } = useTranslation();
-  const { cote, cases } = useMemo(() => matriceQr(secret), [secret]);
-  const module = COTE / cote;
+  const texte = contenuEtiquette(secret, ORIGINE);
+  const { cote, cases } = useMemo(() => matriceQr(texte), [texte]);
+  // Des pixels entiers : un module de 6,06 px laisse des filets clairs entre
+  // les modules noirs, et un lecteur peut buter dessus.
+  const module = Math.floor(COTE / cote);
+  const largeur = module * cote;
 
   // Une fenêtre qui ne contient que l'étiquette : on imprime l'étiquette, pas l'écran.
   function imprimer() {
@@ -29,7 +43,7 @@ export function EtiquetteQr({ secret, code, libelle }: { secret: string; code: s
       `<!doctype html><meta charset="utf-8"><title>${echapper(code)}</title>` +
         '<style>body{font-family:monospace;text-align:center;margin:1cm}svg{width:4cm;height:4cm}' +
         'p{margin:2mm 0;font-size:11pt}</style>' +
-        `${svgQr(secret, 400)}<p><b>${echapper(code)}</b></p><p>${echapper(libelle)}</p>` +
+        `${svgQr(texte, 400)}<p><b>${echapper(code)}</b></p><p>${echapper(libelle)}</p>` +
         '<script>window.onload=()=>{window.print();}</script>',
     );
     fenetre.document.close();
@@ -43,7 +57,7 @@ export function EtiquetteQr({ secret, code, libelle }: { secret: string; code: s
       <View
         accessible
         accessibilityLabel={t('sterilLabelQr', { code })}
-        style={[styles.qr, { width: COTE + 8 * module, height: COTE + 8 * module, padding: 4 * module }]}
+        style={[styles.qr, { width: largeur + 8 * module, height: largeur + 8 * module, padding: 4 * module }]}
       >
         {Array.from({ length: cote }, (_, y) => (
           <View key={y} style={styles.ligne}>

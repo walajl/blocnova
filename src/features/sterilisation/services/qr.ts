@@ -9,6 +9,30 @@ export function matriceQr(texte: string): { cote: number; cases: Uint8Array } {
   return { cote: Math.sqrt(cases.length), cases };
 }
 
+/** Le secret d'une boîte : 32 octets tirés par le serveur, en hexadécimal. */
+const SECRET = /^[0-9a-f]{64}$/;
+
+/**
+ * Le texte d'une étiquette : une adresse plutôt que le secret seul, pour que
+ * l'appareil photo d'un téléphone ouvre la fiche de la boîte au lieu d'afficher
+ * 64 caractères. Le secret suit le « # », la seule partie d'une adresse qu'un
+ * navigateur n'envoie jamais au serveur : il ne finit dans aucun journal.
+ * Sans adresse connue (application installée sans URL de site), le secret seul.
+ */
+export function contenuEtiquette(secret: string, origine: string | null): string {
+  return origine ? `${origine.replace(/\/+$/, '')}/b#${secret}` : secret;
+}
+
+/**
+ * Le secret lu sur une étiquette, qu'elle porte l'adresse (depuis 1.6.1) ou le
+ * secret seul (celles déjà imprimées). Tout autre texte n'en est pas un : null.
+ */
+export function lireEtiquette(texte: string): string | null {
+  const brut = texte.trim();
+  const secret = brut.slice(brut.lastIndexOf('#') + 1).toLowerCase();
+  return SECRET.test(secret) ? secret : null;
+}
+
 /** Le même QR en SVG, avec sa marge blanche de quatre modules, pour l'impression. */
 export function svgQr(texte: string, taille: number): string {
   const { cote, cases } = matriceQr(texte);

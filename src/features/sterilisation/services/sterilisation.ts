@@ -54,6 +54,65 @@ export async function getBoite(client: BlocNovaClient, id: string): Promise<Boit
   );
 }
 
+const BOITE = 'id, code, libelle, type, qr_hash, numero_lot, statut, date_sterilisation, date_expiration, cycle_count';
+
+/**
+ * La boîte d'une étiquette lue. Toute l'équipe lit les boîtes (RLS) : chaque
+ * rôle peut ouvrir la fiche du plateau qu'il a sous les yeux.
+ */
+export async function boiteParEtiquette(client: BlocNovaClient, secret: string): Promise<Boite | null> {
+  if (usingSpring()) return (await listBoites(client)).find((b) => b.qr_hash === secret) ?? null;
+
+  const { data, error } = await client.from('boites').select(BOITE).eq('qr_hash', secret).maybeSingle();
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+/**
+ * La boîte d'un code tapé, celui imprimé sous le QR. Pour consulter : un code
+ * se lit et se devine, il ne prouve aucune lecture d'étiquette.
+ */
+export async function boiteParCode(client: BlocNovaClient, code: string): Promise<Boite | null> {
+  const voulu = code.trim();
+  if (usingSpring()) {
+    return (await listBoites(client)).find((b) => b.code.toUpperCase() === voulu.toUpperCase()) ?? null;
+  }
+
+  // ilike pour ignorer la casse ; ses jokers % et _ tapés par erreur restent des lettres.
+  const motif = voulu.replace(/[\\%_]/g, (c) => `\\${c}`);
+  const { data, error } = await client.from('boites').select(BOITE).ilike('code', motif).maybeSingle();
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+export interface UtilisationBoite {
+  scanne_at: string;
+  intervention: {
+    id: string;
+    date_prevue: string;
+    acte: { libelle: string } | null;
+    salle: { code: string } | null;
+  } | null;
+}
+
+/**
+ * Les interventions où la boîte a servi, les plus récentes d'abord, sans le
+ * patient : ce que le rappel sanitaire remonte. Vide pour l'agent de
+ * stérilisation, que la base tient hors du dossier opératoire.
+ */
+export async function utilisationsBoite(client: BlocNovaClient, boiteId: string): Promise<UtilisationBoite[]> {
+  if (usingSpring()) return [];
+
+  return unwrap(
+    await client
+      .from('intervention_boites')
+      .select('scanne_at, intervention:interventions(id, date_prevue, acte:actes(libelle), salle:salles(code))')
+      .eq('boite_id', boiteId)
+      .order('scanne_at', { ascending: false })
+      .limit(20),
+  ) as unknown as UtilisationBoite[];
+}
+
 /** A tray's expected contents — the checklist the verification matrix is built from. */
 export async function getComposition(
   client: BlocNovaClient,

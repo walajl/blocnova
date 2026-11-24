@@ -79,6 +79,19 @@ export function useScannerBoite(interventionId: string) {
   });
 }
 
+/** The same scan from a tray's record, where the case is chosen after the label is read. */
+export function useAssocierBoite() {
+  const { client } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { interventionId: string; qrHash: string }) => api.scannerBoite(client!, input),
+    onSuccess: (_boite, input) => {
+      void qc.invalidateQueries({ queryKey: interventionKeys.boites(input.interventionId) });
+      void qc.invalidateQueries({ queryKey: ['sterilisation'] });
+    },
+  });
+}
+
 export function useEnregistrerChecklist(interventionId: string) {
   const { client } = useAuth();
   const qc = useQueryClient();

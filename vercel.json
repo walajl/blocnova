@@ -1,7 +1,8 @@
 {
   "buildCommand": "npx expo export --platform web --clear",
   "outputDirectory": "dist",
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }],
+  "rewrites": [{ "source": "/((?!api/).*)", "destination": "/index.html" }],
+  "crons": [{ "path": "/api/keepalive", "schedule": "0 5 * * *" }],
   "headers": [
     {
       "source": "/(.*)",

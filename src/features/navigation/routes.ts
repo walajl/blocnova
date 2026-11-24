@@ -25,6 +25,8 @@ const PERSONNEL: NavItem = { href: '/personnel', labelKey: 'navPersonnel', icon:
 // une salle, un collègue ou une équipe, depuis n'importe quel rôle.
 const RECHERCHE: NavItem = { href: '/recherche', labelKey: 'navRecherche', icon: 'search' };
 // Les chiffres d'un pilote en conditions réelles, agrégés et sans patient.
+// Scanner une boîte ouvre sa fiche, depuis n'importe quel rôle.
+const SCANNER: NavItem = { href: '/scanner', labelKey: 'navScanner', icon: 'qr-code-scanner' };
 const STATISTIQUES: NavItem = { href: '/statistiques', labelKey: 'navPilote', icon: 'insights' };
 
 /**
@@ -38,18 +40,18 @@ const STATISTIQUES: NavItem = { href: '/statistiques', labelKey: 'navPilote', ic
  * confidentiality bug.
  */
 const NAV_BY_ROLE: Record<AppRole, NavItem[]> = {
-  chef_service: [DASHBOARD, PROGRAMME, SUPERVISION, INTERVENTIONS, STERILISATION, TRACABILITE, STATISTIQUES, ALERTES, RECHERCHE, PERSONNEL, SETTINGS],
-  surveillant: [DASHBOARD, PROGRAMME, SUPERVISION, INTERVENTIONS, STERILISATION, TRACABILITE, STATISTIQUES, ALERTES, RECHERCHE, PERSONNEL, SETTINGS],
-  chirurgien: [AGENDA, INTERVENTIONS, ALERTES, RECHERCHE, SETTINGS],
-  instrumentiste: [INTERVENTIONS, STERILISATION, ALERTES, RECHERCHE, SETTINGS],
-  panseur: [INTERVENTIONS, ALERTES, RECHERCHE, SETTINGS],
+  chef_service: [DASHBOARD, PROGRAMME, SUPERVISION, INTERVENTIONS, STERILISATION, SCANNER, TRACABILITE, STATISTIQUES, ALERTES, RECHERCHE, PERSONNEL, SETTINGS],
+  surveillant: [DASHBOARD, PROGRAMME, SUPERVISION, INTERVENTIONS, STERILISATION, SCANNER, TRACABILITE, STATISTIQUES, ALERTES, RECHERCHE, PERSONNEL, SETTINGS],
+  chirurgien: [AGENDA, INTERVENTIONS, SCANNER, ALERTES, RECHERCHE, SETTINGS],
+  instrumentiste: [INTERVENTIONS, SCANNER, STERILISATION, ALERTES, RECHERCHE, SETTINGS],
+  panseur: [INTERVENTIONS, SCANNER, ALERTES, RECHERCHE, SETTINGS],
   // Deliberately no clinical routes: this role has no business in the
   // operative record, and the database enforces the same boundary.
-  agent_sterilisation: [STERILISATION, ALERTES, RECHERCHE, SETTINGS],
+  agent_sterilisation: [STERILISATION, SCANNER, ALERTES, RECHERCHE, SETTINGS],
   // Carnet du 19/09 : le résident consulte tout le programme (le tableau de
   // bord le lui montre dans l'ordre acte, heure, salle, chirurgien,
   // instrumentiste) et les dossiers. Il n'a aucun écran d'action.
-  resident: [DASHBOARD, INTERVENTIONS, ALERTES, RECHERCHE, SETTINGS],
+  resident: [DASHBOARD, INTERVENTIONS, SCANNER, ALERTES, RECHERCHE, SETTINGS],
 };
 
 /**

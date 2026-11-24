@@ -1,4 +1,27 @@
-import { matriceQr, svgQr } from '../qr';
+import { contenuEtiquette, lireEtiquette, matriceQr, svgQr } from '../qr';
+
+describe('Texte des étiquettes', () => {
+  const secret = 'a3'.repeat(32);
+
+  it("met le secret après le # de l'adresse, jamais dans le chemin", () => {
+    expect(contenuEtiquette(secret, 'https://blocnova.vercel.app/')).toBe(`https://blocnova.vercel.app/b#${secret}`);
+    expect(contenuEtiquette(secret, null)).toBe(secret);
+  });
+
+  it('relit les étiquettes nouvelles et celles déjà imprimées', () => {
+    expect(lireEtiquette(`https://blocnova.vercel.app/b#${secret}`)).toBe(secret);
+    expect(lireEtiquette(`  ${secret.toUpperCase()}\n`)).toBe(secret);
+    expect(lireEtiquette(`#${secret}`)).toBe(secret);
+  });
+
+  it("ne prend pour un secret ni un code de boîte, ni une autre adresse", () => {
+    expect(lireEtiquette('TRAY-1601-GEN')).toBeNull();
+    expect(lireEtiquette('INS-PIN-KOC')).toBeNull();
+    expect(lireEtiquette('https://example.com/page#section')).toBeNull();
+    expect(lireEtiquette(secret.slice(1))).toBeNull();
+    expect(lireEtiquette('')).toBeNull();
+  });
+});
 
 describe('QR des étiquettes', () => {
   const secret = 'a3'.repeat(32); // un secret de boîte : 64 caractères hexadécimaux
