@@ -18,18 +18,18 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import (KeepTogether, PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table,
                                 TableStyle)
 
-VERSION = '1.6.0'
-DATE = '17 octobre 2026'
+VERSION = '2.5.0'
+DATE = '24 novembre 2026'
 URL = 'https://blocnova.vercel.app'
 RACINE = os.path.join(os.path.dirname(__file__), '..', '..')
 POLICES = os.path.join(RACINE, 'node_modules', '@expo-google-fonts')
 
 # La charte de l'application (src/theme/tokens.ts).
-PRIMAIRE = colors.HexColor('#005e55')
+PRIMAIRE = colors.HexColor('#144aa6')
 TEXTE = colors.HexColor('#101828')
-SECONDAIRE = colors.HexColor('#344054')
-FILET = colors.HexColor('#d0d5dd')
-FOND = colors.HexColor('#eef0f3')
+SECONDAIRE = colors.HexColor('#3d4a60')
+FILET = colors.HexColor('#e2ecf5')
+FOND = colors.HexColor('#f1f6fa')
 ERREUR = colors.HexColor('#a51717')
 
 for nom, chemin in [('Inter', 'inter/400Regular/Inter_400Regular.ttf'),
@@ -179,6 +179,37 @@ def contenu():
                 'Traçabilité : le cycle non conforme et la liste des patients exposés, avec la boîte impliquée.'),
           Spacer(1, 10)]
 
+    # ---- 2b. Parcours complémentaire (1.8 à 2.5) -----------------------------
+    c += [P('Parcours complémentaire, si le temps le permet', 'h1'),
+          P('Chaque étape tient en deux minutes ; choisir selon les questions du jury.'),
+          Spacer(1, 6),
+          etape(9, 'Réserver, puis remplacer une boîte', 'BN-10004 · instrumentiste',
+                'Fiche de l’intervention 1 → <b>Boîtes réservées</b> : une boîte y est déjà réservée. La réserver pour '
+                'une autre intervention du jour est refusé, comme son scan. <b>Remplacer</b> propose les boîtes stériles '
+                'du même type : en choisir une, donner le motif ; le remplacement est tracé sur la fiche de la boîte.'),
+          etape(10, 'Le circuit retour → libération', 'BN-10006 · agent de stérilisation',
+                'Tableau de bord : <b>Boîtes à traiter</b>, la plus attendue d’abord, avec « Je m’en occupe ». Une boîte '
+                'revenue suit retour, prédésinfection, lavage, contrôle, conditionnement, dans l’ordre imposé par la base. '
+                'Un cycle se clôture « en attente de l’indicateur biologique » : ses boîtes ne se scannent pas avant la lecture.'),
+          etape(11, 'Comptage des instruments et non-conformité', 'BN-10004 · instrumentiste',
+                'Per-op de l’intervention 4 : compter la boîte ligne par ligne. Un manquant au compte final ouvre une '
+                'non-conformité critique et bloque la clôture. Écran Non-conformités : l’assigner (surveillante), '
+                'joindre une photo, la clôturer avec l’action corrective.'),
+          etape(12, 'Endoscope et test d’étanchéité', 'BN-10004 ou BN-10006',
+                'Matériel → Gastroscope → contrôle « après utilisation ». Sans test d’étanchéité : refus. Test « Fuite » : '
+                'l’appareil passe hors service et une non-conformité critique s’ouvre ; seul l’agent ou la surveillante le remet en service.'),
+          etape(13, 'Stocks, coûts, retards, gardes', 'BN-10002 · surveillante',
+                'Stocks : un article sous son seuil, les lots proches de la péremption, le coût des consommables sur 30 jours. '
+                'Pilote : les retards au démarrage par cause, par salle et par acte, jamais par personne. Gardes : les sept '
+                'jours à venir ; une personne absente ne peut pas être mise de garde.'),
+          etape(14, 'Formation et téléphone', 'tout rôle',
+                'Formation : photothèque des instruments, quiz, fiches des boîtes, étapes du retraitement, sans rien enregistrer. '
+                'Sur un téléphone : quatre onglets en bas, le reste sous « Plus » ; l’état de la connexion reste visible.'),
+          Spacer(1, 6),
+          encadre('Administrateur', 'Le rôle Administrateur gère comptes, rôles et réglages, sans aucune donnée patient : la base '
+                  'ne lui en rend aucune. Seuls le chef de service et l’administrateur attribuent les rôles de direction.'),
+          Spacer(1, 10)]
+
     # ---- 3. Points forts et questions ---------------------------------------
     c += [P('3. Ce qu’il faut faire remarquer', 'h1'),
           *puces(['Une boîte non stérile est refusée par la base avant d’entrer en salle.',
@@ -216,6 +247,10 @@ def contenu():
 
     # ---- 4. Après --------------------------------------------------------
     c += [P('4. Après la démonstration', 'h1'),
+          encadre('Le matin du jury', 'Dans le dossier du projet : <font name="Mono">npm run demo:reset</font>. Les interventions '
+                  'de démonstration sont datées du jour : préparée la veille, la démonstration serait vide. Puis '
+                  '<font name="Mono">npm run demo:check</font> vérifie chaque écran de chaque rôle, sur PC et téléphone (311 contrôles).'),
+          Spacer(1, 6),
           *puces(['Paramètres → Déconnexion dans chaque fenêtre ; fermer les fenêtres privées.',
                   'Ne jamais photographier un écran qui montre une identité patient, même fictive.',
                   'Pour rejouer le parcours, le responsable technique relance la préparation de la démonstration ; '
@@ -235,6 +270,8 @@ def contenu():
           Spacer(1, 8), P('Vérification technique avant le jury', 'h1'),
           P('Depuis le dossier du projet, la répétition automatique rejoue le parcours contre le site hébergé :'),
           Spacer(1, 3),
+          P('npm run demo:reset', 'mono'),
+          P('npm run demo:check', 'mono'),
           P('BASE_URL=https://blocnova.vercel.app node scripts/demo/rehearsal.mjs', 'mono'),
           P('BASE_URL=https://blocnova.vercel.app node scripts/demo/recognition-check.mjs', 'mono'),
           Spacer(1, 10),
