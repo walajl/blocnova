@@ -179,7 +179,7 @@ def contenu():
     c += [P('Avant d’ouvrir une boîte', 'h2'),
           P('L’association demande deux vérifications : <b>emballage intact</b> et <b>indicateur viré</b>. Un « non » '
             'met la boîte hors service et ouvre une non-conformité. Une boîte périmée, non stérile, en attente de '
-            'libération ou réservée par une autre intervention est refusée par la base.'),
+            'ou en attente de libération est refusée par la base.'),
           encadre('À retenir', 'Le scan atteste la lecture de l’étiquette, pas le contenu. Le contenu se vérifie à '
                   'l’ouverture, puis se compte.')]
 
@@ -335,7 +335,6 @@ def contenu():
     c += section('12. Questions fréquentes')
     c += [tableau(['Situation', 'Que faire'], [
               ['« Boîte périmée » au scan', 'Elle doit repasser en retraitement ; prenez une autre boîte stérile.'],
-              ['« Boîte réservée » au scan', 'Elle est prévue pour une autre intervention qui chevauche la vôtre.'],
               ['La clôture est refusée', 'Le message dit ce qui manque : compte final d’une boîte, écart ouvert ou '
                'compresses qui ne tombent pas juste.'],
               ['Une étape de retraitement est refusée', 'L’ordre est imposé ; faites l’étape précédente.'],
