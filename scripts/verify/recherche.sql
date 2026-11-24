@@ -46,7 +46,8 @@ begin
   perform pg_temp.verdict(v_n > 0, 'CONTRÔLE POSITIF : l''agent trouve les boîtes');
 
   v_n := pg_temp.compter(v_chef, $q$select 1 from public.rechercher('kocher') where genre = 'instrument'$q$);
-  perform pg_temp.verdict(v_n = 1, 'un instrument se trouve par son nom');
+  -- >= 1 since the Holtex catalogue (15/10): « Pince de Rochester-Péan (Kocher sans griffes) » matches too.
+  perform pg_temp.verdict(v_n >= 1, 'un instrument se trouve par son nom');
   v_n := pg_temp.compter(v_chef, $q$select 1 from public.rechercher('equipe a') where genre = 'equipe'$q$);
   perform pg_temp.verdict(v_n = 1, 'une équipe se trouve par son nom, sans accent');
   v_n := pg_temp.compter(v_chef, $q$select 1 from public.rechercher('bloc b') where genre = 'salle'$q$);

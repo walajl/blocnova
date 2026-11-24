@@ -221,6 +221,15 @@ on conflict (code) do update set statut = 'disponible', motif_hors_service = nul
 
 -- 7. Organisation and steering (2.1 to 2.2), so each new screen has something to show.
 --
+-- 2.5.0 first used dddddddd-… then eeeeeeee-… here, ids that the bypass, intraop and
+-- recall suites insert, which then failed on a duplicate key: remove those demo rows.
+-- 0d0d0d0d- is used by nothing else (grep before reusing a prefix).
+delete from public.interventions
+ where id in ('eeeeeeee-0000-0000-0000-000000000001', 'eeeeeeee-0000-0000-0000-000000000002',
+              'eeeeeeee-0000-0000-0000-000000000003',
+              'dddddddd-0000-0000-0000-000000000001', 'dddddddd-0000-0000-0000-000000000002',
+              'dddddddd-0000-0000-0000-000000000003') and is_synthetic and statut = 'planifiee';
+
 -- Tomorrow: three cases on procedures that have tray needs, so « Préparation de
 -- demain » (agent's dashboard) and the 18:00 alert are not empty.
 insert into public.interventions (id, patient_id, acte_id, salle_id, chirurgien_id, instrumentiste_id, panseur_id,
@@ -233,9 +242,9 @@ select v.id::uuid,
        (select id from public.profiles where matricule = 'BN-10004'),
        (select id from public.profiles where matricule = 'BN-10005'),
        current_date + 1 + v.heure, 'planifiee', true
-  from (values ('dddddddd-0000-0000-0000-000000000001', 0, 'VIS-CHO', 'BN-10003', time '08:30'),
-               ('dddddddd-0000-0000-0000-000000000002', 1, 'ORT-PTH', 'BN-10007', time '09:00'),
-               ('dddddddd-0000-0000-0000-000000000003', 2, 'GYN-HYS', 'BN-10008', time '11:00')) v(id, n, acte, chir, heure)
+  from (values ('0d0d0d0d-0000-0000-0000-000000000001', 0, 'VIS-CHO', 'BN-10003', time '08:30'),
+               ('0d0d0d0d-0000-0000-0000-000000000002', 1, 'ORT-PTH', 'BN-10007', time '09:00'),
+               ('0d0d0d0d-0000-0000-0000-000000000003', 2, 'GYN-HYS', 'BN-10008', time '11:00')) v(id, n, acte, chir, heure)
 on conflict (id) do update
    set date_prevue = excluded.date_prevue, statut = 'planifiee', heure_debut = null, heure_fin = null,
        motif_retard = null, retard_commentaire = null;
@@ -253,7 +262,7 @@ select current_date + d, p.id, g.type, (select id from public.profiles where mat
 on conflict do nothing;
 
 -- One tray reserved for today's first case, so its page shows the reservation card in use.
-delete from public.reservations_boite where intervention_id::text like 'cccccccc-%' or intervention_id::text like 'dddddddd-%';
+delete from public.reservations_boite where intervention_id::text like 'cccccccc-%' or intervention_id::text like '0d0d0d0d-%';
 insert into public.reservations_boite (intervention_id, boite_id, reserve_par)
 select 'cccccccc-0000-0000-0000-000000000001', b.id, (select id from public.profiles where matricule = 'BN-10004')
   from public.boites b
@@ -267,7 +276,7 @@ update public.interventions
                              'patient_non_pret', 'urgence', 'consommable_manquant'])[1 + abs(hashtext(id::text)) % 7]
  where is_synthetic and motif_retard is null
    and heure_debut > date_prevue + interval '15 minutes'
-   and id::text not like 'cccccccc-%' and id::text not like 'dddddddd-%';
+   and id::text not like 'cccccccc-%' and id::text not like '0d0d0d0d-%';
 
 select 'trays sterile'   as item, count(*)::text from public.boites where statut = 'sterile'
 union all select 'trays awaiting', count(*)::text from public.boites where statut = 'a_steriliser'
