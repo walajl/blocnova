@@ -222,8 +222,8 @@ BLOCNOVA_VERIFY_URL="postgresql://postgres.${SUPABASE_PROJECT_REF}:${SUPABASE_DB
 ```
 
 Without psql (none on this PC), one suite runs against the hosted project with
-`node scripts/verify/psql-lite.mjs scripts/verify/<suite>.sql` (it understands `echo`,
-`set`, one-line `gset` and `:'var'`; every suite rolls back). All passed on 25/11/2026,
+`node scripts/verify/psql-lite.mjs scripts/verify/<suite>.sql` (it understands `\echo`,
+`\set`, one-line `\gset` and `:'var'`; every suite rolls back). All passed on 25/11/2026,
 bypass included. Demo data must never reuse a suite's fixed ids (grep the prefix first).
 
 `capacites.sql` pins which roles each gated function admits, and
