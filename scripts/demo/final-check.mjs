@@ -13,7 +13,7 @@
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { chromium } = require('playwright');
+const { chromium } = require('playwright-core');
 
 const BASE = process.env.BASE_URL ?? 'https://blocnova.vercel.app';
 const PREFIX = new URL(BASE).pathname.replace(/\/$/, '');
@@ -22,13 +22,15 @@ const CASE4 = 'cccccccc-0000-0000-0000-000000000004';
 const TRAY = process.env.TRAY_ID ?? '';
 
 const ROLES = [
-  { m: 'BN-10001', role: 'chef_service', landing: '/', extra: [`/interventions/${CASE1}`, '/sterilisation/cycles', ...(TRAY ? [`/sterilisation/${TRAY}`] : [])] },
-  { m: 'BN-10002', role: 'surveillant', landing: '/', extra: [`/interventions/${CASE4}/cloture`, '/sterilisation/nouveau'] },
-  { m: 'BN-10003', role: 'chirurgien', landing: '/agenda', extra: [`/interventions/${CASE4}`, `/interventions/${CASE4}/compte-rendu`] },
-  { m: 'BN-10004', role: 'instrumentiste', landing: '/interventions', extra: [`/interventions/${CASE1}`, `/interventions/${CASE4}/per-op`] },
-  { m: 'BN-10005', role: 'panseur', landing: '/interventions', extra: [`/interventions/${CASE4}/cloture`, `/interventions/${CASE1}`] },
-  { m: 'BN-10006', role: 'agent_sterilisation', landing: '/sterilisation', extra: ['/sterilisation/nouveau', '/sterilisation/cycles', '/sterilisation/apprendre'] },
-  { m: 'BN-10013', role: 'resident', landing: '/', extra: [`/interventions/${CASE1}`] },
+  // Since 1.7 every role lands on its own dashboard at « / ». The screens of 1.8 to
+  // 2.5 are listed so the phone pass opens them too (it only clicks the bottom tabs).
+  { m: 'BN-10001', role: 'chef_service', landing: '/', extra: [`/interventions/${CASE1}`, '/sterilisation/cycles', ...(TRAY ? [`/sterilisation/${TRAY}`] : []), '/stocks', '/materiel', '/statistiques', '/journal', '/personnel', '/non-conformites'] },
+  { m: 'BN-10002', role: 'surveillant', landing: '/', extra: [`/interventions/${CASE4}/cloture`, '/sterilisation/nouveau', '/gardes', '/releve', '/boites'] },
+  { m: 'BN-10003', role: 'chirurgien', landing: '/', extra: [`/interventions/${CASE4}`, `/interventions/${CASE4}/compte-rendu`, '/messages', '/formation'] },
+  { m: 'BN-10004', role: 'instrumentiste', landing: '/', extra: [`/interventions/${CASE1}`, `/interventions/${CASE4}/per-op`, '/materiel', '/scanner'] },
+  { m: 'BN-10005', role: 'panseur', landing: '/', extra: [`/interventions/${CASE4}/cloture`, `/interventions/${CASE1}`, '/non-conformites'] },
+  { m: 'BN-10006', role: 'agent_sterilisation', landing: '/', extra: ['/sterilisation/nouveau', '/sterilisation/cycles', '/sterilisation/apprendre', '/rapports', '/boites'] },
+  { m: 'BN-10013', role: 'resident', landing: '/', extra: [`/interventions/${CASE1}`, '/gardes'] },
 ];
 // Search is in every role's navigation, but under "Plus" on phones: open it
 // directly as well, so no role can lose it without this noticing.
@@ -40,7 +42,8 @@ const check = (name, ok, detail = '') => {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? ' — ' + detail : ''}`);
 };
 
-const browser = await chromium.launch(process.env.PW_CHROME ? { executablePath: process.env.PW_CHROME } : {});
+// Le Chrome installé sur le PC : pas de navigateur à télécharger.
+const browser = await chromium.launch(process.env.PW_CHROME ? { executablePath: process.env.PW_CHROME } : { channel: 'chrome' });
 
 async function open(matricule, viewport) {
   const page = await browser.newPage({ viewport });
