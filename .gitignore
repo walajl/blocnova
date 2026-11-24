@@ -58,3 +58,6 @@ backend/target/
 # Local E2E evidence
 work/e2e/
 ml/instruments/web/travail/
+
+# Captures de npm run demo:check (données de démonstration, régénérées à chaque passage)
+output/captures/

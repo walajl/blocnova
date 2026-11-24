@@ -10,6 +10,7 @@
  *   BASE_URL=https://blocnova.vercel.app node scripts/demo/final-check.mjs
  *   PW_CHROME=<chrome.exe> to use a local Chromium instead of Playwright's.
  */
+import fs from 'node:fs';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
@@ -72,12 +73,27 @@ async function go(page, path) {
   await page.waitForTimeout(3500);
 }
 
+// Every page the check opens is saved as a picture, for a person (or the
+// assistant) to look at: alignment and readability are not things a script can judge.
+// output/captures/<n>-<telephone|pc>-<path>.png, emptied at each run.
+const CAPTURES = new URL('../../output/captures/', import.meta.url);
+fs.rmSync(CAPTURES, { recursive: true, force: true });
+fs.mkdirSync(CAPTURES, { recursive: true });
+let numero = 0;
+async function capture(page) {
+  const largeur = page.viewportSize()?.width ?? 0;
+  const chemin = new URL(page.url()).pathname.replace(/^\/+|\/+$/g, '').replace(/[^a-z0-9-]+/gi, '_') || 'accueil';
+  const nom = `${String(++numero).padStart(3, '0')}-${largeur < 600 ? 'telephone' : 'pc'}-${chemin.slice(0, 60)}.png`;
+  await page.screenshot({ path: new URL(nom, CAPTURES), fullPage: true }).catch(() => {});
+}
+
 async function screenOk(page) {
   // Give a slow screen the time to draw before calling it blank: a fixed delay
   // alone once failed a case screen that was simply still loading.
   await page
     .waitForFunction(() => document.body.innerText.replace(/\s+/g, '').length >= 60, null, { timeout: 15000 })
     .catch(() => {});
+  await capture(page);
   const text = await page.locator('body').innerText();
   if (/Une erreur inattendue est survenue/.test(text)) return 'error boundary';
   if (/Une erreur est survenue/.test(text)) return 'error state';
