@@ -85,10 +85,27 @@ services:
       SEED_SELF_HOST: "true"
       RLIMIT_NOFILE: "10000"
 
+  # The one server function, admin-users: Personnel creates, deactivates and
+  # re-roles accounts through it (2.3). It imports supabase-js from esm.sh, so
+  # its first start needs internet; Deno caches the module afterwards.
+  functions:
+    image: supabase/edge-runtime:v1.67.4
+    restart: unless-stopped
+    environment:
+      SUPABASE_URL: http://kong:8000
+      SUPABASE_ANON_KEY: ${ANON_KEY}
+      SUPABASE_SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY}
+      ALLOWED_ORIGINS: ${SITE_URL}
+    volumes:
+      - ../supabase/functions:/home/deno/functions:ro
+    # One function, so it is the main service: no router needed. It checks the
+    # caller's token and role itself.
+    command: ["start", "--main-service", "/home/deno/functions/admin-users"]
+
   kong:
     image: kong:2.8.1
     restart: unless-stopped
-    depends_on: [auth, rest, realtime]
+    depends_on: [auth, rest, realtime, functions]
     environment:
       KONG_DATABASE: "off"
       KONG_DECLARATIVE_CONFIG: /home/kong/kong.yml

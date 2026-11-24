@@ -1,0 +1,130 @@
+# BlocNova à l'hôpital : guide d'installation
+
+Pour la personne qui installe BlocNova sur le serveur de l'hôpital, après la
+démonstration. Tout tourne sur une machine du réseau de l'hôpital : aucune donnée
+patient ne sort de l'établissement, rien ne se met en pause, aucun abonnement.
+
+> **À faire d'abord sur une machine d'essai.** Ce kit n'a pas encore été déroulé
+> sur un vrai serveur. Une première installation à blanc (une heure) révèle ce
+> qu'un document ne peut pas prévoir.
+
+## 0. Avant de commencer
+
+| Besoin | Détail |
+|---|---|
+| Une machine allumée en permanence | Ubuntu 22.04 ou 24.04, 8 Go de mémoire, 100 Go de disque SSD. Elle reste allumée : on opère la nuit. |
+| Une adresse IP fixe | Réservation DHCP auprès du service informatique, par exemple `192.168.1.50`. Si elle change, chaque téléphone doit être repointé. |
+| Internet, le jour de l'installation | Pour télécharger Docker, les images et le module de la fonction de comptes. Ensuite, le réseau de l'hôpital suffit. |
+| Les accords | Direction, service informatique, et l'autorisation de l'INPDP pour les données de santé. |
+
+## 1. Préparer la machine
+
+```bash
+sudo apt update && sudo apt install -y git curl openssl
+curl -fsSL https://get.docker.com | sudo sh
+sudo usermod -aG docker $USER     # puis se déconnecter et se reconnecter
+git clone <adresse du dépôt BlocNova> blocnova && cd blocnova
+```
+
+## 2. Générer les secrets
+
+```bash
+bash deploy/scripts/generer-secrets.sh 192.168.1.50   # l'adresse IP du serveur
+```
+
+Le script écrit `deploy/.env` avec des mots de passe et des clés neufs, et affiche
+la clé publique de l'application (`ANON_KEY`). **Gardez une copie de `deploy/.env`
+hors du serveur** (coffre, clé USB rangée sous clé) : sans elle, une sauvegarde ne se
+restaure pas.
+
+## 3. Démarrer
+
+```bash
+cd deploy && docker compose up -d && cd ..
+docker compose -f deploy/docker-compose.yml ps    # tout doit être « running »
+```
+
+## 4. Créer la base, sans données de démonstration
+
+```bash
+cp deploy/sql/donnees_hopital.exemple.sql deploy/sql/donnees_hopital.sql
+nano deploy/sql/donnees_hopital.sql    # vos salles, blocs, équipes, actes, consommables, autoclaves
+bash deploy/scripts/installer-base.sh deploy/sql/donnees_hopital.sql
+```
+
+Le script applique toutes les migrations, le catalogue des 570 instruments, les
+empreintes de référence de l'IA, vos données, et programme l'alerte de 18 h
+(boîtes nécessaires le lendemain). Il refuse de tourner deux fois.
+
+Les dessins du catalogue Holtex (affichés à côté des propositions de l'IA) ne sont
+pas dans le dépôt : ce sont les images de Holtex. Les charger est facultatif
+(`ml/instruments/catalogue/dessins_sql.py`, depuis le PDF du catalogue).
+
+## 5. Le premier compte
+
+```bash
+bash deploy/scripts/premier-chef.sh BN-00001 Prénom Nom
+```
+
+Le code d'accès s'affiche une seule fois : remettez-le en main propre. Ce chef de
+service crée ensuite tous les autres comptes depuis **Personnel**, et peut nommer
+un **Administrateur** (comptes et réglages, sans accès aux données patient).
+
+## 6. Publier l'application
+
+Sur un poste de développement, avec le dépôt :
+
+```bash
+# .env du poste : l'adresse du serveur et la clé publique affichée à l'étape 2
+EXPO_PUBLIC_SUPABASE_URL=http://192.168.1.50:8000
+EXPO_PUBLIC_SUPABASE_ANON_KEY=<ANON_KEY>
+
+npx expo export --platform web --clear
+# copier le contenu de dist/ dans deploy/www/ sur le serveur
+```
+
+Les PC ouvrent `http://192.168.1.50`. Pour les téléphones Android : mettre la même
+adresse et la même clé dans le profil `preview` de `eas.json`, construire l'APK avec
+`npx eas-cli build -p android --profile preview`, puis le déposer en
+`deploy/www/app.apk` ; le personnel le télécharge depuis `http://192.168.1.50/app.apk`.
+
+## 7. Vérifier
+
+- Se connecter avec le premier compte, créer un compte de chaque rôle dans Personnel.
+- Créer une boîte, une intervention, l'associer, compter, clôturer.
+- Lancer une alerte et vérifier qu'elle arrive en direct sur un autre poste.
+- **Faire un essai de restauration** (étape 8) avant d'accueillir de vraies données.
+
+## 8. Au quotidien
+
+| Tâche | Commande (dans `deploy/`) |
+|---|---|
+| État des services | `docker compose ps` |
+| Journaux | `docker compose logs -f auth rest functions` |
+| Sauvegarde manuelle | `docker compose exec pg-backup /scripts/backup.sh` |
+| Restauration | `gunzip -c backups/blocnova-<date>.sql.gz \| docker compose exec -T db psql -U postgres` |
+
+La sauvegarde automatique tourne chaque nuit à 2 h et garde 30 jours
+(`BACKUP_KEEP_DAYS`). **Copiez `deploy/backups/` chaque semaine sur un autre support**
+(second disque, autre machine) : une sauvegarde sur le même disque disparaît avec lui.
+Restaurez une sauvegarde sur une machine d'essai une fois par mois.
+
+## 9. Mettre à jour BlocNova
+
+```bash
+docker compose -f deploy/docker-compose.yml exec pg-backup /scripts/backup.sh   # d'abord
+git pull
+# appliquer seulement les nouvelles migrations, dans l'ordre :
+docker compose -f deploy/docker-compose.yml exec -T db psql -U postgres -v ON_ERROR_STOP=1 < supabase/migrations/<nouvelle>.sql
+# puis republier l'application (étape 6)
+```
+
+## 10. Avant le premier vrai patient
+
+- [ ] Autorisation INPDP obtenue, responsable des données nommé.
+- [ ] Accord du service informatique (sauvegardes, accès au serveur, réseau).
+- [ ] Une restauration réussie sur une machine d'essai.
+- [ ] Les boîtes réelles et leur composition saisies, les besoins de chaque acte vérifiés.
+- [ ] L'IA : 3 à 5 photos de chaque instrument des boîtes (Stérilisation → Apprendre).
+- [ ] Durée de conservation des données décidée (l'anonymisation est prête).
+- [ ] Un bloc pilote, 4 à 6 semaines **en parallèle du papier**, avant d'abandonner le papier.

@@ -1,5 +1,8 @@
 # BlocNova — hospital deployment
 
+**Installing for real (after the defence): follow [GUIDE_INSTALLATION.md](GUIDE_INSTALLATION.md)**,
+in French, step by step, with no demo data. This README describes the stack.
+
 One machine on the hospital LAN runs everything. Staff PCs open a URL; staff
 phones install an APK from the same address. Nothing is exposed to the
 internet except the WireGuard port, and only if remote access is wanted.
@@ -12,6 +15,7 @@ internet except the WireGuard port, and only if remote access is wanted.
 | `auth` (GoTrue) | Sign-in, and the hook that puts the staff role in the token |
 | `rest` (PostgREST) | The API the app talks to |
 | `realtime` | Live alerts and the supervision board |
+| `functions` (edge runtime) | `admin-users`: Personnel creates and manages accounts |
 | `kong` | API gateway on `:8000` |
 | `nginx` | The web build on `:80`, and `app.apk` |
 | `pg-backup` | Nightly dump, verified and rotated |
@@ -50,6 +54,9 @@ internet except the WireGuard port, and only if remote access is wanted.
    ```
    The seed creates the catalogues and the demonstration accounts. **Delete the
    seeded staff before real use** — they all share a published password.
+   **For real use, do not run the seed at all**: `scripts/installer-base.sh` builds
+   the base without it and `scripts/premier-chef.sh` creates the first account
+   (see the guide).
 
 5. **Publish the app.**
    ```bash

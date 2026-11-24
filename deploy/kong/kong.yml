@@ -39,6 +39,16 @@ services:
       - name: key-auth
         config: { hide_credentials: true }
 
+  # admin-users verifies the caller's token and role itself.
+  - name: functions
+    url: http://functions:9000/
+    routes:
+      - name: functions-route
+        strip_path: true
+        paths: [/functions/v1/]
+    plugins:
+      - name: cors
+
   - name: realtime
     url: http://realtime:4000/socket/
     routes:
