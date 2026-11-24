@@ -11,6 +11,8 @@
  *   PW_CHROME=<chrome.exe> to use a local Chromium instead of Playwright's.
  */
 import fs from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
@@ -76,7 +78,7 @@ async function go(page, path) {
 // Every page the check opens is saved as a picture, for a person (or the
 // assistant) to look at: alignment and readability are not things a script can judge.
 // output/captures/<n>-<telephone|pc>-<path>.png, emptied at each run.
-const CAPTURES = new URL('../../output/captures/', import.meta.url);
+const CAPTURES = fileURLToPath(new URL('../../output/captures/', import.meta.url));
 fs.rmSync(CAPTURES, { recursive: true, force: true });
 fs.mkdirSync(CAPTURES, { recursive: true });
 let numero = 0;
@@ -84,7 +86,7 @@ async function capture(page) {
   const largeur = page.viewportSize()?.width ?? 0;
   const chemin = new URL(page.url()).pathname.replace(/^\/+|\/+$/g, '').replace(/[^a-z0-9-]+/gi, '_') || 'accueil';
   const nom = `${String(++numero).padStart(3, '0')}-${largeur < 600 ? 'telephone' : 'pc'}-${chemin.slice(0, 60)}.png`;
-  await page.screenshot({ path: new URL(nom, CAPTURES), fullPage: true }).catch(() => {});
+  await page.screenshot({ path: join(CAPTURES, nom), fullPage: true }).catch((e) => console.log(`capture ${nom} : ${e.message}`));
 }
 
 async function screenOk(page) {
@@ -140,11 +142,16 @@ for (const r of ROLES) {
   const hrefs = await page.evaluate(() =>
     [...document.querySelectorAll('[role="link"]')].map((a) => a.textContent?.trim()).filter(Boolean),
   );
-  const navCount = hrefs.length;
-  const links = page.locator('[role="link"]');
-  for (let i = 0; i < navCount; i++) {
-    const label = (await links.nth(i).innerText()).trim();
-    await links.nth(i).click();
+  // Each page has its own links (the dashboard's tiles, a table's « Voir »): count
+  // them once on the landing page, then come back to it and find each by its name.
+  for (const label of [...new Set(hrefs)]) {
+    await go(page, r.landing);
+    const lien = page.locator('[role="link"]').filter({ hasText: label }).first();
+    const trouve = await lien.click({ timeout: 10000 }).then(() => true, () => false);
+    if (!trouve) {
+      check(`${r.role} · PC · ${label}`, false, 'lien introuvable');
+      continue;
+    }
     await page.waitForTimeout(3500);
     const problem = await screenOk(page);
     check(`${r.role} · PC · ${label}`, !problem, problem ?? new URL(page.url()).pathname);
