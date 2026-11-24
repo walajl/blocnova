@@ -1,7 +1,7 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Card, Input, Row, Screen, SkeletonList, Text, useRowDirection } from '@/components/ui';
 import { BoiteStatusChip } from '@/features/sterilisation/components/BoiteStatusChip';
@@ -35,6 +35,8 @@ export default function BoitesScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const rowDirection = useRowDirection();
+  // Sur un téléphone, l'expiration et le statut passent sous le nom : sinon le nom n'a plus de place.
+  const etroit = useWindowDimensions().width < 640;
   const { data: boites, isPending } = useBoites();
   const [recherche, setRecherche] = useState('');
   const [filtre, setFiltre] = useState<Filtre>('toutes');
@@ -111,11 +113,23 @@ export default function BoitesScreen() {
                 <Text variant="monoData" tone="onSurfaceVariant">
                   {b.code}
                 </Text>
+                {etroit ? (
+                  <Row style={[styles.sousLigne, rowDirection]}>
+                    <BoiteStatusChip boite={b} />
+                    <Text variant="labelSm" tone="onSurfaceVariant">
+                      {t('colExpiration')} {formatDate(b.date_expiration)}
+                    </Text>
+                  </Row>
+                ) : null}
               </View>
-              <Text variant="labelSm" tone="onSurfaceVariant" style={styles.expire}>
-                {t('colExpiration')} {formatDate(b.date_expiration)}
-              </Text>
-              <BoiteStatusChip boite={b} />
+              {etroit ? null : (
+                <>
+                  <Text variant="labelSm" tone="onSurfaceVariant" style={styles.expire}>
+                    {t('colExpiration')} {formatDate(b.date_expiration)}
+                  </Text>
+                  <BoiteStatusChip boite={b} />
+                </>
+              )}
               <MaterialCommunityIcons name="chevron-right" size={20} color={color.onSurfaceVariant} />
             </Pressable>
           ))
@@ -145,4 +159,5 @@ const styles = StyleSheet.create({
   filet: { borderTopColor: color.outlineVariant, borderTopWidth: StyleSheet.hairlineWidth },
   survol: { backgroundColor: color.surfaceContainerLow },
   expire: { minWidth: 130 },
+  sousLigne: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: 4 },
 });

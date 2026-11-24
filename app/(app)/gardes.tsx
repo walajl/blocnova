@@ -209,8 +209,11 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
     borderWidth: 1,
     justifyContent: 'center',
+    // Un nom long (« … · déjà de garde ») revient à la ligne au lieu de sortir de l'écran du téléphone.
+    maxWidth: '100%',
     minHeight: touchTarget,
     paddingHorizontal: space.md,
+    paddingVertical: space.xs,
   },
   choixActif: { backgroundColor: color.primary, borderColor: color.primary },
   saisie: {
