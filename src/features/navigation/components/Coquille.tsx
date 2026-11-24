@@ -1,9 +1,10 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { usePathname, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { onlineManager, useMutationState } from '@tanstack/react-query';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Image, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, type ViewStyle } from 'react-native';
 
-import { LanguageToggle, Row, Text, useRowDirection } from '@/components/ui';
+import { LanguageToggle, Row, SyncIndicator, Text, useRowDirection, type SyncStatus } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useTranslation } from '@/i18n';
 import { color, fontFamily, radius, space, touchTarget } from '@/theme/tokens';
@@ -137,12 +138,28 @@ function useHorloge() {
   return maintenant;
 }
 
+/**
+ * L'état de la connexion, toujours visible (CLAUDE.md : « Offline is always a
+ * visible state »). Hors ligne, les écrans gardent ce qu'ils ont lu, en mémoire
+ * seulement : rien de clinique n'est écrit sur l'appareil. Une écriture qui n'a
+ * pas atteint le serveur attend le retour du réseau et se compte ici.
+ */
+function useConnexion(): { statut: SyncStatus; enAttente: number } {
+  const enLigne = useSyncExternalStore(
+    (prevenir) => onlineManager.subscribe(() => prevenir()),
+    () => onlineManager.isOnline(),
+  );
+  const enAttente = useMutationState({ filters: { status: 'pending' }, select: (m) => m.state.isPaused }).filter(Boolean).length;
+  return { statut: !enLigne ? 'offline' : enAttente > 0 ? 'pending' : 'connected', enAttente };
+}
+
 export function BarreHaute({ nbAlertes, avecScanner }: { nbAlertes: number; avecScanner: boolean }) {
   const { t, locale } = useTranslation();
   const router = useRouter();
   const rowDirection = useRowDirection();
   const { profile, role } = useAuth();
   const maintenant = useHorloge();
+  const connexion = useConnexion();
   const [recherche, setRecherche] = useState('');
   const [menu, setMenu] = useState(false);
 
@@ -185,6 +202,8 @@ export function BarreHaute({ nbAlertes, avecScanner }: { nbAlertes: number; avec
           </Text>
         </Pressable>
       ) : null}
+
+      <SyncIndicator status={connexion.statut} pendingCount={connexion.enAttente} />
 
       <Pressable
         accessibilityRole="button"
@@ -283,6 +302,7 @@ export function EnTeteMobile({ nbAlertes }: { nbAlertes: number }) {
   const { profile } = useAuth();
   const [menu, setMenu] = useState(false);
   const { t } = useTranslation();
+  const connexion = useConnexion();
 
   return (
     <View style={styles.enTeteConteneur}>
@@ -305,6 +325,7 @@ export function EnTeteMobile({ nbAlertes }: { nbAlertes: number }) {
           </View>
         </Pressable>
       </Row>
+      {connexion.statut !== 'connected' ? <SyncIndicator status={connexion.statut} pendingCount={connexion.enAttente} /> : null}
       {menu ? <MenuProfil fermer={() => setMenu(false)} /> : null}
     </View>
   );

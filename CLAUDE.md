@@ -658,3 +658,12 @@ names, score kept on screen only), tray sheets (reference composition with drawi
 tray per name, sachets excluded), the six reprocessing steps (text in the translations).
 Marked « non officielle » on screen. The drawings are Holtex's, read from
 `instrument_dessins` as in Apprendre: never copied under `public/`.
+
+## Connection state (2.5.0, 24/11/2026)
+
+The shell shows `SyncIndicator` (until then only on the design-system page): always in the
+PC top bar, under the phone header when offline or when writes are waiting (`useConnexion`
+in `Coquille.tsx`: TanStack `onlineManager` + paused mutations). Full offline work (cache
+persisted on the device, checklists queued offline) was **deliberately not built**:
+`query-client.ts` keeps clinical data in memory only so that no patient identity stays on a
+lost or shared device. Paramètres says so in « À venir ».
