@@ -5,6 +5,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { Button, Card, Grid, Row, Screen, SkeletonList, Text } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { peut } from '@/features/navigation/capabilities';
+import { StatistiquesRetards } from '@/features/qualite/components/Pilotage';
 import { enCsv, part, statistiquesPilote } from '@/features/pilote/pilote';
 import { useTranslation, type TranslationKey } from '@/i18n';
 import { space } from '@/theme/tokens';
@@ -129,6 +130,7 @@ export default function StatistiquesScreen() {
           </Bloc>
         </Grid>
       )}
+      {peut(role, 'statistiques') ? <StatistiquesRetards jours={jours} /> : null}
     </Screen>
   );
 }

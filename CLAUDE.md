@@ -605,3 +605,29 @@ Migration `20261124150000_organisation.sql`, suite `organisation` (21 checks).
   in the data, so there is no cost per cycle.
 - `capacites.sql` builds its contract in two `jsonb_build_object` calls: Postgres caps a
   call at 100 arguments.
+
+## Pilotage (2.2.0, 24/11/2026)
+
+Migration `20261124160000_pilotage.sql`, suite `pilotage` (20 checks).
+
+- **Delays**: `interventions.motif_retard` (fixed list) + `retard_commentaire`,
+  `declarer_retard` (capability `retard`); `RetardCard` on the intervention page once the
+  start is more than 15 min late. `statistiques_retards` (chef, surveillante) by cause,
+  room and acte, **never by person**; shown on Pilote.
+- **18:00 alert**: `alerter_preparation_demain()` (anon-callable, idempotent per day and
+  case, no patient name) via Vercel Cron `api/preparation.js` at 17:00 UTC. It uses
+  `preparation_jour_interne` (no role check, not granted to anyone). System alerts have
+  no sender: `alertes.emetteur_id` is nullable, and trigger `alertes_emetteur` stamps the
+  session's own id on every insert (a client can no longer sign an alert as someone else).
+- **Workload** `charge_personnel(jour)`: who is present, cases that day, duty; the Gardes
+  planner ranks by it and disables absent people.
+- **Non-conformity photos** (`anomalie_photos`, ≤ 3, `joindre_photo_anomalie`, capability
+  `signaler`; read follows `anomalies` RLS through the policy's subquery).
+- **Anonymisation** `anonymiser_patients(avant)` (chef de service, date at least one year
+  back, typed confirmation in Paramètres): identity and documents of old patients without
+  a recent case are removed, and stripped from `audit_logs` too (the audit trigger copies
+  identities). The retention period is the hospital's decision, not the app's.
+- **Not done: the Administrateur role.** Accounts are created by the `admin-users` edge
+  function, which admits chef de service and surveillante only; changing that needs a
+  redeploy (Supabase access token, not on this PC), and keeping an administrator away from
+  patient data means reviewing every "any staff" read policy.

@@ -4,10 +4,9 @@ import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { Button, Card, Row, Screen, SkeletonList, Text, useRowDirection } from '@/components/ui';
 import { aujourdhui } from '@/features/absences/absences';
 import { useAuth } from '@/features/auth/AuthProvider';
-import { useCollegues } from '@/features/messages/messages';
 import { peut } from '@/features/navigation/capabilities';
 import { ROLE_LABEL } from '@/features/navigation/routes';
-import { useAnnulerGarde, useGardes, usePlanifierGarde, type Garde } from '@/features/qualite/qualite';
+import { useAnnulerGarde, useChargePersonnel, useGardes, usePlanifierGarde, type Garde } from '@/features/qualite/qualite';
 import { plier } from '@/features/sterilisation/services/catalogue';
 import { useTranslation, type TranslationKey } from '@/i18n';
 import type { AppRole } from '@/types/domain';
@@ -102,19 +101,18 @@ export default function GardesScreen() {
 function Planifier({ jours, libelleJour }: { jours: string[]; libelleJour: (j: string) => string }) {
   const { t } = useTranslation();
   const rowDirection = useRowDirection();
-  const { data: collegues } = useCollegues();
   const planifier = usePlanifierGarde();
   const [jour, setJour] = useState(jours[0]!);
   const [type, setType] = useState<Garde['type']>('nuit');
   const [cherche, setCherche] = useState('');
   const [qui, setQui] = useState<string | null>(null);
+  // Les présents d'abord, les moins chargés ce jour-là en tête (charge_personnel).
+  const { data: charge } = useChargePersonnel(jour);
   const [retour, setRetour] = useState<{ ok: boolean; texte: string } | null>(null);
   const proposes = useMemo(() => {
     const terme = plier(cherche.trim());
-    return (collegues ?? [])
-      .filter((c) => c.role !== 'resident' && (!terme || plier(`${c.prenom} ${c.nom}`).includes(terme)))
-      .slice(0, 8);
-  }, [collegues, cherche]);
+    return (charge ?? []).filter((c) => !terme || plier(`${c.prenom} ${c.nom}`).includes(terme)).slice(0, 8);
+  }, [charge, cherche]);
   const puce = (actif: boolean) => [styles.choix, actif && styles.choixActif];
 
   return (
@@ -150,9 +148,17 @@ function Planifier({ jours, libelleJour }: { jours: string[]; libelleJour: (j: s
       />
       <Row style={[styles.choixLigne, rowDirection]}>
         {proposes.map((c) => (
-          <Pressable key={c.id} accessibilityRole="radio" accessibilityState={{ selected: qui === c.id }} onPress={() => setQui(c.id)} style={puce(qui === c.id)}>
-            <Text variant="labelSm" tone={qui === c.id ? 'onPrimary' : 'onSurface'}>
-              {c.prenom} {c.nom} · {t(ROLE_LABEL[c.role])}
+          <Pressable
+            key={c.profile_id}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: qui === c.profile_id, disabled: c.absent }}
+            disabled={c.absent}
+            onPress={() => setQui(c.profile_id)}
+            style={puce(qui === c.profile_id)}
+          >
+            <Text variant="labelSm" tone={qui === c.profile_id ? 'onPrimary' : c.absent ? 'onSurfaceVariant' : 'onSurface'}>
+              {c.prenom} {c.nom} · {t(ROLE_LABEL[c.role as AppRole])} · {c.absent ? t('guardAbsent') : t('guardLoad', { n: c.interventions })}
+              {c.garde ? ` · ${t('guardAlready')}` : ''}
             </Text>
           </Pressable>
         ))}

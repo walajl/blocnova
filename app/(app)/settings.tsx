@@ -11,6 +11,7 @@ import {
   Text,
 } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { AnonymisationCard } from '@/features/qualite/components/Pilotage';
 import { EtatDuProjet } from '@/features/qualite/components/EtatDuProjet';
 import { useTranslation } from '@/i18n';
 import { color, space } from '@/theme/tokens';
@@ -72,6 +73,7 @@ export default function SettingsScreen() {
           it should not sit in a column where it could be mistaken for one more
           settings tile. */}
       <Button label={t('authSignOut')} variant="danger" block onPress={() => void signOut()} />
+      <AnonymisationCard />
       <EtatDuProjet />
     </Screen>
   );

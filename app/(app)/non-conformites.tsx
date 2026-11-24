@@ -7,6 +7,7 @@ import { useAuth } from '@/features/auth/AuthProvider';
 import { useCollegues } from '@/features/messages/messages';
 import { peut } from '@/features/navigation/capabilities';
 import { useAssignerAnomalie, useCloturerAnomalie, useNonConformites, type NonConformite } from '@/features/qualite/qualite';
+import { PhotosNc } from '@/features/qualite/components/Pilotage';
 import { plier } from '@/features/sterilisation/services/catalogue';
 import { useTranslation, type TranslationKey } from '@/i18n';
 import { color, fontFamily, radius, space, touchTarget } from '@/theme/tokens';
@@ -135,6 +136,7 @@ function CarteNc({ nc }: { nc: NonConformite }) {
           ✓ {t('ncClosedWith', { action: nc.action_corrective ?? nc.resolution ?? '' })}
         </Text>
       ) : null}
+      <PhotosNc ncId={nc.id} ouverte={!nc.resolue_at} />
       {!nc.resolue_at && peut(role, 'assigner') ? <Assigner nc={nc} /> : null}
       {peutClore ? <Clore nc={nc} /> : null}
     </Card>

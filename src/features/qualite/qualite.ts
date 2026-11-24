@@ -533,3 +533,50 @@ export const useCouts = (debut: string, fin: string) =>
   useRpc<CoutIntervention>(['couts', debut, fin], 'couts_periode', { p_debut: debut, p_fin: fin });
 export const useConsommation = (debut: string, fin: string) =>
   useRpc<ConsommationArticle>(['consommation', debut, fin], 'consommation_periode', { p_debut: debut, p_fin: fin });
+
+// --- 2.2 : retards, charge, photos de non-conformité, anonymisation ---
+
+export const MOTIFS_RETARD = ['materiel_indisponible', 'preparation_tardive', 'consommable_manquant', 'salle_non_prete',
+  'equipe_incomplete', 'patient_non_pret', 'urgence', 'autre'] as const;
+export type MotifRetard = (typeof MOTIFS_RETARD)[number];
+export interface HorairesIntervention {
+  id: string;
+  date_prevue: string;
+  heure_debut: string | null;
+  motif_retard: MotifRetard | null;
+  retard_commentaire: string | null;
+}
+export const useHoraires = (cas: string | undefined) =>
+  useListe<HorairesIntervention>(['horaires', cas ?? ''], 'interventions', 'id, date_prevue, heure_debut, motif_retard, retard_commentaire', 'date_prevue', ['id', cas]);
+export const useDeclarerRetard = () =>
+  useGeste((c, a: { cas: string; motif: MotifRetard; commentaire: string }) =>
+    appel(c, 'declarer_retard', { p_intervention_id: a.cas, p_motif: a.motif, p_commentaire: a.commentaire }));
+
+export interface LigneRetard {
+  dimension: 'salle' | 'acte' | 'cause';
+  valeur: string;
+  interventions: number;
+  en_retard: number;
+  retard_moyen_min: number;
+}
+export const useStatistiquesRetards = (debut: string, fin: string) =>
+  useRpc<LigneRetard>(['retards', debut, fin], 'statistiques_retards', { p_debut: debut, p_fin: fin });
+
+export interface ChargePersonne {
+  profile_id: string;
+  nom: string;
+  prenom: string;
+  role: string;
+  absent: boolean;
+  interventions: number;
+  garde: string | null;
+}
+export const useChargePersonnel = (jour: string, actif = true) =>
+  useRpc<ChargePersonne>(['charge', jour], 'charge_personnel', { p_jour: jour }, actif);
+
+export const usePhotosNc = (ncId: string, actif: boolean) =>
+  useListe<{ id: string; contenu: string; ajoute_le: string }>(['photos-nc', actif ? ncId : ''], 'anomalie_photos', 'id, contenu, ajoute_le', 'ajoute_le', ['anomalie_id', actif ? ncId : '']);
+export const useJoindrePhotoNc = () =>
+  useGeste((c, a: { id: string; contenu: string }) => appel(c, 'joindre_photo_anomalie', { p_anomalie_id: a.id, p_contenu: a.contenu }));
+
+export const useAnonymiser = () => useGeste((c, avant: string) => appel<number>(c, 'anonymiser_patients', { p_avant: avant }));

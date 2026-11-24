@@ -64,6 +64,9 @@ const FONCTION_VERS_CAPACITE: Record<string, Capability> = {
   remplacer_boite: 'reserver',
   modifier_composition: 'composer',
   prendre_boite: 'retraiter',
+  declarer_retard: 'retard',
+  joindre_photo_anomalie: 'signaler',
+  anonymiser_patients: 'anonymiser',
 };
 
 describe('capabilities.ts suit le contrat de capacites.sql', () => {

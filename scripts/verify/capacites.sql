@@ -78,7 +78,10 @@ declare
     'annuler_reservation',         'chef_service,instrumentiste,panseur,surveillant',
     'remplacer_boite',             'chef_service,instrumentiste,panseur,surveillant',
     'modifier_composition',        'agent_sterilisation,surveillant',
-    'prendre_boite',               'agent_sterilisation,surveillant'
+    'prendre_boite',               'agent_sterilisation,surveillant',
+    'declarer_retard',             'chef_service,chirurgien,instrumentiste,panseur,surveillant',
+    'joindre_photo_anomalie',      'agent_sterilisation,chef_service,chirurgien,instrumentiste,panseur,surveillant',
+    'anonymiser_patients',         'chef_service'
   );
   v_nom     text;
   v_def     text;

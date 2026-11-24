@@ -47,6 +47,7 @@ import {
 } from '@/features/interventions/types';
 import { peut } from '@/features/navigation/capabilities';
 import { ReservationsCard } from '@/features/qualite/components/Organisation';
+import { RetardCard } from '@/features/qualite/components/Pilotage';
 import { useTranslation, type TranslationKey } from '@/i18n';
 import { color, radius, space, touchTarget } from '@/theme/tokens';
 
@@ -173,6 +174,7 @@ export default function InterventionDetailScreen() {
       <RecommandationsCard interventionId={intervention.id} />
       <TempsOperatoireCard intervention={intervention} />
       <AnomaliesCard intervention={intervention} />
+      <RetardCard interventionId={intervention.id} />
       <ReservationsCard interventionId={intervention.id} />
 
       {/* Scanner un plateau est le geste de l'instrumentiste. Le chirurgien

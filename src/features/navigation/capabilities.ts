@@ -52,7 +52,9 @@ export type Capability =
   | 'controler'        // controler_materiel
   | 'tracer'           // enregistrer_implant, enregistrer_prelevement
   | 'gardes'           // planifier_garde, annuler_garde
-  | 'reserver';        // reserver_boite, annuler_reservation, remplacer_boite
+  | 'reserver'         // reserver_boite, annuler_reservation, remplacer_boite
+  | 'retard'           // declarer_retard
+  | 'anonymiser';      // anonymiser_patients
 
 const PAR_CAPACITE: Record<Capability, readonly AppRole[]> = {
   planifier:  ['chef_service', 'surveillant'],
@@ -107,6 +109,9 @@ const PAR_CAPACITE: Record<Capability, readonly AppRole[]> = {
   controler: ['instrumentiste', 'panseur', 'agent_sterilisation', 'surveillant'],
   tracer: ['chirurgien', 'instrumentiste', 'panseur', 'surveillant'],
   gardes: ['surveillant'],
+  retard: ['chef_service', 'surveillant', 'chirurgien', 'instrumentiste', 'panseur'],
+  // La durée de conservation des dossiers se décide au niveau du service.
+  anonymiser: ['chef_service'],
   reserver: ['chef_service', 'surveillant', 'instrumentiste', 'panseur'],
 };
 
