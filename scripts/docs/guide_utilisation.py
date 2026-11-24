@@ -17,7 +17,7 @@ from reportlab.platypus import CondPageBreak, PageBreak, SimpleDocTemplate, Spac
 import guide_demo as g
 from guide_demo import P, puces, tableau
 
-VERSION = '2.0.0'
+VERSION = '2.2.0'
 DATE = '24 novembre 2026'
 URL = 'https://blocnova.vercel.app'
 
@@ -180,6 +180,15 @@ def contenu():
           P('L’association demande deux vérifications : <b>emballage intact</b> et <b>indicateur viré</b>. Un « non » '
             'met la boîte hors service et ouvre une non-conformité. Une boîte périmée, non stérile '
             'ou en attente de libération est refusée par la base.'),
+          P('Réserver et remplacer', 'h2'),
+          P('Sur la fiche de l’intervention, « Boîtes réservées » : cherchez une boîte et réservez-la. Une boîte réservée '
+            'pour une intervention est refusée à toute autre intervention du même jour, à la réservation comme au scan. '
+            '« En secours » ne bloque pas la boîte. « Remplacer » propose les boîtes stériles du même type, ou un sachet '
+            'qui contient des instruments communs ; le remplacement se valide avec un motif et reste tracé.'),
+          P('Historique et composition', 'h2'),
+          P('La fiche de la boîte montre tout ce qui lui est arrivé : statuts, retraitement, cycles, interventions, '
+            'emplacements, non-conformités, remplacements, modifications de composition. L’agent et la surveillante '
+            'modifient une quantité ou retirent un instrument avec un motif ; chaque version est gardée.'),
           encadre('À retenir', 'Le scan atteste la lecture de l’étiquette, pas le contenu. Le contenu se vérifie à '
                   'l’ouverture, puis se compte.')]
 
@@ -230,6 +239,11 @@ def contenu():
           P('« Clôturer en attente de l’indicateur » met les boîtes en <b>attente de libération</b> : elles ne se scannent '
             'pas. À la lecture : négatif, elles deviennent stériles (péremption comptée depuis la fin du cycle) ; positif, '
             'elles sont contaminées, une non-conformité critique et une alerte sont créées.'),
+          P('Boîtes à traiter', 'h2'),
+          P('Le tableau de bord de l’agent liste les boîtes à retraiter, à stériliser ou en attente, la plus attendue '
+            'd’abord. « Je m’en occupe » évite que deux agents prennent la même. Une boîte sans mouvement depuis 24 h '
+            'est marquée <b>immobilisée</b>. À 18 h, chaque intervention du lendemain dont les boîtes ne suffisent pas '
+            'alerte la surveillante et l’instrumentiste du cas.'),
           P('Rapports', 'h2'),
           P('L’agent imprime le registre des cycles depuis « Rapports ». Le stock s’imprime depuis « Stocks ».')]
 
@@ -241,7 +255,8 @@ def contenu():
             'cycle non conforme, indicateur positif, boîte bloquée, contrôle de matériel raté.'),
           P('Suivre', 'h2'),
           P('Le chef de service ou la surveillante assigne une personne et une échéance. La personne chargée clôture '
-            'avec l’action corrective, obligatoire. L’historique reste.'),
+            'avec l’action corrective, obligatoire. L’historique reste. Jusqu’à trois photos s’ajoutent à une '
+            'non-conformité ouverte (« Ajouter une photo », depuis le navigateur).'),
           P('Mettre hors service', 'h2'),
           P('Motifs : endommagée, incomplète, emballage ou indicateur non conforme, introuvable. Une boîte hors service ne '
             's’associe plus. Sa remise en service la renvoie au début du retraitement, jamais directement en stock.')]
@@ -260,7 +275,10 @@ def contenu():
     c += [Spacer(1, 4),
           tableau(['Pastille', 'Sens'], [['✓ Suffisant', 'Au-dessus du seuil'], ['▼ Sous le seuil', 'À commander'],
                                          ['! À régulariser', 'Stock négatif : des livraisons n’ont pas été saisies. '
-                                          'Le soin n’est jamais bloqué pour autant.']], [40, 130], mono_col=-1)]
+                                          'Le soin n’est jamais bloqué pour autant.']], [40, 130], mono_col=-1),
+          P('Coûts', 'h2'),
+          P('Sur 30 jours : le coût des consommables par intervention et par article, aux prix unitaires saisis par '
+            'l’hôpital. Un article sans prix n’est pas compté, et l’écran le signale.')]
 
     # ---- 8. Matériel ---------------------------------------------------------
     c += section('8. Matériel suivi')
@@ -296,7 +314,12 @@ def contenu():
             'cette personne sur une intervention ou une garde ce jour-là.'),
           P('Gardes', 'h2'),
           P('Menu <b>Gardes</b> : les sept prochains jours, par jour, nuit et astreinte. Tout le monde les consulte. La '
-            'surveillante planifie (jour, type, personne) et retire une garde en touchant le nom.'),
+            'surveillante planifie (jour, type, personne) et retire une garde en touchant le nom. Les personnes '
+            'proposées sont classées par charge du jour ; un absent ne peut pas être choisi.'),
+          P('Retards', 'h2'),
+          P('Une intervention qui démarre plus de 15 min après l’heure prévue demande sa cause (matériel, préparation, '
+            'consommable, salle, équipe, patient, urgence, autre). Le Pilote en fait des statistiques par cause, par salle '
+            'et par acte, jamais par personne.'),
           P('Relève', 'h2'),
           P('Un écran pour passer le service : interventions en cours, boîtes hors circuit, non-conformités ouvertes, salles '
             'à nettoyer, puis la remarque de relève envoyée à une équipe.'),
@@ -335,6 +358,8 @@ def contenu():
     c += section('12. Questions fréquentes')
     c += [tableau(['Situation', 'Que faire'], [
               ['« Boîte périmée » au scan', 'Elle doit repasser en retraitement ; prenez une autre boîte stérile.'],
+              ['« Réservé pour INT-… » au scan', 'La boîte est prévue pour une autre intervention du jour : prenez-en '
+               'une autre, ou faites annuler la réservation.'],
               ['La clôture est refusée', 'Le message dit ce qui manque : compte final d’une boîte, écart ouvert ou '
                'compresses qui ne tombent pas juste.'],
               ['Une étape de retraitement est refusée', 'L’ordre est imposé ; faites l’étape précédente.'],
@@ -350,12 +375,13 @@ def contenu():
 
     # ---- 13. Ensuite ---------------------------------------------------------
     c += [Spacer(1, 8), P('13. Ce qui est prévu ensuite', 'h1'),
-          P('Ces fonctions ne sont pas dans la version 2.0, et l’application ne les montre pas :')]
+          P('Ces fonctions ne sont pas dans la version 2.2, et l’application ne les montre pas :')]
     c += puces(['Mode formation (photothèque, fiches, quiz d’identification)',
                 'Mode hors connexion avec reprise des saisies',
-                'Rapports automatiques et analyse des retards',
                 'Rôle administrateur (comptes, droits, réglages, sans données patient)'])
-    c += [Spacer(1, 6), P('La liste à jour se trouve dans Paramètres → « BlocNova : état du projet ».', 'petit')]
+    c += [Spacer(1, 6), P('Le chef de service peut anonymiser les dossiers anciens (Paramètres) à une date qu’il '
+                          'choisit, au moins un an en arrière ; la durée de conservation est fixée par l’établissement.'),
+          Spacer(1, 6), P('La liste à jour se trouve dans Paramètres → « BlocNova : état du projet ».', 'petit')]
     return c
 
 
