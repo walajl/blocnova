@@ -12,6 +12,7 @@ import {
   Text,
 } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { DashboardAdministrateur } from '@/features/dashboard/components/DashboardAdministrateur';
 import { DashboardAgent } from '@/features/dashboard/components/DashboardAgent';
 import { DashboardChirurgien } from '@/features/dashboard/components/DashboardChirurgien';
 import { DashboardInstrumentiste } from '@/features/dashboard/components/DashboardInstrumentiste';
@@ -58,6 +59,7 @@ export default function DashboardScreen() {
   if (role === 'instrumentiste') return <Screen><DashboardInstrumentiste /></Screen>;
   if (role === 'panseur') return <Screen><DashboardInstrumentiste champ="panseur_id" /></Screen>;
   if (role === 'agent_sterilisation') return <Screen><DashboardAgent /></Screen>;
+  if (role === 'administrateur') return <Screen><DashboardAdministrateur /></Screen>;
 
   // Carnet du 19/09 : le résident consulte le programme (acte, heure, salle,
   // chirurgien, instrumentiste). Les compteurs de gestion et le rappel sanitaire

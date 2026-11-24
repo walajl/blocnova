@@ -16,7 +16,13 @@ const roles = new Set([
   'panseur',
   'agent_sterilisation',
   'resident',
+  'administrateur',
 ]);
+
+// Les rôles de direction ne se donnent, ne se retirent et ne se gèrent que par un
+// chef de service ou un administrateur ; la base applique la même règle (2.3).
+const direction = new Set(['chef_service', 'administrateur']);
+const gestionnaires = new Set(['chef_service', 'surveillant', 'administrateur']);
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
 const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
@@ -93,12 +99,19 @@ Deno.serve(async (request) => {
       .select('id, role, actif')
       .eq('id', userData.user.id)
       .single();
-    if (actorError || !actor?.actif || !['chef_service', 'surveillant'].includes(actor.role)) {
+    if (actorError || !actor?.actif || !gestionnaires.has(actor.role)) {
       return respond({ message: 'Droits administrateur requis.' }, 403);
     }
 
     const body = await request.json() as Record<string, unknown>;
     const action = body.action;
+    const peutDiriger = direction.has(actor.role);
+
+    // Le compte visé par une action, pour ne pas laisser une surveillante gérer la direction.
+    async function cibleAutorisee(userId: string): Promise<boolean> {
+      const { data } = await admin.from('profiles').select('role').eq('id', userId).single();
+      return !!data && (peutDiriger || !direction.has(data.role));
+    }
 
     if (action === 'create') {
       const matricule = cleanText(body.matricule, 32).toUpperCase();
@@ -109,6 +122,9 @@ Deno.serve(async (request) => {
 
       if (!/^[A-Z0-9-]{2,32}$/.test(matricule) || !nom || !prenom || !roles.has(role)) {
         return respond({ message: 'Matricule, nom, prénom et rôle sont obligatoires.' }, 400);
+      }
+      if (direction.has(role) && !peutDiriger) {
+        return respond({ message: "Seuls le chef de service et l'administrateur créent un compte de direction." }, 403);
       }
 
       const password = temporaryPassword();
@@ -148,7 +164,7 @@ Deno.serve(async (request) => {
     if (action === 'set_active') {
       const userId = cleanText(body.user_id, 64);
       const active = body.active === true;
-      if (!userId || userId === userData.user.id) {
+      if (!userId || userId === userData.user.id || !(await cibleAutorisee(userId))) {
         return respond({ message: 'Action impossible sur ce compte.' }, 400);
       }
 
@@ -175,11 +191,32 @@ Deno.serve(async (request) => {
     if (action === 'reset_password') {
       const userId = cleanText(body.user_id, 64);
       if (!userId) return respond({ message: 'Compte manquant.' }, 400);
+      if (!(await cibleAutorisee(userId))) return respond({ message: 'Action impossible sur ce compte.' }, 403);
       const password = temporaryPassword();
       const { error } = await admin.auth.admin.updateUserById(userId, { password });
       if (error) return respond({ message: error.message }, 409);
       await audit(userData.user.id, 'ADMIN_RESET_PASSWORD', userId, { id: userId });
       return respond({ temporary_password: password });
+    }
+
+    if (action === 'set_role') {
+      const userId = cleanText(body.user_id, 64);
+      const role = cleanText(body.role, 32);
+      if (!userId || userId === userData.user.id || !roles.has(role)) {
+        return respond({ message: 'Action impossible sur ce compte.' }, 400);
+      }
+      if (!(await cibleAutorisee(userId)) || (direction.has(role) && !peutDiriger)) {
+        return respond({ message: 'Seuls le chef de service et l\x27administrateur attribuent les rôles de direction.' }, 403);
+      }
+      const { data: profile, error } = await admin
+        .from('profiles')
+        .update({ role })
+        .eq('id', userId)
+        .select('id, matricule, nom, prenom, role, service_id, actif')
+        .single();
+      if (error || !profile) return respond({ message: error?.message ?? 'Mise à jour impossible.' }, 409);
+      await audit(userData.user.id, 'ADMIN_SET_ROLE', userId, profile);
+      return respond({ profile });
     }
 
     return respond({ message: 'Action inconnue.' }, 400);

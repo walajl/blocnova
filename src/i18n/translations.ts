@@ -854,9 +854,9 @@ export const fr = {
   aboutDoneTitle: 'Développé',
   aboutNextTitle: 'Prévu pour une version suivante',
   aboutDone:
-    "Programme opératoire et tableaux de bord par rôle · QR code et fiche de chaque boîte · Traçabilité des cycles et rappel sanitaire · Comptage des compresses, aiguilles, lames et instruments · Retraitement des boîtes et libération par l'indicateur biologique · Mise hors service et remise en service · Non-conformités et actions correctives · Prévision des besoins et préparation du jour · Nettoyage des salles et relève · Messages entre équipes · Reconnaissance des instruments par photo · Journal d'audit · Stocks, seuils et péremptions · Endoscopes, cœlioscopie et test d’étanchéité · Matériel suivi et fiche de vie · Implants et prélèvements opératoires · Planning des gardes · Réservation et remplacement des boîtes · Historique complet de chaque boîte · Versions de la composition · Tâches de la stérilisation et boîtes immobilisées · Coût des consommables · Causes et statistiques des retards · Alerte de 18 h sur la préparation du lendemain · Charge du personnel pour les gardes · Photos des non-conformités · Anonymisation des dossiers anciens",
+    "Programme opératoire et tableaux de bord par rôle · QR code et fiche de chaque boîte · Traçabilité des cycles et rappel sanitaire · Comptage des compresses, aiguilles, lames et instruments · Retraitement des boîtes et libération par l'indicateur biologique · Mise hors service et remise en service · Non-conformités et actions correctives · Prévision des besoins et préparation du jour · Nettoyage des salles et relève · Messages entre équipes · Reconnaissance des instruments par photo · Journal d'audit · Stocks, seuils et péremptions · Endoscopes, cœlioscopie et test d’étanchéité · Matériel suivi et fiche de vie · Implants et prélèvements opératoires · Planning des gardes · Réservation et remplacement des boîtes · Historique complet de chaque boîte · Versions de la composition · Tâches de la stérilisation et boîtes immobilisées · Coût des consommables · Causes et statistiques des retards · Alerte de 18 h sur la préparation du lendemain · Charge du personnel pour les gardes · Photos des non-conformités · Anonymisation des dossiers anciens · Rôle administrateur, sans accès aux données patient",
   aboutNext:
-    'Mode formation · Mode hors connexion · Rôle administrateur',
+    'Mode formation · Mode hors connexion',
   navStocks: "Stocks",
   navMateriel: "Matériel",
   navGardes: "Gardes",
@@ -1021,6 +1021,13 @@ export const fr = {
   anonConfirm: "Tapez {{mot}} pour confirmer",
   anonDo: "Anonymiser",
   anonDone: "{{n}} dossier(s) anonymisé(s).",
+  roleAdministrateur: "Administrateur",
+  personnelChangeRole: "Changer le rôle",
+  adminTitle: "Administration",
+  adminIntro: "Comptes, rôles et réglages du bloc. Cet espace ne donne accès à aucune donnée patient.",
+  adminActive: "Comptes actifs",
+  adminInactive: "Comptes désactivés",
+  adminByRole: "Comptes actifs par rôle",
 } as const;
 
 export type TranslationKey = keyof typeof fr;
@@ -1830,9 +1837,9 @@ export const ar: Record<TranslationKey, string> = {
   aboutDoneTitle: 'منجز',
   aboutNextTitle: 'مبرمج لإصدار لاحق',
   aboutDone:
-    'البرنامج الجراحي ولوحات القيادة حسب الدور · رمز QR وبطاقة كل صندوق · تتبّع الدورات والاستدعاء الصحي · عدّ الضمادات والإبر والشفرات والأدوات · إعادة معالجة الصناديق والإفراج بالمؤشر البيولوجي · الإخراج من الخدمة والإعادة إليها · حالات عدم المطابقة والإجراءات التصحيحية · توقّع الحاجيات وتحضير اليوم · تنظيف القاعات وتسليم المناوبة · الرسائل بين الفرق · التعرّف على الأدوات بالصورة · سجلّ التدقيق · المخزون وعتباته وتواريخ الصلاحية · المناظير وتنظير البطن واختبار الإحكام · المعدّات المتابَعة وبطاقة حياتها · الغرسات والعينات الجراحية · جدول المناوبات · حجز الصناديق واستبدالها · السجلّ الكامل لكل صندوق · نسخ المكوّنات · مهام التعقيم والصناديق المتوقّفة · كلفة المستهلكات · أسباب التأخّر وإحصائياته · تنبيه الساعة 18 حول تحضير الغد · عبء العمل لتوزيع المناوبات · صور حالات عدم المطابقة · إخفاء هوية الملفات القديمة',
+    'البرنامج الجراحي ولوحات القيادة حسب الدور · رمز QR وبطاقة كل صندوق · تتبّع الدورات والاستدعاء الصحي · عدّ الضمادات والإبر والشفرات والأدوات · إعادة معالجة الصناديق والإفراج بالمؤشر البيولوجي · الإخراج من الخدمة والإعادة إليها · حالات عدم المطابقة والإجراءات التصحيحية · توقّع الحاجيات وتحضير اليوم · تنظيف القاعات وتسليم المناوبة · الرسائل بين الفرق · التعرّف على الأدوات بالصورة · سجلّ التدقيق · المخزون وعتباته وتواريخ الصلاحية · المناظير وتنظير البطن واختبار الإحكام · المعدّات المتابَعة وبطاقة حياتها · الغرسات والعينات الجراحية · جدول المناوبات · حجز الصناديق واستبدالها · السجلّ الكامل لكل صندوق · نسخ المكوّنات · مهام التعقيم والصناديق المتوقّفة · كلفة المستهلكات · أسباب التأخّر وإحصائياته · تنبيه الساعة 18 حول تحضير الغد · عبء العمل لتوزيع المناوبات · صور حالات عدم المطابقة · إخفاء هوية الملفات القديمة · دور المسؤول عن النظام، دون الوصول إلى معطيات المرضى',
   aboutNext:
-    'وضع التدريب · العمل دون اتصال · دور المسؤول',
+    'وضع التدريب · العمل دون اتصال',
   navStocks: "المخزون",
   navMateriel: "المعدّات",
   navGardes: "المناوبات",
@@ -1997,6 +2004,13 @@ export const ar: Record<TranslationKey, string> = {
   anonConfirm: "اكتب {{mot}} للتأكيد",
   anonDo: "إخفاء الهوية",
   anonDone: "أُخفيت هوية {{n}} ملفًا.",
+  roleAdministrateur: "المسؤول عن النظام",
+  personnelChangeRole: "تغيير الدور",
+  adminTitle: "الإدارة",
+  adminIntro: "الحسابات والأدوار وإعدادات الجناح. لا يتيح هذا الفضاء الوصول إلى أي معطى خاص بالمرضى.",
+  adminActive: "الحسابات النشطة",
+  adminInactive: "الحسابات المعطّلة",
+  adminByRole: "الحسابات النشطة حسب الدور",
 };
 
 export const translations = { fr, ar } as const;

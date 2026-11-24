@@ -80,6 +80,8 @@ const NAV_BY_ROLE: Record<AppRole, NavItem[]> = {
   // bord le lui montre dans l'ordre acte, heure, salle, chirurgien,
   // instrumentiste) et les dossiers. Il n'a aucun écran d'action.
   resident: [DASHBOARD, INTERVENTIONS, ALERTES, GARDES, SCANNER, RECHERCHE, SETTINGS],
+  // 2.3 : les comptes, le journal sans les tables patient, les réglages. Aucun écran clinique.
+  administrateur: [DASHBOARD, PERSONNEL, JOURNAL, SETTINGS],
 };
 
 /**
@@ -114,4 +116,5 @@ export const ROLE_LABEL: Record<AppRole, TranslationKey> = {
   panseur: 'rolePanseur',
   agent_sterilisation: 'roleAgentSterilisation',
   resident: 'roleResident',
+  administrateur: 'roleAdministrateur',
 };

@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.17"
+    PostgrestVersion: "14.18"
   }
   public: {
     Tables: {
@@ -55,6 +55,32 @@ export type Database = {
             columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      acte_besoins: {
+        Row: {
+          acte_id: string
+          quantite: number
+          type_boite: string
+        }
+        Insert: {
+          acte_id: string
+          quantite?: number
+          type_boite: string
+        }
+        Update: {
+          acte_id?: string
+          quantite?: number
+          type_boite?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "acte_besoins_acte_id_fkey"
+            columns: ["acte_id"]
+            isOneToOne: false
+            referencedRelation: "actes"
             referencedColumns: ["id"]
           },
         ]
@@ -151,7 +177,7 @@ export type Database = {
           destinataire_equipe_id: string | null
           destinataire_id: string | null
           destinataire_role: Database["public"]["Enums"]["app_role"] | null
-          emetteur_id: string
+          emetteur_id: string | null
           id: string
           intervention_id: string | null
           message: string
@@ -164,7 +190,7 @@ export type Database = {
           destinataire_equipe_id?: string | null
           destinataire_id?: string | null
           destinataire_role?: Database["public"]["Enums"]["app_role"] | null
-          emetteur_id: string
+          emetteur_id?: string | null
           id?: string
           intervention_id?: string | null
           message: string
@@ -177,7 +203,7 @@ export type Database = {
           destinataire_equipe_id?: string | null
           destinataire_id?: string | null
           destinataire_role?: Database["public"]["Enums"]["app_role"] | null
-          emetteur_id?: string
+          emetteur_id?: string | null
           id?: string
           intervention_id?: string | null
           message?: string
@@ -221,41 +247,125 @@ export type Database = {
           },
         ]
       }
+      anomalie_photos: {
+        Row: {
+          ajoute_le: string
+          ajoute_par: string
+          anomalie_id: string
+          contenu: string
+          id: string
+          mime: string
+        }
+        Insert: {
+          ajoute_le?: string
+          ajoute_par: string
+          anomalie_id: string
+          contenu: string
+          id?: string
+          mime: string
+        }
+        Update: {
+          ajoute_le?: string
+          ajoute_par?: string
+          anomalie_id?: string
+          contenu?: string
+          id?: string
+          mime?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "anomalie_photos_ajoute_par_fkey"
+            columns: ["ajoute_par"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "anomalie_photos_anomalie_id_fkey"
+            columns: ["anomalie_id"]
+            isOneToOne: false
+            referencedRelation: "anomalies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       anomalies: {
         Row: {
+          action_corrective: string | null
+          assigne_a: string | null
+          boite_id: string | null
           categorie: string
+          cycle_id: string | null
           declaree_at: string
           declaree_par: string
           description: string
+          echeance: string | null
+          gravite: Database["public"]["Enums"]["alert_severity"]
           id: string
-          intervention_id: string
+          intervention_id: string | null
+          materiel_id: string | null
           resolue_at: string | null
           resolue_par: string | null
           resolution: string | null
         }
         Insert: {
+          action_corrective?: string | null
+          assigne_a?: string | null
+          boite_id?: string | null
           categorie: string
+          cycle_id?: string | null
           declaree_at?: string
           declaree_par: string
           description: string
+          echeance?: string | null
+          gravite?: Database["public"]["Enums"]["alert_severity"]
           id?: string
-          intervention_id: string
+          intervention_id?: string | null
+          materiel_id?: string | null
           resolue_at?: string | null
           resolue_par?: string | null
           resolution?: string | null
         }
         Update: {
+          action_corrective?: string | null
+          assigne_a?: string | null
+          boite_id?: string | null
           categorie?: string
+          cycle_id?: string | null
           declaree_at?: string
           declaree_par?: string
           description?: string
+          echeance?: string | null
+          gravite?: Database["public"]["Enums"]["alert_severity"]
           id?: string
-          intervention_id?: string
+          intervention_id?: string | null
+          materiel_id?: string | null
           resolue_at?: string | null
           resolue_par?: string | null
           resolution?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "anomalies_assigne_a_fkey"
+            columns: ["assigne_a"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "anomalies_boite_id_fkey"
+            columns: ["boite_id"]
+            isOneToOne: false
+            referencedRelation: "boites"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "anomalies_cycle_id_fkey"
+            columns: ["cycle_id"]
+            isOneToOne: false
+            referencedRelation: "cycles_autoclave"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "anomalies_declaree_par_fkey"
             columns: ["declaree_par"]
@@ -268,6 +378,13 @@ export type Database = {
             columns: ["intervention_id"]
             isOneToOne: false
             referencedRelation: "interventions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "anomalies_materiel_id_fkey"
+            columns: ["materiel_id"]
+            isOneToOne: false
+            referencedRelation: "materiels"
             referencedColumns: ["id"]
           },
           {
@@ -390,6 +507,90 @@ export type Database = {
           },
         ]
       }
+      boite_mouvements: {
+        Row: {
+          boite_id: string
+          emplacement: string
+          fait_le: string
+          fait_par: string
+          id: string
+        }
+        Insert: {
+          boite_id: string
+          emplacement: string
+          fait_le?: string
+          fait_par: string
+          id?: string
+        }
+        Update: {
+          boite_id?: string
+          emplacement?: string
+          fait_le?: string
+          fait_par?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "boite_mouvements_boite_id_fkey"
+            columns: ["boite_id"]
+            isOneToOne: false
+            referencedRelation: "boites"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "boite_mouvements_fait_par_fkey"
+            columns: ["fait_par"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      boite_retraitements: {
+        Row: {
+          boite_id: string
+          commentaire: string | null
+          conforme: boolean
+          etape: string
+          fait_le: string
+          fait_par: string
+          id: string
+        }
+        Insert: {
+          boite_id: string
+          commentaire?: string | null
+          conforme: boolean
+          etape: string
+          fait_le?: string
+          fait_par: string
+          id?: string
+        }
+        Update: {
+          boite_id?: string
+          commentaire?: string | null
+          conforme?: boolean
+          etape?: string
+          fait_le?: string
+          fait_par?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "boite_retraitements_boite_id_fkey"
+            columns: ["boite_id"]
+            isOneToOne: false
+            referencedRelation: "boites"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "boite_retraitements_fait_par_fkey"
+            columns: ["fait_par"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       boite_verification_lignes: {
         Row: {
           instrument_id: string
@@ -479,11 +680,13 @@ export type Database = {
           date_expiration: string | null
           date_sterilisation: string | null
           emplacement: string | null
-          etape_retraitement: "retour" | "predesinfection" | "lavage" | "controle" | null
+          etape_retraitement: string | null
           id: string
           libelle: string
           motif_indisponibilite: string | null
           numero_lot: string | null
+          pris_le: string | null
+          pris_par: string | null
           qr_hash: string
           statut: Database["public"]["Enums"]["box_status"]
           type: string | null
@@ -495,9 +698,14 @@ export type Database = {
           cycle_count?: number
           date_expiration?: string | null
           date_sterilisation?: string | null
+          emplacement?: string | null
+          etape_retraitement?: string | null
           id?: string
           libelle: string
+          motif_indisponibilite?: string | null
           numero_lot?: string | null
+          pris_le?: string | null
+          pris_par?: string | null
           qr_hash: string
           statut?: Database["public"]["Enums"]["box_status"]
           type?: string | null
@@ -509,15 +717,28 @@ export type Database = {
           cycle_count?: number
           date_expiration?: string | null
           date_sterilisation?: string | null
+          emplacement?: string | null
+          etape_retraitement?: string | null
           id?: string
           libelle?: string
+          motif_indisponibilite?: string | null
           numero_lot?: string | null
+          pris_le?: string | null
+          pris_par?: string | null
           qr_hash?: string
           statut?: Database["public"]["Enums"]["box_status"]
           type?: string | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "boites_pris_par_fkey"
+            columns: ["pris_par"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       checklist_oms: {
         Row: {
@@ -651,6 +872,119 @@ export type Database = {
           },
         ]
       }
+      composition_historique: {
+        Row: {
+          ancienne: number | null
+          boite_id: string
+          fait_le: string
+          fait_par: string | null
+          id: string
+          instrument_id: string
+          motif: string | null
+          nouvelle: number | null
+        }
+        Insert: {
+          ancienne?: number | null
+          boite_id: string
+          fait_le?: string
+          fait_par?: string | null
+          id?: string
+          instrument_id: string
+          motif?: string | null
+          nouvelle?: number | null
+        }
+        Update: {
+          ancienne?: number | null
+          boite_id?: string
+          fait_le?: string
+          fait_par?: string | null
+          id?: string
+          instrument_id?: string
+          motif?: string | null
+          nouvelle?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "composition_historique_boite_id_fkey"
+            columns: ["boite_id"]
+            isOneToOne: false
+            referencedRelation: "boites"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "composition_historique_instrument_id_fkey"
+            columns: ["instrument_id"]
+            isOneToOne: false
+            referencedRelation: "instruments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      comptages_instruments: {
+        Row: {
+          attendu: number
+          boite_id: string
+          compte: number
+          compte_at: string
+          compte_par: string
+          id: string
+          instrument_id: string
+          intervention_id: string
+          moment: string
+        }
+        Insert: {
+          attendu: number
+          boite_id: string
+          compte: number
+          compte_at?: string
+          compte_par: string
+          id?: string
+          instrument_id: string
+          intervention_id: string
+          moment: string
+        }
+        Update: {
+          attendu?: number
+          boite_id?: string
+          compte?: number
+          compte_at?: string
+          compte_par?: string
+          id?: string
+          instrument_id?: string
+          intervention_id?: string
+          moment?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "comptages_instruments_boite_id_fkey"
+            columns: ["boite_id"]
+            isOneToOne: false
+            referencedRelation: "boites"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comptages_instruments_compte_par_fkey"
+            columns: ["compte_par"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comptages_instruments_instrument_id_fkey"
+            columns: ["instrument_id"]
+            isOneToOne: false
+            referencedRelation: "instruments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comptages_instruments_intervention_id_fkey"
+            columns: ["intervention_id"]
+            isOneToOne: false
+            referencedRelation: "interventions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       comptes_rendus: {
         Row: {
           contenu: Json
@@ -751,6 +1085,9 @@ export type Database = {
           created_at: string
           id: string
           libelle: string
+          prix_unitaire: number | null
+          seuil_alerte: number
+          stock: number
           type: Database["public"]["Enums"]["consommable_type"]
           unite: string
         }
@@ -759,6 +1096,9 @@ export type Database = {
           created_at?: string
           id?: string
           libelle: string
+          prix_unitaire?: number | null
+          seuil_alerte?: number
+          stock?: number
           type: Database["public"]["Enums"]["consommable_type"]
           unite?: string
         }
@@ -767,10 +1107,74 @@ export type Database = {
           created_at?: string
           id?: string
           libelle?: string
+          prix_unitaire?: number | null
+          seuil_alerte?: number
+          stock?: number
           type?: Database["public"]["Enums"]["consommable_type"]
           unite?: string
         }
         Relationships: []
+      }
+      controles_materiel: {
+        Row: {
+          commentaire: string | null
+          conforme: boolean
+          etancheite: boolean | null
+          fait_at: string
+          fait_par: string
+          id: string
+          intervention_id: string | null
+          items: Json
+          materiel_id: string
+          moment: string
+        }
+        Insert: {
+          commentaire?: string | null
+          conforme: boolean
+          etancheite?: boolean | null
+          fait_at?: string
+          fait_par: string
+          id?: string
+          intervention_id?: string | null
+          items: Json
+          materiel_id: string
+          moment: string
+        }
+        Update: {
+          commentaire?: string | null
+          conforme?: boolean
+          etancheite?: boolean | null
+          fait_at?: string
+          fait_par?: string
+          id?: string
+          intervention_id?: string | null
+          items?: Json
+          materiel_id?: string
+          moment?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "controles_materiel_fait_par_fkey"
+            columns: ["fait_par"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "controles_materiel_intervention_id_fkey"
+            columns: ["intervention_id"]
+            isOneToOne: false
+            referencedRelation: "interventions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "controles_materiel_materiel_id_fkey"
+            columns: ["materiel_id"]
+            isOneToOne: false
+            referencedRelation: "materiels"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       cycle_boites: {
         Row: {
@@ -805,14 +1209,14 @@ export type Database = {
       cycles_autoclave: {
         Row: {
           autoclave_id: string
-          bi_statut: "en_attente" | "conforme" | "non_conforme" | null
-          numero: number
+          bi_statut: string | null
           commentaire: string | null
           created_at: string
           debut: string
           duree_min: number | null
           fin: string | null
           id: string
+          numero: number
           operateur_id: string
           pression_bar: number | null
           statut: Database["public"]["Enums"]["cycle_status"]
@@ -822,12 +1226,14 @@ export type Database = {
         }
         Insert: {
           autoclave_id: string
+          bi_statut?: string | null
           commentaire?: string | null
           created_at?: string
           debut?: string
           duree_min?: number | null
           fin?: string | null
           id?: string
+          numero?: never
           operateur_id: string
           pression_bar?: number | null
           statut?: Database["public"]["Enums"]["cycle_status"]
@@ -837,12 +1243,14 @@ export type Database = {
         }
         Update: {
           autoclave_id?: string
+          bi_statut?: string | null
           commentaire?: string | null
           created_at?: string
           debut?: string
           duree_min?: number | null
           fin?: string | null
           id?: string
+          numero?: never
           operateur_id?: string
           pression_bar?: number | null
           statut?: Database["public"]["Enums"]["cycle_status"]
@@ -936,41 +1344,47 @@ export type Database = {
         }
         Relationships: []
       }
-      messages: {
+      gardes: {
         Row: {
-          auteur_id: string
-          boite_id: string | null
-          corps: string
           created_at: string
-          destinataire_id: string | null
-          equipe_id: string | null
+          created_by: string
           id: string
-          intervention_id: string | null
-          lu_at: string | null
+          jour: string
+          profile_id: string
+          type: string
         }
         Insert: {
-          auteur_id: string
-          boite_id?: string | null
-          corps: string
           created_at?: string
-          destinataire_id?: string | null
-          equipe_id?: string | null
+          created_by: string
           id?: string
-          intervention_id?: string | null
-          lu_at?: string | null
+          jour: string
+          profile_id: string
+          type: string
         }
         Update: {
-          auteur_id?: string
-          boite_id?: string | null
-          corps?: string
           created_at?: string
-          destinataire_id?: string | null
-          equipe_id?: string | null
+          created_by?: string
           id?: string
-          intervention_id?: string | null
-          lu_at?: string | null
+          jour?: string
+          profile_id?: string
+          type?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "gardes_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gardes_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       instrument_dessins: {
         Row: {
@@ -1238,10 +1652,114 @@ export type Database = {
           },
         ]
       }
+      intervention_implants: {
+        Row: {
+          designation: string
+          enregistre_at: string
+          enregistre_par: string
+          id: string
+          intervention_id: string
+          lot: string
+          peremption: string | null
+          reference: string
+          statut: string
+          taille: string | null
+        }
+        Insert: {
+          designation: string
+          enregistre_at?: string
+          enregistre_par: string
+          id?: string
+          intervention_id: string
+          lot: string
+          peremption?: string | null
+          reference: string
+          statut: string
+          taille?: string | null
+        }
+        Update: {
+          designation?: string
+          enregistre_at?: string
+          enregistre_par?: string
+          id?: string
+          intervention_id?: string
+          lot?: string
+          peremption?: string | null
+          reference?: string
+          statut?: string
+          taille?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "intervention_implants_enregistre_par_fkey"
+            columns: ["enregistre_par"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "intervention_implants_intervention_id_fkey"
+            columns: ["intervention_id"]
+            isOneToOne: false
+            referencedRelation: "interventions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      intervention_prelevements: {
+        Row: {
+          conservation: string | null
+          contenant: string
+          enregistre_par: string
+          id: string
+          intervention_id: string
+          nature: string
+          site: string
+          transmis_a: string
+          transmis_at: string
+        }
+        Insert: {
+          conservation?: string | null
+          contenant: string
+          enregistre_par: string
+          id?: string
+          intervention_id: string
+          nature: string
+          site: string
+          transmis_a: string
+          transmis_at?: string
+        }
+        Update: {
+          conservation?: string | null
+          contenant?: string
+          enregistre_par?: string
+          id?: string
+          intervention_id?: string
+          nature?: string
+          site?: string
+          transmis_a?: string
+          transmis_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "intervention_prelevements_enregistre_par_fkey"
+            columns: ["enregistre_par"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "intervention_prelevements_intervention_id_fkey"
+            columns: ["intervention_id"]
+            isOneToOne: false
+            referencedRelation: "interventions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       interventions: {
         Row: {
           acte_id: string
-          numero: number
           anesthesiste: string | null
           chirurgien_id: string | null
           created_at: string
@@ -1255,9 +1773,12 @@ export type Database = {
           instrumentiste_id: string | null
           instruments_supplementaires: string[]
           is_synthetic: boolean
+          motif_retard: string | null
+          numero: number
           panseur_id: string | null
           patient_id: string
           position_patient: string | null
+          retard_commentaire: string | null
           salle_id: string | null
           score_asa: number | null
           statut: Database["public"]["Enums"]["intervention_status"]
@@ -1279,9 +1800,12 @@ export type Database = {
           instrumentiste_id?: string | null
           instruments_supplementaires?: string[]
           is_synthetic?: boolean
+          motif_retard?: string | null
+          numero?: never
           panseur_id?: string | null
           patient_id: string
           position_patient?: string | null
+          retard_commentaire?: string | null
           salle_id?: string | null
           score_asa?: number | null
           statut?: Database["public"]["Enums"]["intervention_status"]
@@ -1303,9 +1827,12 @@ export type Database = {
           instrumentiste_id?: string | null
           instruments_supplementaires?: string[]
           is_synthetic?: boolean
+          motif_retard?: string | null
+          numero?: never
           panseur_id?: string | null
           patient_id?: string
           position_patient?: string | null
+          retard_commentaire?: string | null
           salle_id?: string | null
           score_asa?: number | null
           statut?: Database["public"]["Enums"]["intervention_status"]
@@ -1350,6 +1877,161 @@ export type Database = {
           },
           {
             foreignKeyName: "interventions_salle_id_fkey"
+            columns: ["salle_id"]
+            isOneToOne: false
+            referencedRelation: "salles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      materiels: {
+        Row: {
+          categorie: string
+          code: string
+          created_at: string
+          id: string
+          libelle: string
+          motif_hors_service: string | null
+          numero_serie: string | null
+          salle_id: string | null
+          statut: string
+        }
+        Insert: {
+          categorie: string
+          code: string
+          created_at?: string
+          id?: string
+          libelle: string
+          motif_hors_service?: string | null
+          numero_serie?: string | null
+          salle_id?: string | null
+          statut?: string
+        }
+        Update: {
+          categorie?: string
+          code?: string
+          created_at?: string
+          id?: string
+          libelle?: string
+          motif_hors_service?: string | null
+          numero_serie?: string | null
+          salle_id?: string | null
+          statut?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "materiels_salle_id_fkey"
+            columns: ["salle_id"]
+            isOneToOne: false
+            referencedRelation: "salles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      messages: {
+        Row: {
+          auteur_id: string
+          boite_id: string | null
+          corps: string
+          created_at: string
+          destinataire_id: string | null
+          equipe_id: string | null
+          id: string
+          intervention_id: string | null
+          lu_at: string | null
+        }
+        Insert: {
+          auteur_id: string
+          boite_id?: string | null
+          corps: string
+          created_at?: string
+          destinataire_id?: string | null
+          equipe_id?: string | null
+          id?: string
+          intervention_id?: string | null
+          lu_at?: string | null
+        }
+        Update: {
+          auteur_id?: string
+          boite_id?: string | null
+          corps?: string
+          created_at?: string
+          destinataire_id?: string | null
+          equipe_id?: string | null
+          id?: string
+          intervention_id?: string | null
+          lu_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "messages_auteur_id_fkey"
+            columns: ["auteur_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "messages_boite_id_fkey"
+            columns: ["boite_id"]
+            isOneToOne: false
+            referencedRelation: "boites"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "messages_destinataire_id_fkey"
+            columns: ["destinataire_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "messages_equipe_id_fkey"
+            columns: ["equipe_id"]
+            isOneToOne: false
+            referencedRelation: "equipes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "messages_intervention_id_fkey"
+            columns: ["intervention_id"]
+            isOneToOne: false
+            referencedRelation: "interventions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nettoyages_salle: {
+        Row: {
+          fait_at: string
+          fait_par: string
+          id: string
+          items: Json
+          salle_id: string
+        }
+        Insert: {
+          fait_at?: string
+          fait_par: string
+          id?: string
+          items: Json
+          salle_id: string
+        }
+        Update: {
+          fait_at?: string
+          fait_par?: string
+          id?: string
+          items?: Json
+          salle_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nettoyages_salle_fait_par_fkey"
+            columns: ["fait_par"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nettoyages_salle_salle_id_fkey"
             columns: ["salle_id"]
             isOneToOne: false
             referencedRelation: "salles"
@@ -1486,6 +2168,111 @@ export type Database = {
           },
         ]
       }
+      remplacements_boite: {
+        Row: {
+          ancienne_id: string
+          id: string
+          intervention_id: string
+          motif: string
+          nouvelle_id: string
+          valide_le: string
+          valide_par: string
+        }
+        Insert: {
+          ancienne_id: string
+          id?: string
+          intervention_id: string
+          motif: string
+          nouvelle_id: string
+          valide_le?: string
+          valide_par: string
+        }
+        Update: {
+          ancienne_id?: string
+          id?: string
+          intervention_id?: string
+          motif?: string
+          nouvelle_id?: string
+          valide_le?: string
+          valide_par?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "remplacements_boite_ancienne_id_fkey"
+            columns: ["ancienne_id"]
+            isOneToOne: false
+            referencedRelation: "boites"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "remplacements_boite_intervention_id_fkey"
+            columns: ["intervention_id"]
+            isOneToOne: false
+            referencedRelation: "interventions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "remplacements_boite_nouvelle_id_fkey"
+            columns: ["nouvelle_id"]
+            isOneToOne: false
+            referencedRelation: "boites"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "remplacements_boite_valide_par_fkey"
+            columns: ["valide_par"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reservations_boite: {
+        Row: {
+          boite_id: string
+          intervention_id: string
+          reserve_le: string
+          reserve_par: string | null
+          secours: boolean
+        }
+        Insert: {
+          boite_id: string
+          intervention_id: string
+          reserve_le?: string
+          reserve_par?: string | null
+          secours?: boolean
+        }
+        Update: {
+          boite_id?: string
+          intervention_id?: string
+          reserve_le?: string
+          reserve_par?: string | null
+          secours?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reservations_boite_boite_id_fkey"
+            columns: ["boite_id"]
+            isOneToOne: false
+            referencedRelation: "boites"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reservations_boite_intervention_id_fkey"
+            columns: ["intervention_id"]
+            isOneToOne: false
+            referencedRelation: "interventions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reservations_boite_reserve_par_fkey"
+            columns: ["reserve_par"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       salles: {
         Row: {
           bloc_id: string | null
@@ -1559,6 +2346,67 @@ export type Database = {
             columns: ["chef_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stock_mouvements: {
+        Row: {
+          commentaire: string | null
+          consommable_id: string
+          fait_at: string
+          fait_par: string | null
+          id: string
+          intervention_id: string | null
+          lot: string | null
+          peremption: string | null
+          quantite: number
+          sens: string
+        }
+        Insert: {
+          commentaire?: string | null
+          consommable_id: string
+          fait_at?: string
+          fait_par?: string | null
+          id?: string
+          intervention_id?: string | null
+          lot?: string | null
+          peremption?: string | null
+          quantite: number
+          sens: string
+        }
+        Update: {
+          commentaire?: string | null
+          consommable_id?: string
+          fait_at?: string
+          fait_par?: string | null
+          id?: string
+          intervention_id?: string | null
+          lot?: string | null
+          peremption?: string | null
+          quantite?: number
+          sens?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stock_mouvements_consommable_id_fkey"
+            columns: ["consommable_id"]
+            isOneToOne: false
+            referencedRelation: "consommables"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_mouvements_fait_par_fkey"
+            columns: ["fait_par"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_mouvements_intervention_id_fkey"
+            columns: ["intervention_id"]
+            isOneToOne: false
+            referencedRelation: "interventions"
             referencedColumns: ["id"]
           },
         ]
@@ -1641,25 +2489,13 @@ export type Database = {
       activite_recente: {
         Args: { p_limite?: number }
         Returns: {
-          autoclave: string | null
-          boite_code: string | null
-          cycle_numero: number | null
+          autoclave: string
+          boite_code: string
+          cycle_numero: number
           genre: string
           quand: string
         }[]
       }
-      envoyer_message: {
-        Args: {
-          p_boite_id?: string
-          p_corps: string
-          p_destinataire_id?: string
-          p_equipe_id?: string
-          p_intervention_id?: string
-        }
-        Returns: Database["public"]["Tables"]["messages"]["Row"]
-      }
-      marquer_message_lu: { Args: { p_message_id: string }; Returns: undefined }
-      ping: { Args: never; Returns: string }
       ajouter_document_patient: {
         Args: {
           p_contenu: string
@@ -1670,6 +2506,7 @@ export type Database = {
         }
         Returns: string
       }
+      alerter_preparation_demain: { Args: never; Returns: number }
       alertes_ouvertes: {
         Args: { p_limit?: number }
         Returns: {
@@ -1687,13 +2524,90 @@ export type Database = {
         Args: { p_jour: string; p_profile_id: string }
         Returns: undefined
       }
+      annuler_garde: { Args: { p_garde_id: string }; Returns: undefined }
+      annuler_reservation: {
+        Args: { p_boite_id: string; p_intervention_id: string }
+        Returns: undefined
+      }
+      anonymiser_patients: { Args: { p_avant: string }; Returns: number }
       assembler_compte_rendu: {
         Args: { p_intervention_id: string }
         Returns: Json
       }
+      assigner_anomalie: {
+        Args: {
+          p_anomalie_id: string
+          p_assigne_a: string
+          p_echeance?: string
+        }
+        Returns: {
+          action_corrective: string | null
+          assigne_a: string | null
+          boite_id: string | null
+          categorie: string
+          cycle_id: string | null
+          declaree_at: string
+          declaree_par: string
+          description: string
+          echeance: string | null
+          gravite: Database["public"]["Enums"]["alert_severity"]
+          id: string
+          intervention_id: string | null
+          materiel_id: string | null
+          resolue_at: string | null
+          resolue_par: string | null
+          resolution: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "anomalies"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       auth_role: {
         Args: never
         Returns: Database["public"]["Enums"]["app_role"]
+      }
+      bloquer_boite: {
+        Args: { p_boite_id: string; p_motif: string }
+        Returns: {
+          code: string
+          created_at: string
+          cycle_count: number
+          date_expiration: string | null
+          date_sterilisation: string | null
+          emplacement: string | null
+          etape_retraitement: string | null
+          id: string
+          libelle: string
+          motif_indisponibilite: string | null
+          numero_lot: string | null
+          pris_le: string | null
+          pris_par: string | null
+          qr_hash: string
+          statut: Database["public"]["Enums"]["box_status"]
+          type: string | null
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "boites"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      charge_personnel: {
+        Args: { p_jour: string }
+        Returns: {
+          absent: boolean
+          garde: string
+          interventions: number
+          nom: string
+          prenom: string
+          profile_id: string
+          role: string
+        }[]
       }
       close_intervention: {
         Args: { p_intervention_id: string }
@@ -1712,9 +2626,12 @@ export type Database = {
           instrumentiste_id: string | null
           instruments_supplementaires: string[]
           is_synthetic: boolean
+          motif_retard: string | null
+          numero: number
           panseur_id: string | null
           patient_id: string
           position_patient: string | null
+          retard_commentaire: string | null
           salle_id: string | null
           score_asa: number | null
           statut: Database["public"]["Enums"]["intervention_status"]
@@ -1724,6 +2641,33 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "interventions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      cloturer_anomalie: {
+        Args: { p_action_corrective: string; p_anomalie_id: string }
+        Returns: {
+          action_corrective: string | null
+          assigne_a: string | null
+          boite_id: string | null
+          categorie: string
+          cycle_id: string | null
+          declaree_at: string
+          declaree_par: string
+          description: string
+          echeance: string | null
+          gravite: Database["public"]["Enums"]["alert_severity"]
+          id: string
+          intervention_id: string | null
+          materiel_id: string | null
+          resolue_at: string | null
+          resolue_par: string | null
+          resolution: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "anomalies"
           isOneToOne: true
           isSetofReturn: false
         }
@@ -1739,12 +2683,14 @@ export type Database = {
         }
         Returns: {
           autoclave_id: string
+          bi_statut: string | null
           commentaire: string | null
           created_at: string
           debut: string
           duree_min: number | null
           fin: string | null
           id: string
+          numero: number
           operateur_id: string
           pression_bar: number | null
           statut: Database["public"]["Enums"]["cycle_status"]
@@ -1759,6 +2705,98 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      cloturer_cycle_attente_bi: {
+        Args: {
+          p_commentaire?: string
+          p_cycle_id: string
+          p_physico: boolean
+          p_pression?: number
+          p_temperature?: number
+        }
+        Returns: {
+          autoclave_id: string
+          bi_statut: string | null
+          commentaire: string | null
+          created_at: string
+          debut: string
+          duree_min: number | null
+          fin: string | null
+          id: string
+          numero: number
+          operateur_id: string
+          pression_bar: number | null
+          statut: Database["public"]["Enums"]["cycle_status"]
+          temperature_c: number | null
+          test_biologique: boolean | null
+          validation_physico_chimique: boolean | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "cycles_autoclave"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      compter_boite: {
+        Args: {
+          p_boite_id: string
+          p_intervention_id: string
+          p_lignes: Json
+          p_moment: string
+        }
+        Returns: number
+      }
+      consommation_periode: {
+        Args: { p_debut: string; p_fin: string }
+        Returns: {
+          code: string
+          consommable_id: string
+          cout: number
+          entrees: number
+          libelle: string
+          sorties: number
+        }[]
+      }
+      controler_materiel: {
+        Args: {
+          p_commentaire?: string
+          p_etancheite?: boolean
+          p_intervention_id?: string
+          p_items: Json
+          p_materiel_id: string
+          p_moment: string
+        }
+        Returns: {
+          commentaire: string | null
+          conforme: boolean
+          etancheite: boolean | null
+          fait_at: string
+          fait_par: string
+          id: string
+          intervention_id: string | null
+          items: Json
+          materiel_id: string
+          moment: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "controles_materiel"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      couts_periode: {
+        Args: { p_debut: string; p_fin: string }
+        Returns: {
+          acte: string
+          cout: number
+          intervention_id: string
+          jour: string
+          lignes_sans_prix: number
+          numero: number
+          salle: string
+        }[]
+      }
       creer_boite: {
         Args: {
           p_code: string
@@ -1772,9 +2810,14 @@ export type Database = {
           cycle_count: number
           date_expiration: string | null
           date_sterilisation: string | null
+          emplacement: string | null
+          etape_retraitement: string | null
           id: string
           libelle: string
+          motif_indisponibilite: string | null
           numero_lot: string | null
+          pris_le: string | null
+          pris_par: string | null
           qr_hash: string
           statut: Database["public"]["Enums"]["box_status"]
           type: string | null
@@ -1783,6 +2826,32 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "boites"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      creer_materiel: {
+        Args: {
+          p_categorie: string
+          p_code: string
+          p_libelle: string
+          p_numero_serie?: string
+          p_salle_id?: string
+        }
+        Returns: {
+          categorie: string
+          code: string
+          created_at: string
+          id: string
+          libelle: string
+          motif_hors_service: string | null
+          numero_serie: string | null
+          salle_id: string | null
+          statut: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "materiels"
           isOneToOne: true
           isSetofReturn: false
         }
@@ -1834,12 +2903,19 @@ export type Database = {
           p_intervention_id: string
         }
         Returns: {
+          action_corrective: string | null
+          assigne_a: string | null
+          boite_id: string | null
           categorie: string
+          cycle_id: string | null
           declaree_at: string
           declaree_par: string
           description: string
+          echeance: string | null
+          gravite: Database["public"]["Enums"]["alert_severity"]
           id: string
-          intervention_id: string
+          intervention_id: string | null
+          materiel_id: string | null
           resolue_at: string | null
           resolue_par: string | null
           resolution: string | null
@@ -1873,6 +2949,14 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      declarer_retard: {
+        Args: {
+          p_commentaire?: string
+          p_intervention_id: string
+          p_motif: string
+        }
+        Returns: undefined
+      }
       declarer_salle_propre: {
         Args: { p_salle_id: string }
         Returns: {
@@ -1900,12 +2984,14 @@ export type Database = {
         }
         Returns: {
           autoclave_id: string
+          bi_statut: string | null
           commentaire: string | null
           created_at: string
           debut: string
           duree_min: number | null
           fin: string | null
           id: string
+          numero: number
           operateur_id: string
           pression_bar: number | null
           statut: Database["public"]["Enums"]["cycle_status"]
@@ -2008,6 +3094,63 @@ export type Database = {
         Args: { p_instrument_id: string; p_modele: string; p_vecteur: number[] }
         Returns: string
       }
+      enregistrer_implant: {
+        Args: {
+          p_designation: string
+          p_intervention_id: string
+          p_lot: string
+          p_peremption?: string
+          p_reference: string
+          p_statut?: string
+          p_taille?: string
+        }
+        Returns: {
+          designation: string
+          enregistre_at: string
+          enregistre_par: string
+          id: string
+          intervention_id: string
+          lot: string
+          peremption: string | null
+          reference: string
+          statut: string
+          taille: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "intervention_implants"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      enregistrer_prelevement: {
+        Args: {
+          p_conservation: string
+          p_contenant: string
+          p_demande_concordante: boolean
+          p_intervention_id: string
+          p_nature: string
+          p_site: string
+          p_transmis_a: string
+        }
+        Returns: {
+          conservation: string | null
+          contenant: string
+          enregistre_par: string
+          id: string
+          intervention_id: string
+          nature: string
+          site: string
+          transmis_a: string
+          transmis_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "intervention_prelevements"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       enregistrer_temps_operatoire: {
         Args: { p_heure?: string; p_intervention_id: string; p_moment: string }
         Returns: {
@@ -2025,9 +3168,12 @@ export type Database = {
           instrumentiste_id: string | null
           instruments_supplementaires: string[]
           is_synthetic: boolean
+          motif_retard: string | null
+          numero: number
           panseur_id: string | null
           patient_id: string
           position_patient: string | null
+          retard_commentaire: string | null
           salle_id: string | null
           score_asa: number | null
           statut: Database["public"]["Enums"]["intervention_status"]
@@ -2037,6 +3183,58 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "interventions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      entree_stock: {
+        Args: {
+          p_commentaire?: string
+          p_consommable_id: string
+          p_lot?: string
+          p_peremption?: string
+          p_quantite: number
+        }
+        Returns: {
+          code: string
+          created_at: string
+          id: string
+          libelle: string
+          prix_unitaire: number | null
+          seuil_alerte: number
+          stock: number
+          type: Database["public"]["Enums"]["consommable_type"]
+          unite: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "consommables"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      envoyer_message: {
+        Args: {
+          p_boite_id?: string
+          p_corps: string
+          p_destinataire_id?: string
+          p_equipe_id?: string
+          p_intervention_id?: string
+        }
+        Returns: {
+          auteur_id: string
+          boite_id: string | null
+          corps: string
+          created_at: string
+          destinataire_id: string | null
+          equipe_id: string | null
+          id: string
+          intervention_id: string | null
+          lu_at: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "messages"
           isOneToOne: true
           isSetofReturn: false
         }
@@ -2056,7 +3254,7 @@ export type Database = {
           destinataire_equipe_id: string | null
           destinataire_id: string | null
           destinataire_role: Database["public"]["Enums"]["app_role"] | null
-          emetteur_id: string
+          emetteur_id: string | null
           id: string
           intervention_id: string | null
           message: string
@@ -2079,6 +3277,39 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
         }[]
       }
+      etape_retraitement: {
+        Args: {
+          p_boite_id: string
+          p_commentaire?: string
+          p_conforme: boolean
+          p_etape: string
+        }
+        Returns: {
+          code: string
+          created_at: string
+          cycle_count: number
+          date_expiration: string | null
+          date_sterilisation: string | null
+          emplacement: string | null
+          etape_retraitement: string | null
+          id: string
+          libelle: string
+          motif_indisponibilite: string | null
+          numero_lot: string | null
+          pris_le: string | null
+          pris_par: string | null
+          qr_hash: string
+          statut: Database["public"]["Enums"]["box_status"]
+          type: string | null
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "boites"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       evaluer_comptage: {
         Args: { p_intervention_id: string }
         Returns: {
@@ -2095,8 +3326,45 @@ export type Database = {
         Args: { roles: Database["public"]["Enums"]["app_role"][] }
         Returns: boolean
       }
+      historique_boite: {
+        Args: { p_boite_id: string }
+        Returns: {
+          detail: string
+          par: string
+          quand: string
+          quoi: string
+        }[]
+      }
+      inventaire_stock: {
+        Args: {
+          p_commentaire?: string
+          p_consommable_id: string
+          p_quantite: number
+        }
+        Returns: {
+          code: string
+          created_at: string
+          id: string
+          libelle: string
+          prix_unitaire: number | null
+          seuil_alerte: number
+          stock: number
+          type: Database["public"]["Enums"]["consommable_type"]
+          unite: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "consommables"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       is_admin: { Args: never; Returns: boolean }
       is_care_team: { Args: never; Returns: boolean }
+      joindre_photo_anomalie: {
+        Args: { p_anomalie_id: string; p_contenu: string }
+        Returns: undefined
+      }
       joindre_trace_cycle: {
         Args: { p_contenu: string; p_cycle_id: string; p_mime: string }
         Returns: string
@@ -2138,6 +3406,36 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      lire_indicateur_biologique: {
+        Args: {
+          p_commentaire?: string
+          p_conforme: boolean
+          p_cycle_id: string
+        }
+        Returns: {
+          autoclave_id: string
+          bi_statut: string | null
+          commentaire: string | null
+          created_at: string
+          debut: string
+          duree_min: number | null
+          fin: string | null
+          id: string
+          numero: number
+          operateur_id: string
+          pression_bar: number | null
+          statut: Database["public"]["Enums"]["cycle_status"]
+          temperature_c: number | null
+          test_biologique: boolean | null
+          validation_physico_chimique: boolean | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "cycles_autoclave"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       marquer_absence: {
         Args: {
           p_commentaire?: string
@@ -2161,6 +3459,16 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      marquer_message_lu: { Args: { p_message_id: string }; Returns: undefined }
+      modifier_composition: {
+        Args: {
+          p_boite_id: string
+          p_instrument_id: string
+          p_motif: string
+          p_quantite: number
+        }
+        Returns: undefined
+      }
       mon_equipe: { Args: never; Returns: string }
       oublier_empreintes: { Args: { p_instrument_id: string }; Returns: number }
       patients_exposes_au_cycle: {
@@ -2174,6 +3482,24 @@ export type Database = {
           patient_id: string
           prenom: string
         }[]
+      }
+      ping: { Args: never; Returns: string }
+      planifier_garde: {
+        Args: { p_jour: string; p_profile_id: string; p_type: string }
+        Returns: {
+          created_at: string
+          created_by: string
+          id: string
+          jour: string
+          profile_id: string
+          type: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "gardes"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       planifier_intervention: {
         Args: {
@@ -2203,9 +3529,12 @@ export type Database = {
           instrumentiste_id: string | null
           instruments_supplementaires: string[]
           is_synthetic: boolean
+          motif_retard: string | null
+          numero: number
           panseur_id: string | null
           patient_id: string
           position_patient: string | null
+          retard_commentaire: string | null
           salle_id: string | null
           score_asa: number | null
           statut: Database["public"]["Enums"]["intervention_status"]
@@ -2219,6 +3548,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      prendre_boite: { Args: { p_boite_id: string }; Returns: undefined }
       prendre_poste: {
         Args: { p_intervention_id: string; p_poste: string }
         Returns: {
@@ -2236,9 +3566,12 @@ export type Database = {
           instrumentiste_id: string | null
           instruments_supplementaires: string[]
           is_synthetic: boolean
+          motif_retard: string | null
+          numero: number
           panseur_id: string | null
           patient_id: string
           position_patient: string | null
+          retard_commentaire: string | null
           salle_id: string | null
           score_asa: number | null
           statut: Database["public"]["Enums"]["intervention_status"]
@@ -2248,6 +3581,61 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "interventions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      preparation_jour: {
+        Args: { p_jour: string }
+        Returns: {
+          acte: string
+          associees: number
+          debut: string
+          disponibles: number
+          intervention_id: string
+          numero: number
+          quantite: number
+          salle: string
+          type_boite: string
+        }[]
+      }
+      preparation_jour_interne: {
+        Args: { p_jour: string }
+        Returns: {
+          acte: string
+          associees: number
+          debut: string
+          disponibles: number
+          intervention_id: string
+          numero: number
+          quantite: number
+          type_boite: string
+        }[]
+      }
+      ranger_boite: {
+        Args: { p_boite_id: string; p_emplacement: string }
+        Returns: {
+          code: string
+          created_at: string
+          cycle_count: number
+          date_expiration: string | null
+          date_sterilisation: string | null
+          emplacement: string | null
+          etape_retraitement: string | null
+          id: string
+          libelle: string
+          motif_indisponibilite: string | null
+          numero_lot: string | null
+          pris_le: string | null
+          pris_par: string | null
+          qr_hash: string
+          statut: Database["public"]["Enums"]["box_status"]
+          type: string | null
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "boites"
           isOneToOne: true
           isSetofReturn: false
         }
@@ -2266,15 +3654,104 @@ export type Database = {
         Args: { p_intervention_id: string }
         Returns: Json
       }
+      remettre_en_service: {
+        Args: { p_boite_id: string; p_commentaire: string }
+        Returns: {
+          code: string
+          created_at: string
+          cycle_count: number
+          date_expiration: string | null
+          date_sterilisation: string | null
+          emplacement: string | null
+          etape_retraitement: string | null
+          id: string
+          libelle: string
+          motif_indisponibilite: string | null
+          numero_lot: string | null
+          pris_le: string | null
+          pris_par: string | null
+          qr_hash: string
+          statut: Database["public"]["Enums"]["box_status"]
+          type: string | null
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "boites"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      remettre_materiel_en_service: {
+        Args: { p_commentaire: string; p_materiel_id: string }
+        Returns: {
+          categorie: string
+          code: string
+          created_at: string
+          id: string
+          libelle: string
+          motif_hors_service: string | null
+          numero_serie: string | null
+          salle_id: string | null
+          statut: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "materiels"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      remplacements_possibles: {
+        Args: { p_boite_id: string }
+        Returns: {
+          boite_id: string
+          code: string
+          date_expiration: string
+          emplacement: string
+          instruments_communs: number
+          libelle: string
+          sachet: boolean
+          type: string
+        }[]
+      }
+      remplacer_boite: {
+        Args: {
+          p_ancienne_id: string
+          p_intervention_id: string
+          p_motif: string
+          p_nouvelle_id: string
+        }
+        Returns: undefined
+      }
+      reservation_concurrente: {
+        Args: { p_boite_id: string; p_intervention_id: string }
+        Returns: number
+      }
+      reserver_boite: {
+        Args: {
+          p_boite_id: string
+          p_intervention_id: string
+          p_secours?: boolean
+        }
+        Returns: undefined
+      }
       resoudre_anomalie: {
         Args: { p_anomalie_id: string; p_resolution: string }
         Returns: {
+          action_corrective: string | null
+          assigne_a: string | null
+          boite_id: string | null
           categorie: string
+          cycle_id: string | null
           declaree_at: string
           declaree_par: string
           description: string
+          echeance: string | null
+          gravite: Database["public"]["Enums"]["alert_severity"]
           id: string
-          intervention_id: string
+          intervention_id: string | null
+          materiel_id: string | null
           resolue_at: string | null
           resolue_par: string | null
           resolution: string | null
@@ -2295,9 +3772,14 @@ export type Database = {
           cycle_count: number
           date_expiration: string | null
           date_sterilisation: string | null
+          emplacement: string | null
+          etape_retraitement: string | null
           id: string
           libelle: string
+          motif_indisponibilite: string | null
           numero_lot: string | null
+          pris_le: string | null
+          pris_par: string | null
           qr_hash: string
           statut: Database["public"]["Enums"]["box_status"]
           type: string | null
@@ -2306,6 +3788,59 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "boites"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      seuil_stock: {
+        Args: { p_consommable_id: string; p_seuil: number }
+        Returns: {
+          code: string
+          created_at: string
+          id: string
+          libelle: string
+          prix_unitaire: number | null
+          seuil_alerte: number
+          stock: number
+          type: Database["public"]["Enums"]["consommable_type"]
+          unite: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "consommables"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      signaler_non_conformite: {
+        Args: {
+          p_boite_id?: string
+          p_categorie: string
+          p_cycle_id?: string
+          p_description: string
+          p_gravite?: Database["public"]["Enums"]["alert_severity"]
+        }
+        Returns: {
+          action_corrective: string | null
+          assigne_a: string | null
+          boite_id: string | null
+          categorie: string
+          cycle_id: string | null
+          declaree_at: string
+          declaree_par: string
+          description: string
+          echeance: string | null
+          gravite: Database["public"]["Enums"]["alert_severity"]
+          id: string
+          intervention_id: string | null
+          materiel_id: string | null
+          resolue_at: string | null
+          resolue_par: string | null
+          resolution: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "anomalies"
           isOneToOne: true
           isSetofReturn: false
         }
@@ -2347,6 +3882,16 @@ export type Database = {
         }
         Returns: Json
       }
+      statistiques_retards: {
+        Args: { p_debut: string; p_fin: string }
+        Returns: {
+          dimension: string
+          en_retard: number
+          interventions: number
+          retard_moyen_min: number
+          valeur: string
+        }[]
+      }
       tableau_de_bord: {
         Args: never
         Returns: {
@@ -2367,6 +3912,21 @@ export type Database = {
           signal_probleme: number
         }[]
       }
+      taches_sterilisation: {
+        Args: { p_heures?: number }
+        Returns: {
+          besoin_le: string
+          boite_id: string
+          code: string
+          depuis: string
+          etape: string
+          immobilisee: boolean
+          libelle: string
+          pris_par: string
+          statut: string
+          type: string
+        }[]
+      }
       valider_compte_rendu: {
         Args: { p_contenu: Json; p_intervention_id: string }
         Returns: {
@@ -2383,6 +3943,25 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "comptes_rendus"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      valider_nettoyage: {
+        Args: { p_items: Json; p_salle_id: string }
+        Returns: {
+          bloc_id: string | null
+          code: string
+          created_at: string
+          id: string
+          nom: string | null
+          service_id: string | null
+          statut: Database["public"]["Enums"]["room_status"]
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "salles"
           isOneToOne: true
           isSetofReturn: false
         }
@@ -2440,6 +4019,7 @@ export type Database = {
         | "panseur"
         | "agent_sterilisation"
         | "resident"
+        | "administrateur"
       box_status:
         | "en_composition"
         | "a_steriliser"
@@ -2450,7 +4030,13 @@ export type Database = {
         | "perime"
         | "en_attente_liberation"
         | "indisponible"
-      consommable_type: "compresse" | "champ" | "prothese" | "autre" | "aiguille" | "lame"
+      consommable_type:
+        | "compresse"
+        | "champ"
+        | "prothese"
+        | "autre"
+        | "aiguille"
+        | "lame"
       cycle_status: "en_cours" | "termine" | "echec"
       intervention_status:
         | "planifiee"
@@ -2599,6 +4185,7 @@ export const Constants = {
         "panseur",
         "agent_sterilisation",
         "resident",
+        "administrateur",
       ],
       box_status: [
         "en_composition",
@@ -2608,8 +4195,17 @@ export const Constants = {
         "en_utilisation",
         "contamine",
         "perime",
+        "en_attente_liberation",
+        "indisponible",
       ],
-      consommable_type: ["compresse", "champ", "prothese", "autre"],
+      consommable_type: [
+        "compresse",
+        "champ",
+        "prothese",
+        "autre",
+        "aiguille",
+        "lame",
+      ],
       cycle_status: ["en_cours", "termine", "echec"],
       intervention_status: [
         "planifiee",

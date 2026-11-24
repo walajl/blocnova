@@ -31,11 +31,15 @@ type AdminProfile = Profile & { created_at?: string; equipe_id?: string | null }
 type Equipe = { id: string; nom: string };
 
 const roleKeys = ROLE_KEYS;
+// Ces rôles ne se donnent et ne se gèrent que par un chef de service ou un administrateur (base et fonction admin-users).
+const DIRECTION: AppRole[] = ['chef_service', 'administrateur'];
 
 export default function PersonnelScreen() {
   const { client, role } = useAuth();
   const { t } = useTranslation();
-  const canAdminister = role === 'chef_service' || role === 'surveillant';
+  const canAdminister = role === 'chef_service' || role === 'surveillant' || role === 'administrateur';
+  const dirige = role === 'chef_service' || role === 'administrateur';
+  const [roleEdite, setRoleEdite] = useState<string | null>(null);
   const [profiles, setProfiles] = useState<AdminProfile[]>([]);
   const [services, setServices] = useState<Service[]>([]);
   const [equipes, setEquipes] = useState<Equipe[]>([]);
@@ -153,6 +157,22 @@ export default function PersonnelScreen() {
     }
   };
 
+  const changerRole = async (profile: AdminProfile, nouveau: AppRole) => {
+    setBusy(true);
+    setError('');
+    setMessage('');
+    try {
+      await invokeAdmin({ action: 'set_role', user_id: profile.id, role: nouveau });
+      setMessage(t('personnelUpdated'));
+      setRoleEdite(null);
+      await loadDirectory();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : t('personnelActionError'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const resetPassword = async (profile: AdminProfile) => {
     setBusy(true);
     setError('');
@@ -168,7 +188,11 @@ export default function PersonnelScreen() {
     }
   };
 
-  const roleOptions = useMemo(() => APP_ROLES.map((value) => ({ value, label: t(roleKeys[value]) })), [t]);
+  const roleOptions = useMemo(
+    () =>
+      APP_ROLES.filter((value) => dirige || !DIRECTION.includes(value)).map((value) => ({ value, label: t(roleKeys[value]) })),
+    [t, dirige],
+  );
 
   if (!canAdminister) return <Redirect href="/" />;
 
@@ -288,13 +312,23 @@ export default function PersonnelScreen() {
                   peutMarquer={peut(role, 'absences')}
                 />
               ) : null}
+              {roleEdite === profile.id ? (
+                <View style={styles.options}>
+                  {roleOptions.map((option) => (
+                    <Option key={option.value} label={option.label} selected={profile.role === option.value} onPress={() => void changerRole(profile, option.value)} />
+                  ))}
+                </View>
+              ) : null}
+              {DIRECTION.includes(profile.role) && !dirige ? null : (
               <View style={styles.profileActions}>
                 <Text variant="labelSm" style={{ color: profile.actif ? color.primary : color.error }}>
                   {profile.actif ? t('personnelActive') : t('personnelInactive')}
                 </Text>
                 <Button label={profile.actif ? t('personnelDeactivate') : t('personnelReactivate')} variant={profile.actif ? 'danger' : 'secondary'} onPress={() => void updateActive(profile)} disabled={busy} />
                 <Button label={t('personnelResetPassword')} variant="secondary" onPress={() => void resetPassword(profile)} disabled={busy} />
+                <Button label={t('personnelChangeRole')} variant="secondary" onPress={() => setRoleEdite(roleEdite === profile.id ? null : profile.id)} disabled={busy} />
               </View>
+              )}
             </View>
           ))}
           {profiles.length === 0 ? <Text tone="onSurfaceVariant">{t('personnelNoStaff')}</Text> : null}

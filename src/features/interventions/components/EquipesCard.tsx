@@ -16,6 +16,7 @@ export const ROLE_KEYS: Record<AppRole, TranslationKey> = {
   panseur: 'rolePanseur',
   agent_sterilisation: 'roleAgentSterilisation',
   resident: 'roleResident',
+  administrateur: 'roleAdministrateur',
 };
 
 /** Carnet : « au tableau de bord, la liste de chaque équipe ». */

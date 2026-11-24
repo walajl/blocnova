@@ -25,6 +25,8 @@ import { MODELE, type Empreinte, type Proposition } from './reconnaissance';
  * point of putting them there.
  */
 
+// Les « as » de ce fichier : etape_retraitement et bi_statut sont du texte pour les types générés,
+// restreint par une contrainte CHECK dans la base ; la valeur reçue est donc toujours l'une des attendues.
 function unwrap<T>(result: { data: T | null; error: { message: string } | null }): T {
   if (result.error) throw new Error(result.error.message);
   if (result.data === null) throw new Error('Réponse vide du serveur.');
@@ -39,7 +41,7 @@ export async function listBoites(client: BlocNovaClient): Promise<Boite[]> {
       .from('boites')
       .select(BOITE)
       .order('code'),
-  );
+  ) as Boite[];
 }
 
 export async function getBoite(client: BlocNovaClient, id: string): Promise<Boite> {
@@ -66,7 +68,7 @@ export async function boiteParEtiquette(client: BlocNovaClient, secret: string):
 
   const { data, error } = await client.from('boites').select(BOITE).eq('qr_hash', secret).maybeSingle();
   if (error) throw new Error(error.message);
-  return data;
+  return data as Boite | null;
 }
 
 /**
@@ -83,7 +85,7 @@ export async function boiteParCode(client: BlocNovaClient, code: string): Promis
   const motif = voulu.replace(/[\\%_]/g, (c) => `\\${c}`);
   const { data, error } = await client.from('boites').select(BOITE).ilike('code', motif).maybeSingle();
   if (error) throw new Error(error.message);
-  return data;
+  return data as Boite | null;
 }
 
 export interface UtilisationBoite {
@@ -201,7 +203,7 @@ export async function listCycles(client: BlocNovaClient): Promise<CycleAutoclave
       )
       .order('debut', { ascending: false })
       .limit(50),
-  );
+  ) as CycleAutoclave[];
 }
 
 export async function creerBoite(
@@ -231,7 +233,7 @@ export async function creerBoite(
       p_type: input.type as string,
       p_instruments: input.instruments,
     }),
-  );
+  ) as Boite;
 }
 
 /**
@@ -286,7 +288,7 @@ export async function demarrerCycle(
       p_boite_ids: input.boiteIds,
       p_duree_min: input.dureeMin ?? undefined,
     }),
-  );
+  ) as CycleAutoclave;
 }
 
 export async function cloturerCycle(
@@ -319,7 +321,7 @@ export async function cloturerCycle(
       p_pression: input.pression ?? undefined,
       p_commentaire: input.commentaire ?? undefined,
     }),
-  );
+  ) as CycleAutoclave;
 }
 
 /** Un passage de la boîte à l'autoclave, et qui l'a fait. */

@@ -627,7 +627,25 @@ Migration `20261124160000_pilotage.sql`, suite `pilotage` (20 checks).
   back, typed confirmation in Paramètres): identity and documents of old patients without
   a recent case are removed, and stripped from `audit_logs` too (the audit trigger copies
   identities). The retention period is the hospital's decision, not the app's.
-- **Not done: the Administrateur role.** Accounts are created by the `admin-users` edge
-  function, which admits chef de service and surveillante only; changing that needs a
-  redeploy (Supabase access token, not on this PC), and keeping an administrator away from
-  patient data means reviewing every "any staff" read policy.
+
+## Administrateur (2.3.0, 24/11/2026)
+
+Migrations `20261124170000_admin_valeur.sql` (enum value alone) and
+`20261124171000_administrateur.sql`; suite `administrateur` (22 checks).
+
+- **Role `administrateur`**: accounts, roles and settings (salles, blocs, equipes, services,
+  autoclaves, actes, consommables: one `*_administrateur` policy each), audit log limited to
+  non-patient tables. **No patient data**: every patient table reads through
+  `is_care_team()`, which names the clinical roles one by one. `is_admin()` is deliberately
+  not widened: it also opens patient and intervention writes. Menu: dashboard
+  (`DashboardAdministrateur`), Personnel, Journal, Paramètres.
+- **Management roles** (chef de service, administrateur) are given, removed and managed only
+  by a chef de service or an administrateur, in `guard_profile_identity` and in the
+  `admin-users` edge function (new action `set_role`; « Changer le rôle » in Personnel).
+  Before 2.3 a surveillante could name a chef de service. Nobody changes their own role.
+- **Supabase CLI**: logged in on this PC (`npx --no-install supabase`, 2.120): `functions deploy
+  admin-users --project-ref vxfygqwgmisboybkugrh --use-api` (no Docker) and `gen types
+  typescript --project-id vxfygqwgmisboybkugrh --schema public` both work. The types were
+  regenerated on 24/11; `sterilisation.ts` narrows `etape_retraitement` / `bi_statut` (text +
+  CHECK in the base) with `as` at its seven returns.
+- The first administrator is created by a chef de service from Personnel.

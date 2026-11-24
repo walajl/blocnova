@@ -15,6 +15,8 @@ export const APP_ROLES = [
   'agent_sterilisation',
   // Carnet du 19/09 : consulte tout le programme opératoire, n'écrit rien.
   'resident',
+  // 2.3 : comptes, rôles et réglages ; aucune donnée patient.
+  'administrateur',
 ] as const;
 
 export type AppRole = (typeof APP_ROLES)[number];

@@ -53,7 +53,7 @@ describe('navItemsForRole', () => {
   it('reserves Personnel administration for management', () => {
     for (const role of APP_ROLES) {
       const hasPersonnel = navItemsForRole(role).some((item) => item.href === '/personnel');
-      expect(hasPersonnel).toBe(role === 'chef_service' || role === 'surveillant');
+      expect(hasPersonnel).toBe(role === 'chef_service' || role === 'surveillant' || role === 'administrateur');
     }
   });
 
