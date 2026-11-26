@@ -13,7 +13,8 @@
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { chromium } = require('playwright');
+process.loadEnvFile('.env');
+const { chromium } = require('playwright-core');
 
 const BASE = process.env.BASE_URL ?? 'https://blocnova.vercel.app';
 const SUPA = process.env.EXPO_PUBLIC_SUPABASE_URL;
@@ -43,7 +44,7 @@ async function api(path, body, token) {
 const login = (m) => api('/auth/v1/token?grant_type=password',
   { email: `${m.toLowerCase()}@blocnova.local`, password: 'BlocNova2026!' });
 
-const browser = await chromium.launch(process.env.PW_CHROME ? { executablePath: process.env.PW_CHROME } : {});
+const browser = await chromium.launch(process.env.PW_CHROME ? { executablePath: process.env.PW_CHROME } : { channel: 'chrome' });
 
 async function signIn(page, matricule) {
   // 'load', not 'networkidle': the realtime socket and a slow link can keep the

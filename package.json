@@ -64,7 +64,9 @@
     "demo:reset": "node scripts/demo/reset.mjs",
     "demo:check": "node scripts/demo/final-check.mjs",
     "demo:a11y": "node scripts/demo/final-check.mjs --a11y",
-    "db:matrice": "node scripts/verify/matrice.mjs"
+    "db:matrice": "node scripts/verify/matrice.mjs",
+    "demo:modules": "node scripts/demo/modules-check.mjs",
+    "demo:rehearsal": "node scripts/demo/rehearsal.mjs"
   },
   "overrides": {
     "@react-native/jest-preset": "0.86.0"
