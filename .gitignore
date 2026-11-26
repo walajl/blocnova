@@ -68,3 +68,6 @@ scripts/docs/captures/*
 
 # axe reports from npm run demo:a11y (page HTML with demo patient names)
 output/a11y/
+
+# graphify code graph (local analysis)
+graphify-out/

@@ -88,6 +88,11 @@ export const useEtapeRetraitement = () =>
     }),
   );
 
+/** A non-conformity on a tray, outside a case (capability « signaler »). */
+export const useSignalerNonConformite = () =>
+  useGeste((c, a: { boiteId: string; categorie: string; gravite: 'info' | 'warning' | 'critical'; description: string }) =>
+    appel(c, 'signaler_non_conformite', { p_categorie: a.categorie, p_description: a.description, p_gravite: a.gravite, p_boite_id: a.boiteId }));
+
 export const useBloquerBoite = () =>
   useGeste((c, a: { boiteId: string; motif: string }) => appel(c, 'bloquer_boite', { p_boite_id: a.boiteId, p_motif: a.motif }));
 

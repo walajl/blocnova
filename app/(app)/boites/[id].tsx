@@ -9,6 +9,7 @@ import { useAssocierBoite, useInterventionsDuJour } from '@/features/interventio
 import { peut } from '@/features/navigation/capabilities';
 import { Emplacement } from '@/features/qualite/components/Emplacement';
 import { Retraitement } from '@/features/qualite/components/Retraitement';
+import { SignalerNonConformite } from '@/features/qualite/components/SignalerNonConformite';
 import { useBloquerBoite } from '@/features/qualite/qualite';
 import { EtiquetteQr } from '@/features/sterilisation/components/EtiquetteQr';
 import { FicheBoite, formatDate } from '@/features/sterilisation/components/FicheBoite';
@@ -76,6 +77,7 @@ export default function FicheBoiteScreen() {
 
       <Emplacement boite={boite} />
       <Retraitement boite={boite} />
+      {peut(role, 'signaler') ? <SignalerNonConformite boiteId={boite.id} /> : null}
 
       {peut(role, 'message') ? (
         <Lien
