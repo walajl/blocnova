@@ -63,7 +63,8 @@
     "db:verify": "supabase db reset && supabase test db",
     "demo:reset": "node scripts/demo/reset.mjs",
     "demo:check": "node scripts/demo/final-check.mjs",
-    "demo:a11y": "node scripts/demo/final-check.mjs --a11y"
+    "demo:a11y": "node scripts/demo/final-check.mjs --a11y",
+    "db:matrice": "node scripts/verify/matrice.mjs"
   },
   "overrides": {
     "@react-native/jest-preset": "0.86.0"
