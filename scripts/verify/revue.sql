@@ -157,6 +157,21 @@ begin
   execute 'reset role';
   perform pg_temp.verdict(v_n = 1, 'CONTRÔLE POSITIF : le panseur de l''intervention la modifie');
 
+  -- System health: management reads it, the agent does not.
+  perform set_config('request.jwt.claims', json_build_object('sub', v_chef, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  perform pg_temp.verdict((public.sante_systeme() ->> 'taille_base')::bigint > 0, 'CONTRÔLE POSITIF : le chef de service lit la santé du système');
+  execute 'reset role';
+  perform set_config('request.jwt.claims', json_build_object('sub', v_agent, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  begin
+    perform public.sante_systeme();
+    v_ok := false;
+  exception when others then v_ok := true;
+  end;
+  execute 'reset role';
+  perform pg_temp.verdict(v_ok, 'l''agent ne lit pas la santé du système');
+
   perform set_config('request.jwt.claims', '', true);
 end;
 $suite$;

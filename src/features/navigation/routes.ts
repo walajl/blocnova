@@ -48,6 +48,8 @@ const FORMATION: NavItem = { href: '/formation', labelKey: 'navFormation', icon:
 const MESSAGES: NavItem = { href: '/messages', labelKey: 'navMessages', icon: 'message-text-outline' };
 const RAPPORTS: NavItem = { href: '/rapports', labelKey: 'navRapports', icon: 'file-document-outline' };
 const SETTINGS: NavItem = { href: '/settings', labelKey: 'navSettings', icon: 'cog-outline' };
+// The server's health (backups, size), for a hospital that runs it untouched.
+const SYSTEME: NavItem = { href: '/systeme', labelKey: 'navSysteme', icon: 'server' };
 const PERSONNEL: NavItem = { href: '/personnel', labelKey: 'navPersonnel', icon: 'account-group-outline' };
 // Les chiffres d'un pilote en conditions réelles, agrégés et sans patient.
 const STATISTIQUES: NavItem = { href: '/statistiques', labelKey: 'navPilote', icon: 'chart-box-outline' };
@@ -69,7 +71,7 @@ const SCANNER: NavItem = { href: '/scanner', labelKey: 'navScanner', icon: 'qrco
  * confidentiality bug.
  */
 const NAV_BY_ROLE: Record<AppRole, NavItem[]> = {
-  chef_service: [DASHBOARD, PROGRAMME, SUPERVISION, INTERVENTIONS, BOITES_OPERATOIRES, STERILISATION, TRACABILITE, STATISTIQUES, STOCKS, MATERIEL, ALERTES, NON_CONFORMITES, RELEVE, GARDES, MESSAGES, PERSONNEL, JOURNAL, SCANNER, RECHERCHE, FORMATION, SETTINGS],
+  chef_service: [DASHBOARD, PROGRAMME, SUPERVISION, INTERVENTIONS, BOITES_OPERATOIRES, STERILISATION, TRACABILITE, STATISTIQUES, STOCKS, MATERIEL, ALERTES, NON_CONFORMITES, RELEVE, GARDES, MESSAGES, PERSONNEL, JOURNAL, SYSTEME, SCANNER, RECHERCHE, FORMATION, SETTINGS],
   surveillant: [DASHBOARD, PROGRAMME, SUPERVISION, INTERVENTIONS, BOITES_OPERATOIRES, STERILISATION, TRACABILITE, STATISTIQUES, STOCKS, MATERIEL, ALERTES, NON_CONFORMITES, RELEVE, GARDES, MESSAGES, PERSONNEL, SCANNER, RECHERCHE, FORMATION, SETTINGS],
   chirurgien: [DASHBOARD, PROGRAMME_LU, MES_INTERVENTIONS, BOITES_OPERATOIRES, TRACABILITE, ALERTES, NON_CONFORMITES, GARDES, MESSAGES, SCANNER, RECHERCHE, FORMATION, SETTINGS],
   instrumentiste: [DASHBOARD, MES_INTERVENTIONS, SCANNER, BOITES_OPERATOIRES, MATERIEL, TRACABILITE, ALERTES, NON_CONFORMITES, RELEVE, GARDES, MESSAGES, RECHERCHE, FORMATION, SETTINGS],
@@ -83,7 +85,7 @@ const NAV_BY_ROLE: Record<AppRole, NavItem[]> = {
   // instrumentiste) et les dossiers. Il n'a aucun écran d'action.
   resident: [DASHBOARD, INTERVENTIONS, ALERTES, GARDES, SCANNER, RECHERCHE, FORMATION, SETTINGS],
   // 2.3 : les comptes, le journal sans les tables patient, les réglages. Aucun écran clinique.
-  administrateur: [DASHBOARD, PERSONNEL, JOURNAL, SETTINGS],
+  administrateur: [DASHBOARD, PERSONNEL, JOURNAL, SYSTEME, SETTINGS],
 };
 
 /**
