@@ -87,7 +87,8 @@ function LigneMessage({ message: m, envoye, premier }: { message: Message; envoy
   const router = useRouter();
   const rowDirection = useRowDirection();
   const marquer = useMarquerLu();
-  const nonLu = !envoye && !m.lu_at;
+  // A team message is read per person (message_lectures), a personal one by its lu_at.
+  const nonLu = !envoye && (m.equipe_id ? !(m.lectures ?? []).length : !m.lu_at);
   const qui = envoye
     ? (m.destinataire ? `${m.destinataire.prenom} ${m.destinataire.nom}` : (m.equipe?.nom ?? ''))
     : m.auteur

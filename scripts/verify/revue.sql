@@ -14,7 +14,7 @@ $$;
 do $suite$
 declare
   v_pans uuid; v_chir uuid; v_case uuid; v_cons uuid; v_alerte uuid; v_n integer; v_ok boolean;
-  v_agent uuid; v_instru uuid; v_boite uuid; v_stock integer; v_surv uuid; v_chef uuid;
+  v_agent uuid; v_instru uuid; v_boite uuid; v_stock integer; v_surv uuid; v_chef uuid; v_autre uuid;
 begin
   select id into v_pans from public.profiles where role = 'panseur' and actif limit 1;
   select id into v_chir from public.profiles where role = 'chirurgien' and actif limit 1;
@@ -139,6 +139,23 @@ begin
   end;
   execute 'reset role';
   perform pg_temp.verdict(v_ok, 'le chirurgien n''écrit pas la checklist au nom du panseur');
+
+  -- Cases: a clinician changes only the cases they are on.
+  execute 'reset role';
+  update public.interventions set statut = 'planifiee' where id = v_case;
+  select id into v_autre from public.profiles where role = 'panseur' and actif and id <> v_pans limit 1;
+  perform set_config('request.jwt.claims', json_build_object('sub', v_autre, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  update public.interventions set salle_id = salle_id where id = v_case;
+  get diagnostics v_n = row_count;
+  execute 'reset role';
+  perform pg_temp.verdict(v_n = 0, 'un panseur ne modifie pas une intervention qui n''est pas la sienne');
+  perform set_config('request.jwt.claims', json_build_object('sub', v_pans, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  update public.interventions set salle_id = salle_id where id = v_case;
+  get diagnostics v_n = row_count;
+  execute 'reset role';
+  perform pg_temp.verdict(v_n = 1, 'CONTRÔLE POSITIF : le panseur de l''intervention la modifie');
 
   perform set_config('request.jwt.claims', '', true);
 end;

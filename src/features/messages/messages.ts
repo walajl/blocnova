@@ -10,6 +10,8 @@ export interface Message {
   equipe_id: string | null;
   corps: string;
   lu_at: string | null;
+  /** My reading of a team message (RLS returns only mine): empty means unread for me. */
+  lectures?: { profile_id: string }[];
   created_at: string;
   intervention_id: string | null;
   auteur: { nom: string; prenom: string; role: AppRole } | null;
@@ -38,7 +40,7 @@ export function useMessages() {
           'id, auteur_id, destinataire_id, equipe_id, corps, lu_at, created_at, intervention_id, ' +
             'auteur:profiles!messages_auteur_id_fkey(nom, prenom, role), ' +
             'destinataire:profiles!messages_destinataire_id_fkey(nom, prenom), ' +
-            'equipe:equipes(nom), boite:boites(id, code)',
+            'equipe:equipes(nom), boite:boites(id, code), lectures:message_lectures(profile_id)',
         )
         .order('created_at', { ascending: false })
         .limit(100);
