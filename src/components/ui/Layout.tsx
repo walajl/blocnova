@@ -31,6 +31,7 @@ export function Screen({
 
   return (
     <ScrollView
+      tabIndex={0}
       style={styles.fill}
       contentContainerStyle={[padding, style]}
       keyboardShouldPersistTaps="handled"

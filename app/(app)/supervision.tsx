@@ -42,6 +42,7 @@ export default function SupervisionScreen() {
 
   return (
     <ScrollView
+      tabIndex={0}
       style={styles.fill}
       contentContainerStyle={{ padding: gutter, gap: space.md }}
       refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} />}

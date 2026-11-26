@@ -98,7 +98,7 @@ export function Button({
         onPressOut={handlePressOut}
       >
         <Row style={styles.content}>
-          {loading ? <ActivityIndicator color={foreground} size="small" /> : null}
+          {loading ? <ActivityIndicator color={foreground} size="small" accessibilityLabel={label} /> : null}
           <Text
             variant="labelLg"
             numberOfLines={wrap ? 2 : 1}

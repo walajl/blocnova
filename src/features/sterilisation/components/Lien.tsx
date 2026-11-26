@@ -35,7 +35,7 @@ export function Lien({
       style={({ pressed }) => [styles.lien, rowDirection, pressed && styles.appuye]}
     >
       {loading ? (
-        <ActivityIndicator color={color.onSurfaceVariant} size="small" />
+        <ActivityIndicator color={color.onSurfaceVariant} size="small" accessibilityLabel={label} />
       ) : (
         <MaterialIcons name={icon} size={20} color={color.onSurfaceVariant} />
       )}

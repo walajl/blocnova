@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Animated, Easing, Platform, StyleSheet, View, type ViewStyle } from 'react-native';
 
+import { useTranslation } from '@/i18n';
 import { color, radius, space } from '@/theme/tokens';
 
 export interface SkeletonProps {
@@ -18,6 +19,7 @@ export interface SkeletonProps {
  * the moment they are on screen.
  */
 export function Skeleton({ width = '100%', height = 16, style }: SkeletonProps) {
+  const { t } = useTranslation();
   const pulse = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -44,6 +46,7 @@ export function Skeleton({ width = '100%', height = 16, style }: SkeletonProps) 
   return (
     <Animated.View
       accessibilityRole="progressbar"
+      accessibilityLabel={t('stateLoading')}
       style={[
         styles.block,
         { width, height, opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.4, 0.8] }) },

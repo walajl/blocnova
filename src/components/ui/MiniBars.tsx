@@ -66,7 +66,7 @@ export function MiniBars({
               onPressIn={() => setActive(i)}
               onHoverIn={() => setActive(i)}
               onHoverOut={() => setActive(null)}
-              accessibilityRole="text"
+              role="img"
               accessibilityLabel={`${fmt(d.label)} : ${d.value}`}
             >
               {/* Anchored to the baseline with a rounded top; the 1px inset on

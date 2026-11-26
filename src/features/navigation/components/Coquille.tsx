@@ -63,7 +63,7 @@ export function Rail({ items, nbAlertes }: { items: NavItem[]; nbAlertes: number
       <Pressable
         key={item.href}
         accessibilityRole="link"
-        aria-selected={estActif}
+        {...(estActif ? { 'aria-current': 'page' } : null)}
         onPress={() => aller(item.href)}
         style={(etat) => [
           styles.lien,
@@ -211,7 +211,7 @@ export function BarreHaute({ nbAlertes, avecScanner }: { nbAlertes: number; avec
 
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={t('navAlertes')}
+        accessibilityLabel={nbAlertes > 0 ? `${t('navAlertes')} ${nbAlertes}` : t('navAlertes')}
         onPress={() => router.push('/alertes' as never)}
         style={styles.cloche}
       >
@@ -316,7 +316,7 @@ export function EnTeteMobile({ nbAlertes }: { nbAlertes: number }) {
         <View style={styles.flex} />
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={t('navAlertes')}
+          accessibilityLabel={nbAlertes > 0 ? `${t('navAlertes')} ${nbAlertes}` : t('navAlertes')}
           onPress={() => router.push('/alertes' as never)}
           style={styles.cloche}
         >
@@ -325,7 +325,7 @@ export function EnTeteMobile({ nbAlertes }: { nbAlertes: number }) {
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={t('shellProfileMenu')}
+          accessibilityLabel={`${initiales(profile)} · ${t('shellProfileMenu')}`}
           aria-expanded={menu}
           onPress={() => setMenu((m) => !m)}
           style={styles.cloche}

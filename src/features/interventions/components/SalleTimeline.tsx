@@ -80,7 +80,7 @@ export function SalleTimeline({
         ) : null}
       </Row>
 
-      <ScrollView horizontal contentContainerStyle={styles.scroll} showsHorizontalScrollIndicator={false}>
+      <ScrollView tabIndex={0} horizontal contentContainerStyle={styles.scroll} showsHorizontalScrollIndicator={false}>
         <View style={styles.chart}>
           <Row style={styles.row}>
             <View style={styles.labelCol} />
