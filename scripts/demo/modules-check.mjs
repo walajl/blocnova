@@ -104,7 +104,8 @@ const id = (m) => profils.find((p) => p.matricule === m)?.id;
   let r = await rpc(pans, 'signaler_non_conformite', { p_categorie: 'materiel', p_description: texte, p_gravite: 'info', p_boite_id: boite.id });
   check('non-conformité · sans boîte ni cycle, elle est refusée', !(await rpc(pans, 'signaler_non_conformite', { p_categorie: 'materiel', p_description: 'x' })).ok);
   check('non-conformité · le panseur la signale', r.ok, r.message);
-  const [nc] = await lire(surv, `anomalies?select=id,statut&description=eq.${encodeURIComponent(texte)}`);
+  // The function returns the new non-conformity id.
+  const nc = { id: typeof r.data === 'string' ? r.data : r.data?.id };
   r = await rpc(surv, 'assigner_anomalie', { p_anomalie_id: nc?.id, p_assigne_a: id('BN-10005'), p_echeance: tunis(2) });
   check('non-conformité · la surveillante l\'assigne avec une échéance', r.ok, r.message);
   r = await rpc(resident, 'cloturer_anomalie', { p_anomalie_id: nc?.id, p_action_corrective: 'x' });
@@ -118,7 +119,7 @@ const id = (m) => profils.find((p) => p.matricule === m)?.id;
   const [endo] = await lire(chef, 'materiels?select=id,statut&code=eq.END-GAS-01');
   let r = await rpc(instru, 'controler_materiel', { p_materiel_id: endo.id, p_moment: 'apres_utilisation', p_items: { propre: true } });
   check('matériel · un endoscope après usage sans test d\'étanchéité : refusé', !r.ok, r.message);
-  r = await rpc(instru, 'controler_materiel', { p_materiel_id: endo.id, p_moment: 'apres_utilisation', p_items: { propre: true }, p_etancheite: false });
+  r = await rpc(instru, 'controler_materiel', { p_materiel_id: endo.id, p_moment: 'apres_utilisation', p_items: { propre: true }, p_etancheite: false, p_commentaire: "Fuite au test d'étanchéité (essai)" });
   const [hs] = await lire(chef, `materiels?select=statut&id=eq.${endo.id}`);
   check('matériel · une fuite met l\'endoscope hors service', r.ok && hs.statut === 'hors_service', r.message || hs?.statut);
   r = await rpc(pans, 'remettre_materiel_en_service', { p_materiel_id: endo.id, p_commentaire: 'x' });
