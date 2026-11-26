@@ -29,6 +29,8 @@ export default function GardesScreen() {
   const rowDirection = useRowDirection();
   const { data: gardes, isPending } = useGardes();
   const annuler = useAnnulerGarde();
+  // Two taps to remove a duty: the first arms it, the second removes it.
+  const [aRetirer, setARetirer] = useState<string | null>(null);
   const compose = peut(role, 'gardes');
   const jours = Array.from({ length: 7 }, (_, i) => aujourdhui(i));
   const libelleJour = (j: string) =>
@@ -45,6 +47,9 @@ export default function GardesScreen() {
         </Text>
       </View>
       {compose ? <Planifier jours={jours} libelleJour={libelleJour} /> : null}
+      {annuler.error ? (
+        <Text variant="bodyMd" tone="error" role="alert">{annuler.error.message}</Text>
+      ) : null}
       {isPending ? (
         <SkeletonList rows={7} />
       ) : (
@@ -74,14 +79,18 @@ export default function GardesScreen() {
                             accessibilityRole="button"
                             accessibilityHint={compose ? t('guardRemove') : undefined}
                             disabled={!compose}
-                            onPress={() => annuler.mutate(g.id)}
+                            onPress={() => {
+                              if (aRetirer !== g.id) return setARetirer(g.id);
+                              setARetirer(null);
+                              annuler.mutate(g.id);
+                            }}
                             style={styles.personne}
                           >
                             <Text variant="labelSm" tone="onPrimaryContainer">
                               {g.personne
                                 ? `${g.personne.prenom} ${g.personne.nom} · ${t(ROLE_LABEL[g.personne.role as AppRole])}`
                                 : '—'}
-                              {compose ? '  ✕' : ''}
+                              {compose ? (aRetirer === g.id ? `  · ${t('guardRemoveConfirm')}` : '  ✕') : ''}
                             </Text>
                           </Pressable>
                         ))}
