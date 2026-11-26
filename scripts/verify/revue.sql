@@ -14,7 +14,7 @@ $$;
 do $suite$
 declare
   v_pans uuid; v_chir uuid; v_case uuid; v_cons uuid; v_alerte uuid; v_n integer; v_ok boolean;
-  v_agent uuid; v_instru uuid; v_boite uuid; v_stock integer;
+  v_agent uuid; v_instru uuid; v_boite uuid; v_stock integer; v_surv uuid; v_chef uuid;
 begin
   select id into v_pans from public.profiles where role = 'panseur' and actif limit 1;
   select id into v_chir from public.profiles where role = 'chirurgien' and actif limit 1;
@@ -104,6 +104,41 @@ begin
   perform pg_temp.verdict(
     (select stock from public.consommables where id = v_cons) = v_stock + 16,
     'une ligne supprimée d''une intervention planifiée revient en stock');
+
+  -- Identity: a surveillante does not create, delete or deactivate management accounts.
+  select id into v_surv from public.profiles where role = 'surveillant' and actif limit 1;
+  select id into v_chef from public.profiles where role = 'chef_service' and actif limit 1;
+  perform set_config('request.jwt.claims', json_build_object('sub', v_surv, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  begin
+    delete from public.profiles where id = v_chef;
+    get diagnostics v_n = row_count;
+    v_ok := v_n = 0;
+  exception when others then v_ok := true;
+  end;
+  perform pg_temp.verdict(v_ok, 'la surveillante ne supprime pas le profil du chef de service');
+  begin
+    update public.profiles set actif = false where id = v_chef;
+    v_ok := false;
+  exception when others then v_ok := true;
+  end;
+  perform pg_temp.verdict(v_ok, 'la surveillante ne désactive pas le chef de service');
+  update public.profiles set equipe_id = equipe_id where id = v_pans;
+  get diagnostics v_n = row_count;
+  perform pg_temp.verdict(v_n = 1, 'CONTRÔLE POSITIF : la surveillante gère l''équipe d''un soignant');
+  execute 'reset role';
+
+  -- The WHO checklist goes through its function only.
+  perform set_config('request.jwt.claims', json_build_object('sub', v_chir, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  begin
+    insert into public.checklists_securite (intervention_id, phase, created_by, rien_a_signaler)
+    values (v_case, 'apres_intervention', v_pans, true);
+    v_ok := false;
+  exception when others then v_ok := true;
+  end;
+  execute 'reset role';
+  perform pg_temp.verdict(v_ok, 'le chirurgien n''écrit pas la checklist au nom du panseur');
 
   perform set_config('request.jwt.claims', '', true);
 end;
