@@ -18,7 +18,11 @@ as $fn$
 declare
   v_statut public.intervention_status;
 begin
-  if (select auth.uid()) is null or new.quantite_initiale >= old.quantite_initiale then
+  -- A decrease through the journal stays allowed: « Annuler » on an opening logs
+  -- -1 in intervention_consommations, signed, and cumuler_ouverture (a trigger,
+  -- hence depth > 1) applies it. Only a direct rewrite of the total is refused.
+  if (select auth.uid()) is null or new.quantite_initiale >= old.quantite_initiale
+     or pg_trigger_depth() > 1 then
     return new;
   end if;
   select statut into v_statut from public.interventions where id = new.intervention_id;
@@ -84,6 +88,7 @@ $fn$;
 -- functions and triggers and acknowledged through alertes_acquittement: the
 -- clinician policy only needs INSERT. Deleting is left to the owner (demo reset).
 drop policy if exists alertes_write on public.alertes;
+drop policy if exists alertes_insert on public.alertes;
 create policy alertes_insert on public.alertes
   for insert
   with check (public.is_care_team() and public.auth_role() <> 'resident');

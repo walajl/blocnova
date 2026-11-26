@@ -118,7 +118,8 @@ begin
   -- = opened), so the deterministic check passes while the statistical one
   -- still says "unusual for this procedure".
   update public.intervention_consommables
-     set quantite_initiale = v_cible + 10, quantite_restante = 10, quantite_sur_table = v_cible
+     -- The total opened is not rewritten: since 26/11 it cannot go down mid-case.
+     set quantite_restante = quantite_initiale - v_cible, quantite_sur_table = v_cible
    where intervention_id = 'dddddddd-0000-0000-0000-000000000001' and consommable_id = v_cmp;
 
   insert into public.checklists_securite (intervention_id, phase, created_by, rien_a_signaler)
