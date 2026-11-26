@@ -26,5 +26,10 @@ if ! gzip -t "$OUT"; then
 fi
 noter true
 
-find /backups -name 'blocnova-*.sql.gz' -mtime "+${BACKUP_KEEP_DAYS:-30}" -delete
+# Rotation for a server left alone for years (measured 27/11/2026: documents and traces
+# are stored in the base, about 28 GB after 10 years of a regional bloc, so 30 daily
+# copies would reach ~750 GB): the last ${BACKUP_KEEP_DAYS:-14} days, plus the dump of the
+# 1st of each month for a year. About 26 copies instead of 30, covering a year, not a month.
+find /backups -name 'blocnova-*.sql.gz' -mtime "+${BACKUP_KEEP_DAYS:-14}" ! -name 'blocnova-??????01-*' -delete
+find /backups -name 'blocnova-*.sql.gz' -mtime +400 -delete
 echo "backup ok: $OUT ($(du -h "$OUT" | cut -f1))"

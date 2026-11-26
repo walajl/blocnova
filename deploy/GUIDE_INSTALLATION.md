@@ -12,7 +12,7 @@ patient ne sort de l'établissement, rien ne se met en pause, aucun abonnement.
 
 | Besoin | Détail |
 |---|---|
-| Une machine allumée en permanence | Ubuntu 22.04 ou 24.04, 8 Go de mémoire, 100 Go de disque SSD. Elle reste allumée : on opère la nuit. |
+| Une machine allumée en permanence | Ubuntu 22.04 ou 24.04, 8 Go de mémoire, **2 disques SSD de 1 To** (un pour le système et la base, un pour les sauvegardes). Elle reste allumée : on opère la nuit. Un onduleur (UPS). |
 | Une adresse IP fixe | Réservation DHCP auprès du service informatique, par exemple `192.168.1.50`. Si elle change, chaque téléphone doit être repointé. |
 | Internet, le jour de l'installation | Pour télécharger Docker, les images et le module de la fonction de comptes. Ensuite, le réseau de l'hôpital suffit. |
 | Les accords | Direction, service informatique, et l'autorisation de l'INPDP pour les données de santé. |
@@ -104,8 +104,10 @@ adresse et la même clé dans le profil `preview` de `eas.json`, construire l'AP
 | Sauvegarde manuelle | `docker compose exec pg-backup /scripts/backup.sh` |
 | Restauration | `gunzip -c backups/blocnova-<date>.sql.gz \| docker compose exec -T db psql -U postgres` |
 
-La sauvegarde automatique tourne chaque nuit à 2 h et garde 30 jours
-(`BACKUP_KEEP_DAYS`). **Copiez `deploy/backups/` chaque semaine sur un autre support**
+La sauvegarde automatique tourne chaque nuit à 2 h. Elle garde les 14 derniers jours
+(`BACKUP_KEEP_DAYS`) et la sauvegarde du 1er de chaque mois pendant un an. Chacune est
+notée dans la base : l'écran **Santé du système** affiche la dernière et passe en
+« À vérifier » après 36 h sans sauvegarde. **Copiez `deploy/backups/` chaque semaine sur un autre support**
 (second disque, autre machine) : une sauvegarde sur le même disque disparaît avec lui.
 Restaurez une sauvegarde sur une machine d'essai une fois par mois.
 
@@ -128,3 +130,44 @@ docker compose -f deploy/docker-compose.yml exec -T db psql -U postgres -v ON_ER
 - [ ] L'IA : 3 à 5 photos de chaque instrument des boîtes (Stérilisation → Apprendre).
 - [ ] Durée de conservation des données décidée (l'anonymisation est prête).
 - [ ] Un bloc pilote, 4 à 6 semaines **en parallèle du papier**, avant d'abandonner le papier.
+
+## 11. Faire durer 10 ans sans développeur
+
+Mesuré le 27/11/2026 sur l'historique (2 000 interventions), projeté sur 10 ans d'un bloc
+régional (~20 interventions par jour, ~50 000 au total) :
+
+| Contenu | Par unité | Sur 10 ans |
+|---|---|---|
+| Données cliniques | ~4 Ko par intervention | ~200 Mo |
+| Journal d'audit | ~14 Ko par intervention | ~700 Mo |
+| Tracés d'autoclave (photos) | ~93 Ko par cycle | ~3,7 Go |
+| Documents patients (photos, PDF) | ~460 Ko par document | ~23 Go si un par intervention |
+| **Base entière** | | **~28 Go** |
+
+PostgreSQL tient ce volume sans effort : toutes les recherches des écrans passent par un
+index (date, salle, statut, équipe, journal par table et date). Ce qui demande de la place,
+ce sont les sauvegardes : ~26 copies gardées, d'où le second disque de 1 To.
+
+**À faire une fois, sur la machine d'essai (jamais sur le cloud) :** le test de dix ans
+`scripts/verify/charge10ans.sql` (commande en tête du fichier) recopie l'historique jusqu'à
+~50 000 interventions, mesure les requêtes des écrans, puis annule tout. Chacune doit rester
+sous ~200 ms.
+
+**Pour que rien ne change tout seul :**
+- Le serveur n'a pas accès à internet ; seul le réseau de l'hôpital l'atteint.
+- Les versions sont figées : images Docker à version exacte dans `deploy/docker-compose.yml`,
+  rien en « latest ». On ne fait pas `docker compose pull` sans raison.
+- L'APK installé reste valable ; gardez-en une copie et ce guide avec les sauvegardes.
+
+**Une fois par mois (10 minutes, la surveillante ou l'informatique) :**
+- Écran **Santé du système** : sauvegarde « À jour », taille de la base raisonnable.
+- Copier `deploy/backups/` sur un support rangé ailleurs (disque externe sous clé).
+
+**Une fois par an :**
+- Restaurer une sauvegarde sur une machine d'essai et s'y connecter (étape 8).
+- Vérifier l'espace disque (`df -h`) et l'onduleur.
+
+**Si le serveur tombe en panne :** une machine de remplacement, Docker, le dossier du
+projet et `deploy/.env` (gardé hors du serveur, étape 2), puis `docker compose up -d` et la
+restauration de la dernière sauvegarde. Compter une heure. C'est pourquoi `.env` et les
+sauvegardes ne doivent jamais exister sur une seule machine.
