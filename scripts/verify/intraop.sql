@@ -122,6 +122,8 @@ begin
      set quantite_restante = quantite_initiale - v_cible, quantite_sur_table = v_cible
    where intervention_id = 'dddddddd-0000-0000-0000-000000000001' and consommable_id = v_cmp;
 
+  -- Fixture, as the owner: since 26/11 the checklist is written only through its function.
+  execute 'reset role';
   insert into public.checklists_securite (intervention_id, phase, created_by, rien_a_signaler)
   values ('dddddddd-0000-0000-0000-000000000001', 'apres_intervention',
           (select id from public.profiles where role = 'panseur' limit 1), true)

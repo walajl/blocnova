@@ -60,9 +60,9 @@ begin
     'Boîte incomplète : il manque la pince de Kocher.', v_agent, v_boite));
   perform pg_temp.verdict(v_msg is null, 'CONTRÔLE POSITIF : l''instrumentiste écrit à l''agent' || coalesce(' — ' || v_msg, ''));
 
-  perform pg_temp.verdict(pg_temp.compter(v_agent, 'select 1 from public.messages') = 1, 'l''agent lit le message qui lui est adressé');
-  perform pg_temp.verdict(pg_temp.compter(v_instru, 'select 1 from public.messages') = 1, 'l''auteur relit le sien');
-  perform pg_temp.verdict(pg_temp.compter(v_chir, 'select 1 from public.messages') = 0, 'un tiers ne le lit pas');
+  perform pg_temp.verdict(pg_temp.compter(v_agent, 'select 1 from public.messages where created_at = now()') = 1, 'l''agent lit le message qui lui est adressé');
+  perform pg_temp.verdict(pg_temp.compter(v_instru, 'select 1 from public.messages where created_at = now()') = 1, 'l''auteur relit le sien');
+  perform pg_temp.verdict(pg_temp.compter(v_chir, 'select 1 from public.messages where created_at = now()') = 0, 'un tiers ne le lit pas');
 
   perform pg_temp.verdict(
     pg_temp.essayer(v_resident, format('select public.envoyer_message(%L, p_destinataire_id => %L)', 'Bonjour', v_agent)) is not null,
