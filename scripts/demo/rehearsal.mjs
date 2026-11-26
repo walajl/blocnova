@@ -255,7 +255,7 @@ check('carnet · the chef sees tray status without composing',
 await go(chef, '/tracabilite');
 await chef.waitForTimeout(4500);
 t = await chef.locator('body').innerText();
-check('step 8 · exactly one non-conforming cycle is shown', (t.match(/✕s*non conforme/gi) || []).length === 1);
+check('step 8 · exactly one non-conforming cycle is shown', (t.match(/Voir les patients exposés/g) || []).length === 1, `${(t.match(/Voir les patients exposés/g) || []).length} cycle(s)`);
 await chef.getByText('Voir les patients exposés').first().click();
 // Wait for the panel's content rather than a fixed delay: expanding it issues a
 // query, and four seconds was close enough to the boundary to fail sometimes.
