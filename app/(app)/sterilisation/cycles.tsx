@@ -345,7 +345,7 @@ function LireIndicateur({ cycleId }: { cycleId: string }) {
       <Text variant="bodyMd" tone="onSurfaceVariant">{t('biReadIntro')}</Text>
       <Row style={[styles.chips, rowDirection]}>
         <Button label={t('biConform')} loading={lire.isPending} onPress={() => void lecture(true)} />
-        <Button label={t('biNotConform')} variant="danger" onPress={() => void lecture(false)} />
+        <Button label={t('biNotConform')} variant="danger" loading={lire.isPending} onPress={() => void lecture(false)} />
       </Row>
       {erreur ? <Text variant="bodyMd" tone="error">{erreur}</Text> : null}
     </View>

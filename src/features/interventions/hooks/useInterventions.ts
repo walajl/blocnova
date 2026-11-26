@@ -88,6 +88,10 @@ export function useAssocierBoite() {
   const { client } = useAuth();
   const qc = useQueryClient();
   return useMutation({
+    // Never replayed after a reconnection: pressed offline, it fails at once and says so
+    // (query-client.ts pauses offline mutations and replays them, which is wrong here).
+    networkMode: 'always',
+    retry: false,
     mutationFn: (input: { interventionId: string; qrHash: string }) => api.scannerBoite(client!, input),
     onSuccess: (_boite, input) => {
       void qc.invalidateQueries({ queryKey: interventionKeys.boites(input.interventionId) });

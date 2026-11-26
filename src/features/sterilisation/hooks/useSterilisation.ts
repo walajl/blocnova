@@ -160,6 +160,10 @@ export function useEnregistrerEmpreinte() {
   const { client } = useAuth();
   const qc = useQueryClient();
   return useMutation({
+    // Never replayed after a reconnection: pressed offline, it fails at once and says so
+    // (query-client.ts pauses offline mutations and replays them, which is wrong here).
+    networkMode: 'always',
+    retry: false,
     mutationFn: (input: Empreinte) => api.enregistrerEmpreinte(client!, input),
     // L'empreinte vient d'être calculée sur ce poste : on l'ajoute à la liste
     // en mémoire plutôt que de tout retélécharger après chaque photo. Si la
@@ -180,6 +184,10 @@ export function useOublierEmpreintes() {
   const { client } = useAuth();
   const qc = useQueryClient();
   return useMutation({
+    // Never replayed after a reconnection: pressed offline, it fails at once and says so
+    // (query-client.ts pauses offline mutations and replays them, which is wrong here).
+    networkMode: 'always',
+    retry: false,
     mutationFn: (instrumentId: string) => api.oublierEmpreintes(client!, instrumentId),
     onSuccess: () => qc.invalidateQueries({ queryKey: sterilisationKeys.empreintes() }),
   });
@@ -197,6 +205,10 @@ export function useCreerBoite() {
   const { client } = useAuth();
   const qc = useQueryClient();
   return useMutation({
+    // Never replayed after a reconnection: pressed offline, it fails at once and says so
+    // (query-client.ts pauses offline mutations and replays them, which is wrong here).
+    networkMode: 'always',
+    retry: false,
     mutationFn: (input: Parameters<typeof api.creerBoite>[1]) => api.creerBoite(client!, input),
     onSuccess: () => qc.invalidateQueries({ queryKey: sterilisationKeys.boites() }),
   });
@@ -206,6 +218,10 @@ export function useVerifierBoite() {
   const { client } = useAuth();
   const qc = useQueryClient();
   return useMutation({
+    // Never replayed after a reconnection: pressed offline, it fails at once and says so
+    // (query-client.ts pauses offline mutations and replays them, which is wrong here).
+    networkMode: 'always',
+    retry: false,
     mutationFn: (input: {
       boiteId: string;
       phase: 'avant_sterilisation' | 'avant_intervention' | 'apres_intervention';
@@ -225,14 +241,17 @@ export function useDemarrerCycle() {
   const { client } = useAuth();
   const qc = useQueryClient();
   return useMutation({
+    // Never replayed after a reconnection: pressed offline, it fails at once and says so
+    // (query-client.ts pauses offline mutations and replays them, which is wrong here).
+    networkMode: 'always',
+    retry: false,
     // Le type suit celui du service plutôt que d'être recopié : une signature
     // dupliquée dérive dès qu'un paramètre est ajouté, et c'est exactement ce
     // qui vient d'arriver avec le temps de cycle.
     mutationFn: (input: Parameters<typeof api.demarrerCycle>[1]) =>
       api.demarrerCycle(client!, input),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: sterilisationKeys.boites() });
-      void qc.invalidateQueries({ queryKey: sterilisationKeys.cycles() });
+      void qc.invalidateQueries({ queryKey: sterilisationKeys.all });
     },
   });
 }
@@ -241,13 +260,16 @@ export function useCloturerCycle() {
   const { client } = useAuth();
   const qc = useQueryClient();
   return useMutation({
+    // Never replayed after a reconnection: pressed offline, it fails at once and says so
+    // (query-client.ts pauses offline mutations and replays them, which is wrong here).
+    networkMode: 'always',
+    retry: false,
     mutationFn: (input: Parameters<typeof api.cloturerCycle>[1]) =>
       api.cloturerCycle(client!, input),
     // Closing a cycle moves every tray in the load to sterile or contaminated,
     // so the tray list must be refetched, not just the cycle list.
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: sterilisationKeys.boites() });
-      void qc.invalidateQueries({ queryKey: sterilisationKeys.cycles() });
+      void qc.invalidateQueries({ queryKey: sterilisationKeys.all });
     },
   });
 }

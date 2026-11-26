@@ -34,6 +34,10 @@ function useGeste<A>(executer: (client: BlocNovaClient, a: A) => Promise<unknown
   const { client } = useAuth();
   const qc = useQueryClient();
   return useMutation({
+    // Never replayed after a reconnection: pressed offline, it fails at once and says so
+    // (query-client.ts pauses offline mutations and replays them, which is wrong here).
+    networkMode: 'always',
+    retry: false,
     mutationFn: (a: A) => executer(client!, a),
     // Un geste change la boîte, le cycle ou l'intervention : tout ce qui les montre se relit.
     onSuccess: () => {
