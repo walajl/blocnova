@@ -86,6 +86,13 @@ export default function InterventionDetailScreen() {
   const [flags, setFlags] = useState<ChecklistFlags>(EMPTY_CHECKLIST);
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [feedback, setFeedback] = useState<{ ok: boolean; message: string } | null>(null);
+  // The database's refusal is shown, never swallowed.
+  const changerStatut = (statut: 'patient_pret' | 'en_cours') => {
+    setFeedback(null);
+    setStatut.mutateAsync(statut).catch((e: unknown) =>
+      setFeedback({ ok: false, message: e instanceof Error ? e.message : t('stateError') }),
+    );
+  };
 
   async function handleScan(payload: string) {
     setFeedback(null);
@@ -282,7 +289,7 @@ export default function InterventionDetailScreen() {
           label={t('preopDeclare')}
           block
           loading={declarer.isPending}
-          disabled={Object.values(quantities).every((q) => q === 0)}
+          disabled={intervention.statut !== 'planifiee' || Object.values(quantities).every((q) => q === 0)}
           onPress={() => void saveConsommables()}
         />
       </Card>
@@ -322,14 +329,14 @@ export default function InterventionDetailScreen() {
           block
           loading={setStatut.isPending}
           disabled={intervention.statut !== 'planifiee'}
-          onPress={() => void setStatut.mutateAsync('patient_pret')}
+          onPress={() => changerStatut('patient_pret')}
         />
         <Button
           label={t('preopStartOp')}
           block
           loading={setStatut.isPending}
           disabled={intervention.statut !== 'patient_pret'}
-          onPress={() => void setStatut.mutateAsync('en_cours')}
+          onPress={() => changerStatut('en_cours')}
         />
         {/* Once the operation is running, the counter is where the panseur
             lives; surfacing it here avoids hunting for it mid-case. */}

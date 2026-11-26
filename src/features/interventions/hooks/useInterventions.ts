@@ -70,6 +70,10 @@ export function useScannerBoite(interventionId: string) {
   const { client } = useAuth();
   const qc = useQueryClient();
   return useMutation({
+    // Never replayed after a reconnection: pressed offline, it fails at once and says so
+    // (query-client.ts pauses offline mutations and replays them, which is wrong here).
+    networkMode: 'always',
+    retry: false,
     mutationFn: (qrHash: string) => api.scannerBoite(client!, { interventionId, qrHash }),
     // A scan changes the tray's status too, so the sterilisation list is stale.
     onSuccess: () => {
@@ -96,6 +100,10 @@ export function useEnregistrerChecklist(interventionId: string) {
   const { client } = useAuth();
   const qc = useQueryClient();
   return useMutation({
+    // Never replayed after a reconnection: pressed offline, it fails at once and says so
+    // (query-client.ts pauses offline mutations and replays them, which is wrong here).
+    networkMode: 'always',
+    retry: false,
     mutationFn: (input: {
       phase: 'avant_sterilisation' | 'avant_intervention' | 'apres_intervention';
       flags: ChecklistFlags;
@@ -114,6 +122,10 @@ export function useDeclarerConsommables(interventionId: string) {
   const { client } = useAuth();
   const qc = useQueryClient();
   return useMutation({
+    // Never replayed after a reconnection: pressed offline, it fails at once and says so
+    // (query-client.ts pauses offline mutations and replays them, which is wrong here).
+    networkMode: 'always',
+    retry: false,
     mutationFn: (lignes: { consommable_id: string; quantite_initiale: number }[]) =>
       api.declarerConsommables(client!, { interventionId, lignes }),
     onSuccess: () =>
@@ -125,6 +137,10 @@ export function useSetInterventionStatut(interventionId: string) {
   const { client } = useAuth();
   const qc = useQueryClient();
   return useMutation({
+    // Never replayed after a reconnection: pressed offline, it fails at once and says so
+    // (query-client.ts pauses offline mutations and replays them, which is wrong here).
+    networkMode: 'always',
+    retry: false,
     mutationFn: (statut: 'patient_pret' | 'en_cours') =>
       api.setInterventionStatut(client!, { interventionId, statut }),
     onSuccess: () => {
@@ -226,6 +242,10 @@ export function useCloseIntervention(interventionId: string) {
   const { client } = useAuth();
   const qc = useQueryClient();
   return useMutation({
+    // Never replayed after a reconnection: pressed offline, it fails at once and says so
+    // (query-client.ts pauses offline mutations and replays them, which is wrong here).
+    networkMode: 'always',
+    retry: false,
     mutationFn: () => api.closeIntervention(client!, interventionId),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: interventionKeys.detail(interventionId) });

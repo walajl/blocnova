@@ -60,17 +60,20 @@ export default function ClotureScreen() {
     return map;
   }, [events]);
 
-  async function saveCounts() {
-    setError(null);
-    // Submit the value shown for every line, not only the ones stepped.
-    // Accepting a displayed count is a decision; requiring a tap to "confirm"
-    // zero would leave the count silently unsaved and the closure refused for
-    // a reason the operator cannot see.
-    const lignes = (declared ?? []).map((d) => ({
+  // Submit the value shown for every line, not only the ones stepped.
+  // Accepting a displayed count is a decision; requiring a tap to "confirm"
+  // zero would leave the count silently unsaved and the closure refused for
+  // a reason the operator cannot see.
+  const lignesAffichees = () =>
+    (declared ?? []).map((d) => ({
       consommable_id: d.consommable_id,
       quantite_restante: remaining[d.consommable_id] ?? d.quantite_restante ?? 0,
       quantite_sur_table: onTable[d.consommable_id] ?? d.quantite_sur_table ?? 0,
     }));
+
+  async function saveCounts() {
+    setError(null);
+    const lignes = lignesAffichees();
     if (lignes.length === 0) return;
     try {
       await comptage.mutateAsync(lignes);
@@ -82,6 +85,10 @@ export default function ClotureScreen() {
   async function close() {
     setError(null);
     try {
+      // The screen's ✓ is computed from the numbers shown: save them first, so
+      // the database judges the same count the team sees.
+      const lignes = lignesAffichees();
+      if (lignes.length > 0) await comptage.mutateAsync(lignes);
       await cloturer.mutateAsync();
       setClosed(true);
       // Record what the safety net said and that the team proceeded anyway.

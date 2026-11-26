@@ -44,11 +44,11 @@ export function useCompteRenduSignature(interventionId: string | undefined) {
       }
       const { data, error } = await client!
         .from('comptes_rendus')
-        .select('valide_at, valide_par')
+        .select('valide_at, valide_par, signataire:valide_par(prenom, nom)')
         .eq('intervention_id', interventionId!)
         .maybeSingle();
       if (error) throw new Error(error.message);
-      return data as { valide_at: string | null; valide_par: string | null } | null;
+      return data as unknown as { valide_at: string | null; valide_par: string | null; signataire?: { prenom: string; nom: string } | null } | null;
     },
     enabled: !!client && !!interventionId,
   });
@@ -58,6 +58,10 @@ export function useValiderCompteRendu(interventionId: string) {
   const { client } = useAuth();
   const qc = useQueryClient();
   return useMutation({
+    // Never replayed after a reconnection: pressed offline, it fails at once and says so
+    // (query-client.ts pauses offline mutations and replays them, which is wrong here).
+    networkMode: 'always',
+    retry: false,
     mutationFn: async (contenu: CompteRenduData) => {
       if (usingSpring()) {
         await api.post<unknown>(
@@ -104,6 +108,10 @@ export function useSignerCompteRenduOperatoire(interventionId: string) {
   const { client } = useAuth();
   const qc = useQueryClient();
   return useMutation({
+    // Never replayed after a reconnection: pressed offline, it fails at once and says so
+    // (query-client.ts pauses offline mutations and replays them, which is wrong here).
+    networkMode: 'always',
+    retry: false,
     mutationFn: async (texte: string) => {
       const { error } = await client!.rpc('signer_compte_rendu_operatoire', {
         p_intervention_id: interventionId,

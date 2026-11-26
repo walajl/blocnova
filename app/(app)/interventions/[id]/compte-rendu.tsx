@@ -6,7 +6,6 @@ import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { Button, Card, Row, Screen, SkeletonList, Text, useRowDirection } from '@/components/ui';
-import { useAuth } from '@/features/auth/AuthProvider';
 import {
   useCompteRenduData,
   useCompteRenduSignature,
@@ -23,7 +22,6 @@ export default function CompteRenduScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useTranslation();
   const router = useRouter();
-  const { profile } = useAuth();
 
   const { data, isPending, isError } = useCompteRenduData(id);
   const { data: signature } = useCompteRenduSignature(id);
@@ -33,7 +31,9 @@ export default function CompteRenduScreen() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const signedBy = profile ? `${profile.prenom} ${profile.nom.toUpperCase()}` : '—';
+  // The person who signed, never the person exporting; unsigned prints « — ».
+  const signataire = signature && 'signataire' in signature ? signature.signataire : null;
+  const signedBy = signataire ? `${signataire.prenom} ${signataire.nom.toUpperCase()}` : '—';
   const signedAt = signature?.valide_at ?? new Date().toISOString();
 
   async function sign() {
