@@ -22,7 +22,7 @@ import { color, fontFamily, radius, space, touchTarget } from '@/theme/tokens';
 export default function MessagesScreen() {
   const { t } = useTranslation();
   const { role, profile } = useAuth();
-  const { data: messages, isPending } = useMessages();
+  const { data: messages, isPending, isError } = useMessages();
   const [onglet, setOnglet] = useState<'recus' | 'envoyes'>('recus');
   const rowDirection = useRowDirection();
 
@@ -68,6 +68,8 @@ export default function MessagesScreen() {
       <Card style={styles.liste}>
         {isPending ? (
           <SkeletonList rows={4} />
+        ) : isError ? (
+          <Text variant="bodyMd" tone="error" role="alert">{t('stateError')}</Text>
         ) : liste.length === 0 ? (
           <Text variant="bodyMd" tone="onSurfaceVariant">
             {t('messagesNone')}

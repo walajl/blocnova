@@ -17,7 +17,7 @@ export const interventionKeys = {
 
 /** Day key without the time, so the cache is stable across a shift. */
 function dayKey(day: Date): string {
-  return day.toISOString().slice(0, 10);
+  return api.bornesDuJour(day).dateLocale;
 }
 
 export function useInterventionsDuJour(day: Date = new Date()) {

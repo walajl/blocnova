@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import {
+  Button,
   Card,
   Grid,
   Row,
@@ -40,8 +41,8 @@ export default function TracabiliteScreen() {
   const { role } = useAuth();
   const horsSoins = role === 'agent_sterilisation';
 
-  const { data: cycles, isPending } = useFailedCycles();
-  const { data: exposed, isPending: exposedPending } = useExposedPatients(selected);
+  const { data: cycles, isPending, isError, refetch } = useFailedCycles();
+  const { data: exposed, isPending: exposedPending, isError: exposedError } = useExposedPatients(selected);
 
   return (
     <Screen>
@@ -50,6 +51,11 @@ export default function TracabiliteScreen() {
 
       {isPending ? (
         <SkeletonList rows={3} />
+      ) : isError ? (
+        <Card>
+          <Text variant="bodyMd" tone="error" role="alert">{t('stateError')}</Text>
+          <Button label={t('actionRetry')} variant="secondary" onPress={() => void refetch()} />
+        </Card>
       ) : (cycles ?? []).length === 0 ? (
         <Card>
           <Text variant="bodyMd" tone="onSurfaceVariant">{t('recallNoFailure')}</Text>
@@ -76,6 +82,8 @@ export default function TracabiliteScreen() {
             <Text variant="bodyMd" tone="onSurfaceVariant">{t('tracePatientsHidden')}</Text>
           ) : exposedPending ? (
             <SkeletonList rows={3} />
+          ) : exposedError ? (
+            <Text variant="bodyMd" tone="error" role="alert">{t('stateError')}</Text>
           ) : (exposed ?? []).length === 0 ? (
             <Text variant="bodyMd" tone="onSurfaceVariant">{t('stateEmpty')}</Text>
           ) : (

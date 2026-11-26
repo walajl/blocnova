@@ -66,6 +66,10 @@ export function usePlanifierIntervention() {
   const { client } = useAuth();
   const qc = useQueryClient();
   return useMutation({
+    // Never replayed after a reconnection: pressed offline, it fails at once and says so
+    // (query-client.ts pauses offline mutations and replays them, which is wrong here).
+    networkMode: 'always',
+    retry: false,
     mutationFn: (input: api.NouvelleIntervention) => api.planifierIntervention(client!, input),
     // Une intervention programmée pour aujourd'hui doit apparaître tout de suite
     // dans le programme du jour — sinon le planificateur reprogramme, croyant

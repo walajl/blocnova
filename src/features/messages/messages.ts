@@ -73,6 +73,10 @@ export function useEnvoyerMessage() {
   const { client } = useAuth();
   const qc = useQueryClient();
   return useMutation({
+    // Never replayed after a reconnection: pressed offline, it fails at once and says so
+    // (query-client.ts pauses offline mutations and replays them, which is wrong here).
+    networkMode: 'always',
+    retry: false,
     mutationFn: async (input: {
       corps: string;
       destinataireId?: string;
@@ -97,6 +101,10 @@ export function useMarquerLu() {
   const { client } = useAuth();
   const qc = useQueryClient();
   return useMutation({
+    // Never replayed after a reconnection: pressed offline, it fails at once and says so
+    // (query-client.ts pauses offline mutations and replays them, which is wrong here).
+    networkMode: 'always',
+    retry: false,
     mutationFn: async (id: string) => {
       const { error } = await client!.rpc('marquer_message_lu', { p_message_id: id });
       if (error) throw new Error(error.message);

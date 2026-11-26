@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { aujourdhui } from '@/features/absences/absences';
 import { useAuth } from '@/features/auth/AuthProvider';
 import type { EtapeRetraitement } from '@/features/sterilisation/types';
 import type { BlocNovaClient } from '@/lib/supabase';
@@ -441,8 +442,23 @@ export interface Garde {
   profile_id: string;
   personne: { nom: string; prenom: string; role: string } | null;
 }
-export const useGardes = () =>
-  useListe<Garde>(['gardes'], 'gardes', 'id, jour, type, profile_id, personne:profiles!gardes_profile_id_fkey(nom, prenom, role)', 'jour');
+export function useGardes() {
+  const { client } = useAuth();
+  return useQuery({
+    queryKey: ['qualite', 'gardes'],
+    queryFn: async () => {
+      const { data, error } = await client!
+        .from('gardes')
+        .select('id, jour, type, profile_id, personne:profiles!gardes_profile_id_fkey(nom, prenom, role)')
+        .gte('jour', aujourdhui())
+        .order('jour', { ascending: true })
+        .limit(500);
+      if (error) throw new Error(error.message);
+      return (data ?? []) as unknown as Garde[];
+    },
+    enabled: !!client,
+  });
+}
 export const usePlanifierGarde = () =>
   useGeste((c, a: { personne: string; jour: string; type: Garde['type'] }) =>
     appel(c, 'planifier_garde', { p_profile_id: a.personne, p_jour: a.jour, p_type: a.type }),

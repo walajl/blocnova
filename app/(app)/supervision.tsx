@@ -28,7 +28,7 @@ export default function SupervisionScreen() {
   const { t } = useTranslation();
   const { gutter } = useTheme();
   const { data: salles, isPending: sallesPending } = useSalles();
-  const { data: cases, isPending: casesPending, refetch, isRefetching } = useInterventionsDuJour();
+  const { data: cases, isPending: casesPending, isError: casesError, refetch, isRefetching } = useInterventionsDuJour();
 
   const queue = useMemo(() => {
     const all = cases ?? [];
@@ -59,8 +59,10 @@ export default function SupervisionScreen() {
       <VigilancesCard />
 
       <Text variant="titleMd" tone="onSurface">{t('supRooms')}</Text>
-      {sallesPending ? (
+      {sallesPending || casesPending ? (
         <SkeletonList rows={2} />
+      ) : casesError ? (
+        <Text variant="bodyMd" tone="error" role="alert">{t('stateError')}</Text>
       ) : (
         // Un bloc est composé de salles : chaque bloc a sa rangée.
         blocsDe(salles ?? []).map(([bloc, sallesDuBloc]) => (

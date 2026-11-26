@@ -38,6 +38,10 @@ export function useMarquerAbsence(jour: string) {
   const { client } = useAuth();
   const qc = useQueryClient();
   return useMutation({
+    // Never replayed after a reconnection: pressed offline, it fails at once and says so
+    // (query-client.ts pauses offline mutations and replays them, which is wrong here).
+    networkMode: 'always',
+    retry: false,
     mutationFn: async ({ profileId, motif }: { profileId: string; motif: MotifAbsence | null }) => {
       const { error } = motif
         ? await client!.rpc('marquer_absence', { p_profile_id: profileId, p_jour: jour, p_motif: motif })

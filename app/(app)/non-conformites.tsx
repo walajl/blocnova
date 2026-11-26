@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { Button, Card, Row, Screen, SkeletonList, StatusChip, Text, useRowDirection, type StatusTone } from '@/components/ui';
+import { aujourdhui } from '@/features/absences/absences';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useCollegues } from '@/features/messages/messages';
 import { peut } from '@/features/navigation/capabilities';
@@ -161,7 +162,7 @@ function Assigner({ nc }: { nc: NonConformite }) {
   async function valider() {
     if (!qui) return;
     setErreur(null);
-    const echeance = delai === null ? null : new Date(Date.now() + delai * 86_400_000).toISOString().slice(0, 10);
+    const echeance = delai === null ? null : aujourdhui(delai);
     try {
       await assigner.mutateAsync({ id: nc.id, assigneA: qui, echeance });
     } catch (e) {
