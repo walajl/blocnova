@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react';
 import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
 
 import { Button, Text } from '@/components/ui';
-import { useAcquitterAlerte, useOpenAlerts } from '@/features/alerts/hooks/useAlerts';
+import { ACQUITTEMENT_REFUSE, useAcquitterAlerte, useOpenAlerts } from '@/features/alerts/hooks/useAlerts';
 import { useTranslation } from '@/i18n';
 import { color, space } from '@/theme/tokens';
 
@@ -79,6 +79,11 @@ export function AlertOverlay() {
           onPress={() => acquitter.mutate(critical.id)}
           style={styles.button}
         />
+        {acquitter.error ? (
+          <Text variant="bodyMd" role="alert" style={styles.time}>
+            {acquitter.error.message === ACQUITTEMENT_REFUSE ? t('alertAckRefused') : acquitter.error.message}
+          </Text>
+        ) : null}
       </View>
     </View>
   );

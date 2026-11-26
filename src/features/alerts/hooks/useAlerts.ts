@@ -146,21 +146,30 @@ export function useOpenAlerts() {
   return { ...query, tempsReelActif: live };
 }
 
+/** Thrown when the acknowledgement matched no row: the alert is addressed to someone else. */
+export const ACQUITTEMENT_REFUSE = 'acquittement-refuse';
+
 export function useAcquitterAlerte() {
   const { client } = useAuth();
   const qc = useQueryClient();
 
   return useMutation({
+    // Never replayed after a reconnection, and never a silent no-op: an update RLS
+    // filters out matches no row and returns no error, so the count is checked.
+    networkMode: 'always',
+    retry: false,
     mutationFn: async (alerteId: string) => {
       if (usingSpring()) {
         await api.post<unknown>(`/api/alertes/${alerteId}/acquittement`);
         return;
       }
-      const { error } = await client!
+      const { data, error } = await client!
         .from('alertes')
         .update({ acquittee_at: new Date().toISOString() })
-        .eq('id', alerteId);
+        .eq('id', alerteId)
+        .select('id');
       if (error) throw new Error(error.message);
+      if (!data?.length) throw new Error(ACQUITTEMENT_REFUSE);
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: alertKeys.open }),
   });

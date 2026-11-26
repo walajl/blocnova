@@ -169,7 +169,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .from('profiles')
         .select('id, matricule, nom, prenom, role, service_id, actif')
         .eq('id', session.user.id)
-        .single();
+        .maybeSingle();
 
       if (cancelled || generation.current !== current) return;
 
@@ -190,7 +190,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      setProfile(error ? null : (data as Profile));
+      if (!error) setProfile(data as Profile);
       setInitialising(false);
     })();
 
@@ -268,6 +268,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [client, clearSensitiveCache]);
 
   const changeServerUrl = useCallback(async (url: string) => {
+    await client?.auth.signOut({ scope: 'local' }).catch(() => {});
     await persistServerUrl(url);
     // Invalidate in-flight work from the previous server before swapping, so a
     // slow response from the old address cannot land as if it were the new one.
@@ -278,7 +279,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setInitialising(true);
     setServerUrlState(url);
     setClient(createBlocNovaClient(url, ANON_KEY));
-  }, [clearSensitiveCache]);
+  }, [client, clearSensitiveCache]);
 
   const value = useMemo<AuthValue>(
     () => ({

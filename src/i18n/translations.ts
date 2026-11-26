@@ -451,6 +451,7 @@ export const fr = {
   // Alerts — the surgeon's takeover screen
   alertTitle: 'ALERTE BLOC',
   alertCallTitle: 'APPEL EN SALLE',
+  alertAckRefused: 'Cette alerte est adressée à une autre personne : elle seule peut l’acquitter.',
   alertAcknowledge: 'Acquitter',
   alertNone: 'Aucune alerte',
 
@@ -1476,6 +1477,7 @@ export const ar: Record<TranslationKey, string> = {
 
   alertTitle: 'إنذار الجناح',
   alertCallTitle: 'نداء إلى القاعة',
+  alertAckRefused: 'هذا التنبيه موجّه إلى شخص آخر: هو وحده من يمكنه الإقرار به.',
   alertAcknowledge: 'إقرار بالاستلام',
   alertNone: 'لا توجد إنذارات',
 
