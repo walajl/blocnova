@@ -68,7 +68,7 @@ jobs:
           echo "build à la racine, $(find dist -type f | wc -l) fichiers"
 
       - name: Publish to blocnova/blocnova.github.io
-        uses: peaceiris/actions-gh-pages@v4
+        uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4.1.0, pinned: this third-party action holds ORG_PAGES_TOKEN
         with:
           personal_token: ${{ secrets.ORG_PAGES_TOKEN }}
           external_repository: blocnova/blocnova.github.io

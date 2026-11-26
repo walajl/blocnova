@@ -688,3 +688,20 @@ lost or shared device. Paramètres says so in « À venir ».
 - `npm run demo:a11y`: the full check plus axe-core (WCAG 2.0 to 2.2 A/AA) on every page, report
   in `output/a11y/axe.json` (never committed: it holds page HTML). The public pages (sign-in,
   server address) were at 0 violations on 26/11 at 1440 and 390 px.
+
+## Dependencies (audit of 26/11/2026)
+
+`npm audit`: 18 advisories, all in Expo's build and dev tooling (Expo CLI, Metro, react-devtools,
+postcss) except one chain that ships: expo-router → query-string 7 → decode-uri-component 0.2
+(a malformed link can freeze the tab that opens it; the patched module is ESM-only, so the fix
+is expo-router 58 = **SDK 58**). Licences: 913 packages, no GPL/AGPL/unknown (fonts OFL-1.1;
+lightningcss and axe-core MPL-2.0, build/dev only). The dependency-auditor skill's scanner and
+licence checker read the ranges declared inside node_modules, not what is installed: its 24
+CVEs and 7 727 "unknown" licences were false positives.
+
+Deliberately left for after the defence, since 311/311 was verified on these exact versions:
+`npx expo install --fix` (13 packages behind their SDK 57 patches), then SDK 58 and
+`npm audit fix`; remove `expo-network` (never imported, native module: rebuild the APK);
+Spring Boot 3.4.1 in `backend/`; a `requirements.txt` frozen from `F:\blocnova-ia\.venv` for the
+AI training. Done: Supabase CLI pinned to 2.120.0 in CI (an unpinned « latest » broke the
+deploy on 24/11), and the third-party Pages action pinned to its commit (it holds a token).
