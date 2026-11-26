@@ -70,7 +70,7 @@ begin
   new.emetteur_id := coalesce((select auth.uid()), case when current_user in ('anon', 'authenticated') then null else new.emetteur_id end);
   return new;
 end;
-$;
+$$;
 create trigger alertes_emetteur before insert on public.alertes
   for each row execute function public.alerte_emetteur();
 

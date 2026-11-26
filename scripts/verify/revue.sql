@@ -14,6 +14,7 @@ $$;
 do $suite$
 declare
   v_pans uuid; v_chir uuid; v_case uuid; v_cons uuid; v_alerte uuid; v_n integer; v_ok boolean;
+  v_agent uuid; v_instru uuid; v_boite uuid; v_stock integer;
 begin
   select id into v_pans from public.profiles where role = 'panseur' and actif limit 1;
   select id into v_chir from public.profiles where role = 'chirurgien' and actif limit 1;
@@ -67,6 +68,42 @@ begin
   perform pg_temp.verdict(
     (select acquittee_at is not null from public.alertes where id = v_alerte),
     'CONTRÔLE POSITIF : le destinataire acquitte son appel');
+
+  -- Sterilisation: no direct write around the checks.
+  select id into v_agent from public.profiles where role = 'agent_sterilisation' and actif limit 1;
+  select id into v_instru from public.profiles where role = 'instrumentiste' and actif limit 1;
+  select id into v_boite from public.boites where statut <> 'sterile' limit 1;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', v_instru, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  begin
+    insert into public.intervention_boites (intervention_id, boite_id, sterilite_confirmee) values (v_case, v_boite, true);
+    v_ok := false;
+  exception when others then v_ok := true;
+  end;
+  execute 'reset role';
+  perform pg_temp.verdict(v_ok, 'l''instrumentiste n''associe pas une boîte non stérile sans passer par le scan');
+
+  perform set_config('request.jwt.claims', json_build_object('sub', v_agent, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  begin
+    update public.boites set statut = 'sterile', date_expiration = now() + interval '30 days' where id = v_boite;
+    get diagnostics v_n = row_count;
+    v_ok := v_n = 0;
+  exception when others then v_ok := true;
+  end;
+  select count(*) into v_n from public.boites;
+  execute 'reset role';
+  perform pg_temp.verdict(v_ok, 'l''agent ne déclare pas une boîte stérile par écriture directe');
+  perform pg_temp.verdict(v_n > 0, 'CONTRÔLE POSITIF : l''agent lit toujours les boîtes');
+
+  -- A deleted planned line returns to the stock.
+  update public.interventions set statut = 'planifiee' where id = v_case;
+  select stock into v_stock from public.consommables where id = v_cons;
+  delete from public.intervention_consommables where intervention_id = v_case and consommable_id = v_cons;
+  perform pg_temp.verdict(
+    (select stock from public.consommables where id = v_cons) = v_stock + 16,
+    'une ligne supprimée d''une intervention planifiée revient en stock');
 
   perform set_config('request.jwt.claims', '', true);
 end;
