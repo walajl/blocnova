@@ -66,12 +66,13 @@ begin
   update public.boites set statut = 'a_steriliser' where id = (
     select id from public.boites where id not in (v_boite.id, v_autre) order by code limit 1) returning id into v_sale;
 
+  -- Two cases the same Tunis day at fixed hours: « now + 1 h / + 2 h » crossed midnight after 22:00.
   insert into public.interventions (patient_id, acte_id, chirurgien_id, date_prevue, statut, is_synthetic)
   values ((select id from public.patients order by mrn limit 1), (select id from public.actes order by code limit 1),
-          v_chir, now() + interval '1 hour', 'planifiee', true) returning id into v_a;
+          v_chir, ((now() at time zone 'Africa/Tunis')::date + time '10:00') at time zone 'Africa/Tunis', 'planifiee', true) returning id into v_a;
   insert into public.interventions (patient_id, acte_id, chirurgien_id, date_prevue, statut, is_synthetic)
   values ((select id from public.patients order by mrn limit 1), (select id from public.actes order by code limit 1),
-          v_chir, now() + interval '2 hours', 'planifiee', true) returning id into v_b;
+          v_chir, ((now() at time zone 'Africa/Tunis')::date + time '11:00') at time zone 'Africa/Tunis', 'planifiee', true) returning id into v_b;
 
   -- 1. Réservation --------------------------------------------------------------
   perform pg_temp.verdict(
