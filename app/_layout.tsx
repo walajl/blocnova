@@ -7,22 +7,35 @@ import {
 import { JetBrainsMono_500Medium } from '@expo-google-fonts/jetbrains-mono';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
-import { Stack, type ErrorBoundaryProps } from 'expo-router';
+import { Stack, usePathname, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
 import { AuthProvider } from '@/features/auth/AuthProvider';
-import { I18nProvider } from '@/i18n';
+import { titrePourChemin } from '@/features/navigation/routes';
+import { I18nProvider, useTranslation } from '@/i18n';
 import { createQueryClient } from '@/lib/query-client';
 import { color } from '@/theme/tokens';
 
 void SplashScreen.preventAutoHideAsync();
 
 /** Keeps a route failure recoverable during a live case or demonstration. */
+/** The browser tab's title, « Stocks · BlocNova », for screen readers and tabs (WCAG 2.4.2). */
+function TitreDePage() {
+  const chemin = usePathname();
+  const { t } = useTranslation();
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const cle = titrePourChemin(chemin);
+    document.title = cle ? `${t(cle)} · BlocNova` : 'BlocNova';
+  }, [chemin, t]);
+  return null;
+}
+
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   return (
     <SafeAreaProvider>
@@ -95,6 +108,7 @@ export default function RootLayout() {
       <I18nProvider>
         <QueryClientProvider client={queryClient}>
           <AuthProvider>
+            <TitreDePage />
             <Stack
               screenOptions={{
                 headerShown: false,

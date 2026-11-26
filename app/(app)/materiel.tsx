@@ -92,7 +92,7 @@ function Fiche({ materiel: m, ouvert, basculer }: { materiel: Materiel; ouvert: 
 
   return (
     <View style={styles.fiche}>
-      <Pressable accessibilityRole="button" accessibilityState={{ expanded: ouvert }} onPress={basculer} style={[styles.ligne, rowDirection]}>
+      <Pressable accessibilityRole="button" aria-expanded={ouvert} onPress={basculer} style={[styles.ligne, rowDirection]}>
         <View style={styles.flex}>
           <Text variant="labelLg" tone="onSurface">
             {m.libelle}
@@ -190,7 +190,7 @@ function Controle({ materiel: m }: { materiel: Materiel }) {
     <View style={styles.gap}>
       <Row style={[styles.choixLigne, rowDirection]}>
         {MOMENTS.map(([k, label]) => (
-          <Pressable key={k} accessibilityRole="radio" accessibilityState={{ selected: moment === k }} onPress={() => setMoment(k)} style={[styles.choix, moment === k && styles.choixActif]}>
+          <Pressable key={k} accessibilityRole="radio" aria-checked={moment === k} onPress={() => setMoment(k)} style={[styles.choix, moment === k && styles.choixActif]}>
             <Text variant="labelSm" tone={moment === k ? 'onPrimary' : 'onSurface'}>
               {t(label)}
             </Text>
@@ -198,7 +198,7 @@ function Controle({ materiel: m }: { materiel: Materiel }) {
         ))}
       </Row>
       {items.map((k) => (
-        <Pressable key={k} accessibilityRole="checkbox" accessibilityState={{ checked: !!coches[k] }} onPress={() => setCoches((c) => ({ ...c, [k]: !c[k] }))} style={[styles.coche, rowDirection]}>
+        <Pressable key={k} accessibilityRole="checkbox" aria-checked={!!coches[k]} onPress={() => setCoches((c) => ({ ...c, [k]: !c[k] }))} style={[styles.coche, rowDirection]}>
           <MaterialIcons name={coches[k] ? 'check-box' : 'check-box-outline-blank'} size={24} color={coches[k] ? color.primary : color.outline} />
           <Text variant="bodyMd" tone="onSurface" style={styles.flex}>
             {t(k)}
@@ -211,7 +211,7 @@ function Controle({ materiel: m }: { materiel: Materiel }) {
             {t('leakTest')}
           </Text>
           {([true, false] as const).map((v) => (
-            <Pressable key={String(v)} accessibilityRole="radio" accessibilityState={{ selected: etancheite === v }} onPress={() => setEtancheite(v)} style={[styles.choix, etancheite === v && (v ? styles.choixActif : styles.choixKo)]}>
+            <Pressable key={String(v)} accessibilityRole="radio" aria-checked={etancheite === v} onPress={() => setEtancheite(v)} style={[styles.choix, etancheite === v && (v ? styles.choixActif : styles.choixKo)]}>
               <Text variant="labelSm" tone={etancheite === v ? 'onPrimary' : 'onSurface'}>
                 {t(v ? 'leakOk' : 'leakFail')}
               </Text>
@@ -223,7 +223,7 @@ function Controle({ materiel: m }: { materiel: Materiel }) {
         value={commentaire}
         onChangeText={setCommentaire}
         placeholder={t('matDefect')}
-        placeholderTextColor={color.outline}
+        placeholderTextColor={color.placeholder}
         accessibilityLabel={t('matDefect')}
         style={styles.saisie}
       />
@@ -244,7 +244,7 @@ function RemiseEnService({ id }: { id: string }) {
   const [erreur, setErreur] = useState<string | null>(null);
   return (
     <View style={styles.gap}>
-      <TextInput value={texte} onChangeText={setTexte} placeholder={t('serviceComment')} placeholderTextColor={color.outline} accessibilityLabel={t('serviceComment')} style={styles.saisie} />
+      <TextInput value={texte} onChangeText={setTexte} placeholder={t('serviceComment')} placeholderTextColor={color.placeholder} accessibilityLabel={t('serviceComment')} style={styles.saisie} />
       {erreur ? <Text variant="bodyMd" tone="error">{erreur}</Text> : null}
       <Button
         label={t('serviceBack')}
@@ -277,12 +277,12 @@ function NouveauMateriel() {
   return (
     <Card style={styles.gap}>
       <Text variant="labelLg" tone="onSurface">{t('matNew')}</Text>
-      <TextInput value={code} onChangeText={setCode} placeholder={t('colCode')} placeholderTextColor={color.outline} accessibilityLabel={t('colCode')} style={styles.saisie} autoCapitalize="characters" />
-      <TextInput value={libelle} onChangeText={setLibelle} placeholder={t('matName')} placeholderTextColor={color.outline} accessibilityLabel={t('matName')} style={styles.saisie} />
-      <TextInput value={serie} onChangeText={setSerie} placeholder={t('matSerial')} placeholderTextColor={color.outline} accessibilityLabel={t('matSerial')} style={styles.saisie} />
+      <TextInput value={code} onChangeText={setCode} placeholder={t('colCode')} placeholderTextColor={color.placeholder} accessibilityLabel={t('colCode')} style={styles.saisie} autoCapitalize="characters" />
+      <TextInput value={libelle} onChangeText={setLibelle} placeholder={t('matName')} placeholderTextColor={color.placeholder} accessibilityLabel={t('matName')} style={styles.saisie} />
+      <TextInput value={serie} onChangeText={setSerie} placeholder={t('matSerial')} placeholderTextColor={color.placeholder} accessibilityLabel={t('matSerial')} style={styles.saisie} />
       <Row style={[styles.choixLigne, rowDirection]}>
         {(Object.keys(CATEGORIE) as CategorieMateriel[]).map((c) => (
-          <Pressable key={c} accessibilityRole="radio" accessibilityState={{ selected: categorie === c }} onPress={() => setCategorie(c)} style={[styles.choix, categorie === c && styles.choixActif]}>
+          <Pressable key={c} accessibilityRole="radio" aria-checked={categorie === c} onPress={() => setCategorie(c)} style={[styles.choix, categorie === c && styles.choixActif]}>
             <Text variant="labelSm" tone={categorie === c ? 'onPrimary' : 'onSurface'}>{t(CATEGORIE[c])}</Text>
           </Pressable>
         ))}

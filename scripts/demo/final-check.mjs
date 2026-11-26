@@ -89,6 +89,27 @@ async function capture(page) {
   await page.screenshot({ path: join(CAPTURES, nom), fullPage: true }).catch((e) => console.log(`capture ${nom} : ${e.message}`));
 }
 
+// Accessibility (npm run demo:a11y): axe-core on every page the check opens, WCAG 2.0 to
+// 2.2 A and AA. A report, not a gate: output/a11y/axe.json, summed up at the end. It holds
+// page HTML with demo patient names, so output/a11y/ is never committed.
+const A11Y = process.env.A11Y === '1' || process.argv.includes('--a11y');
+const AXE = A11Y ? fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8') : '';
+const audits = [];
+let contexte = '';
+async function auditer(page) {
+  if (!A11Y) return;
+  try {
+    await page.addScriptTag({ content: AXE });
+    const violations = await page.evaluate(async () =>
+      (await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } }))
+        .violations.map((v) => ({ id: v.id, impact: v.impact, aide: v.help, noeuds: v.nodes.slice(0, 5).map((n) => n.html.slice(0, 200)) })),
+    );
+    audits.push({ contexte, largeur: page.viewportSize()?.width, chemin: new URL(page.url()).pathname, violations });
+  } catch (e) {
+    audits.push({ contexte, chemin: page.url(), erreur: e.message.slice(0, 160) });
+  }
+}
+
 async function screenOk(page) {
   // Give a slow screen the time to draw before calling it blank: a fixed delay
   // alone once failed a case screen that was simply still loading.
@@ -96,6 +117,7 @@ async function screenOk(page) {
     .waitForFunction(() => document.body.innerText.replace(/\s+/g, '').length >= 60, null, { timeout: 15000 })
     .catch(() => {});
   await capture(page);
+  await auditer(page);
   const text = await page.locator('body').innerText();
   if (/Une erreur inattendue est survenue/.test(text)) return 'error boundary';
   if (/Une erreur est survenue/.test(text)) return 'error state';
@@ -134,6 +156,7 @@ async function pastTheEdge(page) {
 }
 
 for (const r of ROLES) {
+  contexte = r.role;
   // ---- PC ----
   const { page, errors } = await open(r.m, { width: 1440, height: 1000 });
   const landed = new URL(page.url()).pathname.slice(PREFIX.length) || '/';
@@ -212,6 +235,24 @@ for (const r of ROLES) {
   check('arabic · no error state', !problem, problem ?? '');
   check('arabic · no page error', errors.length === 0, errors[0] ?? '');
   await page.close();
+}
+
+if (A11Y) {
+  const dossier = new URL('../../output/a11y/', import.meta.url);
+  fs.mkdirSync(dossier, { recursive: true });
+  fs.writeFileSync(new URL('axe.json', dossier), JSON.stringify(audits, null, 2));
+  const parRegle = new Map();
+  for (const a of audits) {
+    for (const v of a.violations ?? []) {
+      const e = parRegle.get(v.id) ?? { impact: v.impact, aide: v.aide, pages: 0 };
+      e.pages++;
+      parRegle.set(v.id, e);
+    }
+  }
+  console.log(`\nAccessibilité : ${audits.length} pages auditées, ${parRegle.size} règle(s) en défaut (output/a11y/axe.json)`);
+  for (const [id, e] of [...parRegle].sort((a, b) => b[1].pages - a[1].pages)) {
+    console.log(`  ${e.impact.padEnd(9)} ${id} · ${e.pages} page(s) · ${e.aide}`);
+  }
 }
 
 console.log(`\n${results.filter(Boolean).length}/${results.length} checks passed`);

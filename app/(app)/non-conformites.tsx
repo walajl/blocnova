@@ -52,12 +52,12 @@ export default function NonConformitesScreen() {
           {t('ncIntro')}
         </Text>
       </View>
-      <Row style={[styles.onglets, rowDirection]}>
+      <Row role="tablist" style={[styles.onglets, rowDirection]}>
         {(['ouvertes', 'closes'] as const).map((v) => (
           <Pressable
             key={v}
             accessibilityRole="tab"
-            accessibilityState={{ selected: vue === v }}
+            aria-selected={vue === v}
             onPress={() => setVue(v)}
             style={[styles.onglet, vue === v && styles.ongletActif]}
           >
@@ -178,13 +178,13 @@ function Assigner({ nc }: { nc: NonConformite }) {
         value={cherche}
         onChangeText={setCherche}
         placeholder={t('messagesSearchPerson')}
-        placeholderTextColor={color.outline}
+        placeholderTextColor={color.placeholder}
         accessibilityLabel={t('messagesSearchPerson')}
         style={styles.saisie}
       />
       <Row style={[styles.choixLigne, rowDirection]}>
         {proposes.map((c) => (
-          <Pressable key={c.id} accessibilityRole="radio" accessibilityState={{ selected: qui === c.id }} onPress={() => setQui(c.id)} style={[styles.choix, qui === c.id && styles.choixActif]}>
+          <Pressable key={c.id} accessibilityRole="radio" aria-checked={qui === c.id} onPress={() => setQui(c.id)} style={[styles.choix, qui === c.id && styles.choixActif]}>
             <Text variant="labelSm" tone={qui === c.id ? 'onPrimary' : 'onSurface'}>
               {c.prenom} {c.nom}
             </Text>
@@ -193,7 +193,7 @@ function Assigner({ nc }: { nc: NonConformite }) {
       </Row>
       <Row style={[styles.choixLigne, rowDirection]}>
         {[1, 3, 7].map((j) => (
-          <Pressable key={j} accessibilityRole="radio" accessibilityState={{ selected: delai === j }} onPress={() => setDelai(j)} style={[styles.choix, delai === j && styles.choixActif]}>
+          <Pressable key={j} accessibilityRole="radio" aria-checked={delai === j} onPress={() => setDelai(j)} style={[styles.choix, delai === j && styles.choixActif]}>
             <Text variant="labelSm" tone={delai === j ? 'onPrimary' : 'onSurface'}>
               {t('ncInDays', { n: j })}
             </Text>
@@ -221,7 +221,7 @@ function Clore({ nc }: { nc: NonConformite }) {
         value={action}
         onChangeText={setAction}
         placeholder={t('ncAction')}
-        placeholderTextColor={color.outline}
+        placeholderTextColor={color.placeholder}
         accessibilityLabel={t('ncAction')}
         multiline
         style={[styles.saisie, styles.saisieLongue]}

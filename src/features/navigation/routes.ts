@@ -104,6 +104,21 @@ export function navItemsForRole(role: AppRole | null): NavItem[] {
   return role ? NAV_BY_ROLE[role] : [];
 }
 
+/**
+ * The translation key naming the screen at `path`, for the page title (WCAG 2.4.2): the
+ * longest menu entry the path falls under, so /interventions/123 is titled « Interventions ».
+ */
+export function titrePourChemin(path: string): TranslationKey | null {
+  if (path === '/sign-in') return 'authWelcome';
+  if (path === '/server-setup') return 'settingsServerAddress';
+  let meilleur: NavItem | null = null;
+  for (const item of Object.values(NAV_BY_ROLE).flat()) {
+    const dedans = item.href === '/' ? path === '/' : path === item.href || path.startsWith(`${item.href}/`);
+    if (dedans && (!meilleur || item.href.length > meilleur.href.length)) meilleur = item;
+  }
+  return meilleur?.labelKey ?? null;
+}
+
 /** Where a role lands after signing in: its dashboard, whose content is its own. */
 export function landingRouteForRole(role: AppRole | null): string {
   return navItemsForRole(role)[0]?.href ?? '/settings';

@@ -43,6 +43,7 @@
   "devDependencies": {
     "@testing-library/react-native": "^14.0.1",
     "@types/react": "~19.2.2",
+    "axe-core": "^4.14.1",
     "pg": "^8.23.1",
     "playwright-core": "^1.65.1",
     "typescript": "~6.0.3"
@@ -61,7 +62,8 @@
     "db:types": "supabase gen types typescript --local > src/types/database.ts",
     "db:verify": "supabase db reset && supabase test db",
     "demo:reset": "node scripts/demo/reset.mjs",
-    "demo:check": "node scripts/demo/final-check.mjs"
+    "demo:check": "node scripts/demo/final-check.mjs",
+    "demo:a11y": "node scripts/demo/final-check.mjs --a11y"
   },
   "overrides": {
     "@react-native/jest-preset": "0.86.0"

@@ -54,10 +54,10 @@ export default function ServerSetupScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView role="main" style={styles.safe}>
       <ScrollView contentContainerStyle={styles.content}>
         <Card style={styles.card}>
-          <Text variant="titleMd" tone="onSurface">
+          <Text variant="titleMd" tone="onSurface" role="heading">
             {t('settingsServerAddress')}
           </Text>
           <Input

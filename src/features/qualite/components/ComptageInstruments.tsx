@@ -126,7 +126,7 @@ function BoiteAComptee({
           <Pressable
             key={m}
             accessibilityRole="radio"
-            accessibilityState={{ selected: moment === m }}
+            aria-checked={moment === m}
             onPress={() => setMoment(m)}
             style={[styles.moment, moment === m && styles.momentActif]}
           >

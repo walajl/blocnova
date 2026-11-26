@@ -80,7 +80,7 @@ export function RetardCard({ interventionId }: { interventionId: string }) {
           <Pressable
             key={m}
             accessibilityRole="radio"
-            accessibilityState={{ selected: choisi === m }}
+            aria-checked={choisi === m}
             onPress={() => setMotif(m)}
             style={[styles.puce, choisi === m && styles.puceActive]}
           >
@@ -94,7 +94,7 @@ export function RetardCard({ interventionId }: { interventionId: string }) {
         value={commentaire}
         onChangeText={setCommentaire}
         placeholder={h.retard_commentaire ?? t('delayComment')}
-        placeholderTextColor={color.outline}
+        placeholderTextColor={color.placeholder}
         accessibilityLabel={t('delayComment')}
         style={styles.saisie}
       />
@@ -251,12 +251,12 @@ export function AnonymisationCard() {
       <Text variant="bodyMd" tone="onSurfaceVariant" style={styles.paragraphe}>
         {t('anonIntro')}
       </Text>
-      <TextInput value={date} onChangeText={setDate} placeholder={t('anonDate')} placeholderTextColor={color.outline} accessibilityLabel={t('anonDate')} style={styles.saisie} />
+      <TextInput value={date} onChangeText={setDate} placeholder={t('anonDate')} placeholderTextColor={color.placeholder} accessibilityLabel={t('anonDate')} style={styles.saisie} />
       <TextInput
         value={mot}
         onChangeText={setMot}
         placeholder={t('anonConfirm', { mot: MOT_CONFIRMATION })}
-        placeholderTextColor={color.outline}
+        placeholderTextColor={color.placeholder}
         accessibilityLabel={t('anonConfirm', { mot: MOT_CONFIRMATION })}
         autoCapitalize="characters"
         style={styles.saisie}

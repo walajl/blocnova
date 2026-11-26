@@ -49,12 +49,12 @@ export default function MessagesScreen() {
         </Text>
       )}
 
-      <Row style={[styles.onglets, rowDirection]}>
+      <Row role="tablist" style={[styles.onglets, rowDirection]}>
         {(['recus', 'envoyes'] as const).map((o) => (
           <Pressable
             key={o}
             accessibilityRole="tab"
-            accessibilityState={{ selected: onglet === o }}
+            aria-selected={onglet === o}
             onPress={() => setOnglet(o)}
             style={[styles.onglet, onglet === o && styles.ongletActif]}
           >
@@ -179,9 +179,9 @@ function Rediger() {
       <Text variant="labelLg" tone="onSurface">
         {t('messagesCompose')}
       </Text>
-      <Row style={[styles.choixLigne, rowDirection]}>
+      <Row role="tablist" style={[styles.choixLigne, rowDirection]}>
         {(['personne', 'equipe'] as const).map((m) => (
-          <Pressable key={m} accessibilityRole="tab" accessibilityState={{ selected: mode === m }} onPress={() => setMode(m)} style={choisi(mode === m)}>
+          <Pressable key={m} accessibilityRole="tab" aria-selected={mode === m} onPress={() => setMode(m)} style={choisi(mode === m)}>
             <Text variant="labelLg" tone={mode === m ? 'onPrimary' : 'onSurface'}>
               {t(m === 'personne' ? 'messagesToPerson' : 'messagesToTeam')}
             </Text>
@@ -194,7 +194,7 @@ function Rediger() {
           <Input label={t('messagesSearchPerson')} icon="search" value={cherche} onChangeText={setCherche} autoCorrect={false} />
           <Row style={[styles.choixLigne, rowDirection]}>
             {proposes.map((c) => (
-              <Pressable key={c.id} accessibilityRole="radio" accessibilityState={{ selected: personne === c.id }} onPress={() => setPersonne(c.id)} style={choisi(personne === c.id)}>
+              <Pressable key={c.id} accessibilityRole="radio" aria-checked={personne === c.id} onPress={() => setPersonne(c.id)} style={choisi(personne === c.id)}>
                 <Text variant="labelSm" tone={personne === c.id ? 'onPrimary' : 'onSurface'}>
                   {c.prenom} {c.nom} · {t(ROLE_LABEL[c.role])}
                 </Text>
@@ -205,7 +205,7 @@ function Rediger() {
       ) : (
         <Row style={[styles.choixLigne, rowDirection]}>
           {(equipes ?? []).map((e) => (
-            <Pressable key={e.id} accessibilityRole="radio" accessibilityState={{ selected: equipe === e.id }} onPress={() => setEquipe(e.id)} style={choisi(equipe === e.id)}>
+            <Pressable key={e.id} accessibilityRole="radio" aria-checked={equipe === e.id} onPress={() => setEquipe(e.id)} style={choisi(equipe === e.id)}>
               <Text variant="labelSm" tone={equipe === e.id ? 'onPrimary' : 'onSurface'}>
                 {e.nom}
               </Text>
@@ -218,7 +218,7 @@ function Rediger() {
         value={corps}
         onChangeText={setCorps}
         placeholder={t('messagesBody')}
-        placeholderTextColor={color.outline}
+        placeholderTextColor={color.placeholder}
         accessibilityLabel={t('messagesBody')}
         multiline
         maxLength={1000}

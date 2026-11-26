@@ -10,6 +10,8 @@ import {
   type ReactNode,
 } from 'react';
 
+import { Platform } from 'react-native';
+
 import { translations, type Locale, type TranslationKey } from './translations';
 
 const STORAGE_KEY = 'blocnova.locale';
@@ -62,6 +64,12 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       cancelled = true;
     };
   }, []);
+
+  // The page's language, for screen readers (WCAG 3.1.1): the web build declared itself
+  // English, so French was read with an English voice. Only lang: direction stays per row.
+  useEffect(() => {
+    if (Platform.OS === 'web') document.documentElement.lang = locale;
+  }, [locale]);
 
   const setLocale = useCallback((next: Locale) => {
     setLocaleState(next);

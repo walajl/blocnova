@@ -39,6 +39,9 @@ export const color = {
   onBackground: '#0d1f3c',
 
   outline: '#6b7a90',
+  // Placeholder text (« ex : BN-10492 »): text, so 4.5:1 (WCAG 1.4.3) on a field's #f1f6fa,
+  // where outline gave 4.0:1; still well lighter than typed text, so it never reads as a value.
+  placeholder: '#5b6a80',
   outlineVariant: '#e2ecf5',
 
   // Royal blue — actions, links, icons. The maquette draws #1565c0, which holds

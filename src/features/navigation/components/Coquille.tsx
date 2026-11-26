@@ -63,7 +63,7 @@ export function Rail({ items, nbAlertes }: { items: NavItem[]; nbAlertes: number
       <Pressable
         key={item.href}
         accessibilityRole="link"
-        accessibilityState={{ selected: estActif }}
+        aria-selected={estActif}
         onPress={() => aller(item.href)}
         style={(etat) => [
           styles.lien,
@@ -86,7 +86,7 @@ export function Rail({ items, nbAlertes }: { items: NavItem[]; nbAlertes: number
   };
 
   return (
-    <View style={[styles.rail, DEGRADE]}>
+    <View role="navigation" style={[styles.rail, DEGRADE]}>
       <Row style={[styles.marque, rowDirection]}>
         <Image source={LOGO} style={styles.logo} accessibilityIgnoresInvertColors />
         <View style={styles.flex}>
@@ -161,6 +161,7 @@ export function BarreHaute({ nbAlertes, avecScanner }: { nbAlertes: number; avec
   const maintenant = useHorloge();
   const connexion = useConnexion();
   const [recherche, setRecherche] = useState('');
+  const [rechercheActive, setRechercheActive] = useState(false);
   const [menu, setMenu] = useState(false);
 
   const langue = locale === 'ar' ? 'ar-TN' : 'fr-FR';
@@ -173,17 +174,20 @@ export function BarreHaute({ nbAlertes, avecScanner }: { nbAlertes: number; avec
   }
 
   return (
-    <Row style={[styles.barre, rowDirection]}>
-      <Row style={[styles.recherche, rowDirection]}>
+    <Row role="banner" style={[styles.barre, rowDirection]}>
+      {/* The field draws no outline of its own: the frame shows the focus instead (WCAG 2.4.7). */}
+      <Row style={[styles.recherche, rowDirection, rechercheActive && styles.rechercheActive]}>
         <MaterialCommunityIcons name="magnify" size={20} color={color.outline} />
         <TextInput
           value={recherche}
           onChangeText={setRecherche}
           onSubmitEditing={chercher}
+          onFocus={() => setRechercheActive(true)}
+          onBlur={() => setRechercheActive(false)}
           returnKeyType="search"
           accessibilityLabel={t('navRecherche')}
           placeholder={t('shellSearch')}
-          placeholderTextColor={color.outline}
+          placeholderTextColor={color.placeholder}
           style={styles.saisie}
         />
       </Row>
@@ -219,7 +223,7 @@ export function BarreHaute({ nbAlertes, avecScanner }: { nbAlertes: number; avec
         <Text variant="labelSm" tone="onSurfaceVariant" style={styles.capitale}>
           {jour}
         </Text>
-        <Text variant="titleMd" tone="onSurface" style={styles.heure}>
+        <Text variant="titleMd" tone="onSurface" role="none" style={styles.heure}>
           {heure}
         </Text>
       </View>
@@ -227,7 +231,7 @@ export function BarreHaute({ nbAlertes, avecScanner }: { nbAlertes: number; avec
       <View>
         <Pressable
           accessibilityRole="button"
-          accessibilityState={{ expanded: menu }}
+          aria-expanded={menu}
           onPress={() => setMenu((m) => !m)}
           style={[styles.profil, rowDirection]}
         >
@@ -305,7 +309,7 @@ export function EnTeteMobile({ nbAlertes }: { nbAlertes: number }) {
   const connexion = useConnexion();
 
   return (
-    <View style={styles.enTeteConteneur}>
+    <View role="banner" style={styles.enTeteConteneur}>
       <Row style={[styles.enTete, rowDirection, DEGRADE]}>
         <Image source={LOGO} style={styles.logoMobile} accessibilityIgnoresInvertColors />
         <Text style={[styles.nomMarque, styles.nomMarqueMobile]}>BlocNova</Text>
@@ -319,7 +323,13 @@ export function EnTeteMobile({ nbAlertes }: { nbAlertes: number }) {
           <MaterialCommunityIcons name="bell-outline" size={24} color={color.onSidebar} />
           {nbAlertes > 0 ? <Pastille n={nbAlertes} flottante /> : null}
         </Pressable>
-        <Pressable accessibilityRole="button" onPress={() => setMenu((m) => !m)} style={styles.cloche}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('shellProfileMenu')}
+          aria-expanded={menu}
+          onPress={() => setMenu((m) => !m)}
+          style={styles.cloche}
+        >
           <View style={[styles.avatar, styles.avatarMobile]}>
             <Text style={styles.initiales}>{initiales(profile)}</Text>
           </View>
@@ -338,7 +348,7 @@ export function OngletsBas({ items }: { items: NavItem[] }) {
   const montres = more.length > 0 ? [...tabs, MORE] : tabs;
 
   return (
-    <Row style={styles.onglets}>
+    <Row role="tablist" style={styles.onglets}>
       {montres.map((item) => {
         // "Plus" stays lit while the user is on one of the screens it lists.
         const estActif = item === MORE ? actif(MORE.href) || more.some((m) => actif(m.href)) : actif(item.href);
@@ -346,7 +356,7 @@ export function OngletsBas({ items }: { items: NavItem[] }) {
           <Pressable
             key={item.href}
             accessibilityRole="tab"
-            accessibilityState={{ selected: estActif }}
+            aria-selected={estActif}
             onPress={() => aller(item.href)}
             style={styles.onglet}
           >
@@ -445,6 +455,7 @@ const styles = StyleSheet.create({
     minHeight: touchTarget,
     paddingHorizontal: space.md,
   },
+  rechercheActive: { borderColor: color.primary, borderWidth: 2 },
   saisie: {
     color: color.onSurface,
     flex: 1,

@@ -152,7 +152,7 @@ function FaireEtape({ boite, etape }: { boite: Boite; etape: EtapeRetraitement }
                   <Pressable
                     key={e}
                     accessibilityRole="radio"
-                    accessibilityState={{ selected: etat === e }}
+                    aria-checked={etat === e}
                     onPress={() => setEtats((p) => ({ ...p, [l.instrument_id]: e }))}
                     style={[styles.choix, etat === e && (e === 'ok' ? styles.choixOk : styles.choixKo)]}
                   >
@@ -172,7 +172,7 @@ function FaireEtape({ boite, etape }: { boite: Boite; etape: EtapeRetraitement }
         value={commentaire}
         onChangeText={setCommentaire}
         placeholder={t('reproComment')}
-        placeholderTextColor={color.outline}
+        placeholderTextColor={color.placeholder}
         accessibilityLabel={t('reproComment')}
         style={styles.saisie}
       />
@@ -212,7 +212,7 @@ function Bloquer({ boite }: { boite: Boite }) {
         value={motif}
         onChangeText={setMotif}
         placeholder={t('blockReason')}
-        placeholderTextColor={color.outline}
+        placeholderTextColor={color.placeholder}
         accessibilityLabel={t('blockReason')}
         style={styles.saisie}
       />
@@ -257,7 +257,7 @@ function HorsService({ boite }: { boite: Boite }) {
             value={commentaire}
             onChangeText={setCommentaire}
             placeholder={t('serviceComment')}
-            placeholderTextColor={color.outline}
+            placeholderTextColor={color.placeholder}
             accessibilityLabel={t('serviceComment')}
             style={styles.saisie}
           />

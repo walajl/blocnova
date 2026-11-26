@@ -181,7 +181,7 @@ export default function BoiteDetailScreen() {
           <Card key={line.instrument_id} style={[styles.line, short && styles.lineShort, rowDirection]}>
             <Pressable
               accessibilityRole="checkbox"
-              accessibilityState={{ checked: confirmed }}
+              aria-checked={confirmed}
               accessibilityLabel={line.instrument.libelle}
               onPress={() => toggle(line)}
               style={[styles.checkArea, rowDirection]}

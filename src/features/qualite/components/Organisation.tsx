@@ -63,7 +63,7 @@ function Saisie(props: { valeur: string; onChange: (v: string) => void; label: s
       value={props.valeur}
       onChangeText={props.onChange}
       placeholder={props.label}
-      placeholderTextColor={color.outline}
+      placeholderTextColor={color.placeholder}
       accessibilityLabel={props.label}
       style={styles.saisie}
     />
@@ -159,7 +159,7 @@ function Reserver({ interventionId, dejaPrises }: { interventionId: string; deja
       <Saisie valeur={cherche} onChange={setCherche} label={t('resaSearch')} />
       <Pressable
         accessibilityRole="checkbox"
-        accessibilityState={{ checked: secours }}
+        aria-checked={secours}
         onPress={() => setSecours((v) => !v)}
         style={[styles.coche, rowDirection]}
       >
@@ -217,7 +217,7 @@ function RemplacerBoite({ interventionId, boiteId, fini }: { interventionId: str
           <Pressable
             key={p.boite_id}
             accessibilityRole="radio"
-            accessibilityState={{ selected: choix === p.boite_id }}
+            aria-checked={choix === p.boite_id}
             onPress={() => setChoix(p.boite_id)}
             style={[styles.choixLigne, rowDirection, choix === p.boite_id && styles.choixActif]}
           >
@@ -281,7 +281,7 @@ export function CompositionModifiable({
         <Pressable
           key={l.instrument_id}
           accessibilityRole="radio"
-          accessibilityState={{ selected: ligne === l.instrument_id }}
+          aria-checked={ligne === l.instrument_id}
           onPress={() => {
             setLigne(l.instrument_id);
             setQuantite(String(l.quantite_attendue));

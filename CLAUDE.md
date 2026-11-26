@@ -672,3 +672,19 @@ in `Coquille.tsx`: TanStack `onlineManager` + paused mutations). Full offline wo
 persisted on the device, checklists queued offline) was **deliberately not built**:
 `query-client.ts` keeps clinical data in memory only so that no patient identity stays on a
 lost or shared device. Paramètres says so in « À venir ».
+
+## Accessibility (audit of 26/11/2026)
+
+- **States are `aria-*` props** (`aria-checked`, `aria-selected`, `aria-expanded`, `aria-disabled`,
+  `aria-busy`), never `accessibilityState`: React Native Web 0.21 drops `accessibilityState`
+  silently, so no tab, radio or menu state reached a screen reader on the web until then.
+  React Native reads the same props on Android. A radio states `aria-checked`, a tab `aria-selected`.
+- **Titles are headings**: `Text` makes `headlineLg`/`headlineMd` an h1 and `titleMd` an h2;
+  a text that only looks like a title passes `role="none"` (the clock, the sign-in tagline).
+- **Landmarks** in the shell: rail `navigation`, top bar and phone header `banner`, screen
+  `main`; a row of `tab`s is a `tablist`. **Page title** « Écran · BlocNova » from the menus
+  (`titrePourChemin`), and `<html lang>` follows the chosen language (it said `en`).
+- **Placeholder text** uses `color.placeholder` (4.5:1 on a field), not `outline` (borders).
+- `npm run demo:a11y`: the full check plus axe-core (WCAG 2.0 to 2.2 A/AA) on every page, report
+  in `output/a11y/axe.json` (never committed: it holds page HTML). The public pages (sign-in,
+  server address) were at 0 violations on 26/11 at 1440 and 390 px.

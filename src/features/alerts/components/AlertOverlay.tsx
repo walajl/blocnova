@@ -62,7 +62,7 @@ export function AlertOverlay() {
         <Text variant="displayLg" style={styles.title}>
           {t(appel ? 'alertCallTitle' : 'alertTitle')}
         </Text>
-        <Text variant="titleMd" style={styles.message}>
+        <Text variant="titleMd" role="none" style={styles.message}>
           {critical.message}
         </Text>
         <Text variant="monoData" style={styles.time}>

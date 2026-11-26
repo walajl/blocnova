@@ -47,7 +47,7 @@ function Coquille() {
         <Rail items={items} nbAlertes={nbAlertes} />
         <View style={styles.content}>
           <BarreHaute nbAlertes={nbAlertes} avecScanner={items.some((i) => i.href === '/scanner')} />
-          <View style={styles.content}>
+          <View role="main" style={styles.content}>
             <Slot />
           </View>
         </View>
@@ -59,7 +59,7 @@ function Coquille() {
   ) : (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <EnTeteMobile nbAlertes={nbAlertes} />
-      <View style={styles.content}>
+      <View role="main" style={styles.content}>
         <Slot />
       </View>
       <OngletsBas items={items} />

@@ -44,12 +44,12 @@ export default function JournalScreen() {
           {t('auditIntro')}
         </Text>
       </View>
-      <Row style={[styles.filtres, rowDirection]}>
+      <Row role="tablist" style={[styles.filtres, rowDirection]}>
         {[null, ...tables].map((nom) => (
           <Pressable
             key={nom ?? 'toutes'}
             accessibilityRole="tab"
-            accessibilityState={{ selected: table === nom }}
+            aria-selected={table === nom}
             onPress={() => setTable(nom)}
             style={[styles.filtre, table === nom && styles.filtreActif]}
           >

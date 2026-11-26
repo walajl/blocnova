@@ -138,7 +138,7 @@ export default function CyclesScreen() {
               <Pressable
                 key={b.id}
                 accessibilityRole="checkbox"
-                accessibilityState={{ checked: on }}
+                aria-checked={on}
                 onPress={() =>
                   setSelected((prev) => {
                     const next = new Set(prev);
@@ -357,7 +357,7 @@ function Toggle({ label, value, onToggle }: { label: string; value: boolean; onT
   return (
     <Pressable
       accessibilityRole="switch"
-      accessibilityState={{ checked: value }}
+      aria-checked={value}
       accessibilityLabel={label}
       onPress={onToggle}
       style={[styles.toggle, rowDirection]}

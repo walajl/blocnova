@@ -434,7 +434,7 @@ function Toggle({
   return (
     <Pressable
       accessibilityRole="switch"
-      accessibilityState={{ checked: value }}
+      aria-checked={value}
       accessibilityLabel={label}
       onPress={onToggle}
       style={[styles.toggle, rowDirection]}

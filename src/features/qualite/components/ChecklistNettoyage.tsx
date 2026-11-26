@@ -42,7 +42,7 @@ export function ChecklistNettoyage({ salleId, code }: { salleId: string; code: s
         <Pressable
           key={i}
           accessibilityRole="checkbox"
-          accessibilityState={{ checked: !!coches[i] }}
+          aria-checked={!!coches[i]}
           onPress={() => setCoches((c) => ({ ...c, [i]: !c[i] }))}
           style={[styles.ligne, rowDirection]}
         >

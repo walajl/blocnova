@@ -253,7 +253,7 @@ function Coche({ label, valeur, onChange }: { label: string; valeur: boolean; on
   return (
     <Pressable
       accessibilityRole="checkbox"
-      accessibilityState={{ checked: valeur }}
+      aria-checked={valeur}
       onPress={() => onChange(!valeur)}
       style={[styles.ligne, rowDirection, styles.coche]}
     >

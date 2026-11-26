@@ -340,7 +340,7 @@ export default function PersonnelScreen() {
 
 function Option({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="radio" accessibilityState={{ selected }} onPress={onPress} style={[styles.option, selected && styles.optionSelected]}>
+    <Pressable accessibilityRole="radio" aria-checked={selected} onPress={onPress} style={[styles.option, selected && styles.optionSelected]}>
       <Text variant="bodyMd" style={{ color: selected ? color.onPrimary : color.onSurface }}>{label}</Text>
     </Pressable>
   );

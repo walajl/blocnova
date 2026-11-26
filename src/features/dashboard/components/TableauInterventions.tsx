@@ -109,7 +109,7 @@ export function TableauInterventions({
         <Pressable
           key={i.id}
           accessibilityRole="button"
-          accessibilityState={{ selected: selection === i.id }}
+          aria-selected={selection === i.id}
           onPress={() => onSelection?.(i.id)}
           style={(etat) => [
             styles.ligne,

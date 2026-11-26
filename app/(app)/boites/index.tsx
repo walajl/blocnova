@@ -66,14 +66,14 @@ export default function BoitesScreen() {
         autoCorrect={false}
       />
 
-      <Row style={[styles.filtres, rowDirection]}>
+      <Row role="tablist" style={[styles.filtres, rowDirection]}>
         {FILTRES.map(([f, label, garde]) => {
           const actif = filtre === f;
           return (
             <Pressable
               key={f}
               accessibilityRole="tab"
-              accessibilityState={{ selected: actif }}
+              aria-selected={actif}
               onPress={() => setFiltre(f)}
               style={[styles.filtre, actif && styles.filtreActif]}
             >

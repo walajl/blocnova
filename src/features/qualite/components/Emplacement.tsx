@@ -59,7 +59,7 @@ export function Emplacement({ boite }: { boite: Boite & { emplacement?: string |
             value={precision}
             onChangeText={setPrecision}
             placeholder={t('placeDetail')}
-            placeholderTextColor={color.outline}
+            placeholderTextColor={color.placeholder}
             accessibilityLabel={t('placeDetail')}
             style={styles.saisie}
           />

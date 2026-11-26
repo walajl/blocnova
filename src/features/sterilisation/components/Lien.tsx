@@ -29,7 +29,7 @@ export function Lien({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ busy: loading, disabled: loading }}
+      aria-busy={loading} aria-disabled={loading}
       disabled={loading}
       onPress={onPress}
       style={({ pressed }) => [styles.lien, rowDirection, pressed && styles.appuye]}

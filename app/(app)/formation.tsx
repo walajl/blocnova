@@ -56,9 +56,9 @@ export default function FormationScreen() {
           {t('trainDisclaimer')}
         </Text>
       </Card>
-      <Row style={[styles.puces, rowDirection]}>
+      <Row role="tablist" style={[styles.puces, rowDirection]}>
         {ONGLETS.map(([k, label]) => (
-          <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: onglet === k }} onPress={() => setOnglet(k)} style={[styles.puce, onglet === k && styles.puceActive]}>
+          <Pressable key={k} accessibilityRole="tab" aria-selected={onglet === k} onPress={() => setOnglet(k)} style={[styles.puce, onglet === k && styles.puceActive]}>
             <Text variant="labelSm" tone={onglet === k ? 'onPrimary' : 'onSurface'}>
               {t(label)}
             </Text>
@@ -98,7 +98,7 @@ function Phototheque({ instruments }: { instruments: Instrument[] }) {
           setPage(1);
         }}
         placeholder={t('trainSearch')}
-        placeholderTextColor={color.outline}
+        placeholderTextColor={color.placeholder}
         accessibilityLabel={t('trainSearch')}
         style={styles.saisie}
       />
@@ -210,9 +210,9 @@ function FichesBoites() {
   if (isPending) return <SkeletonList rows={4} />;
   return (
     <Card style={styles.gap}>
-      <Row style={[styles.puces, rowDirection]}>
+      <Row role="radiogroup" style={[styles.puces, rowDirection]}>
         {modeles.map((b) => (
-          <Pressable key={b.id} accessibilityRole="radio" accessibilityState={{ selected: choisie === b.id }} onPress={() => setChoisie(b.id)} style={[styles.puce, choisie === b.id && styles.puceActive]}>
+          <Pressable key={b.id} accessibilityRole="radio" aria-checked={choisie === b.id} onPress={() => setChoisie(b.id)} style={[styles.puce, choisie === b.id && styles.puceActive]}>
             <Text variant="labelSm" tone={choisie === b.id ? 'onPrimary' : 'onSurface'}>
               {b.libelle}
             </Text>

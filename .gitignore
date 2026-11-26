@@ -65,3 +65,6 @@ output/captures/
 # Captures with demo patient names, for the local jury guide only: never pushed.
 scripts/docs/captures/*
 !scripts/docs/captures/tel-apprendre.jpg
+
+# axe reports from npm run demo:a11y (page HTML with demo patient names)
+output/a11y/

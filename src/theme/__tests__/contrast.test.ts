@@ -21,6 +21,7 @@ function ratio(a: string, b: string): number {
 }
 
 const AAA_TEXT = 7;
+const AA_TEXT = 4.5; // placeholder text (WCAG 1.4.3): AAA would make it read as typed text
 const NON_TEXT = 3; // icons and control boundaries (WCAG 1.4.11)
 
 const pairs: [string, keyof typeof color, keyof typeof color, number][] = [
@@ -52,6 +53,8 @@ const pairs: [string, keyof typeof color, keyof typeof color, number][] = [
   ['navigation rail: active marker', 'sidebarAccent', 'sidebarActive', NON_TEXT],
   ['navigation rail: « Espace » box', 'onSidebar', 'sidebarRaised', AAA_TEXT],
   ['unchecked boxes and outlines', 'outline', 'surfaceContainerLowest', NON_TEXT],
+  ['placeholder text in a field', 'placeholder', 'surface', AA_TEXT],
+  ['placeholder text on a card', 'placeholder', 'surfaceContainerLowest', AA_TEXT],
   ['chart bars, progress, similarity bars', 'dataMark', 'surfaceContainerLowest', NON_TEXT],
   ['sterile / done chip', 'onSuccessContainer', 'successContainer', AAA_TEXT],
   ['check marks (present, verified)', 'success', 'surfaceContainerLowest', NON_TEXT],

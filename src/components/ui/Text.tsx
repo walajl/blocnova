@@ -18,11 +18,19 @@ export interface TextProps extends RNTextProps {
  * cannot drift as the app grows. It also applies Arabic text alignment centrally,
  * so no screen has to remember to handle it.
  */
+// Titles are headings for screen readers (WCAG 1.3.1): a screen's title is an h1, a section
+// or card title an h2, so headings can be jumped between. A text that only looks like a title
+// (the clock, a tagline) passes role="none".
+const NIVEAU_TITRE: Partial<Record<TypeToken, 1 | 2>> = { headlineLg: 1, headlineMd: 1, titleMd: 2 };
+
 export function Text({ variant = 'bodyMd', tone = 'onSurface', style, ...rest }: TextProps) {
   const { isRTL } = useTranslation();
+  const niveau = rest.role || rest.accessibilityRole ? undefined : NIVEAU_TITRE[variant];
 
   return (
     <RNText
+      role={niveau ? 'heading' : undefined}
+      {...(niveau ? { 'aria-level': niveau } : null)}
       style={[typeRamp[variant], { color: color[tone], textAlign: isRTL ? 'right' : 'left' }, style]}
       {...rest}
     />

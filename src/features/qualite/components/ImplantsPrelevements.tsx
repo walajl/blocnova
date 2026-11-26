@@ -84,7 +84,7 @@ function NouvelImplant({ interventionId }: { interventionId: string }) {
       </Row>
       <Row style={[styles.champs, rowDirection]}>
         {([true, false] as const).map((v) => (
-          <Pressable key={String(v)} accessibilityRole="radio" accessibilityState={{ selected: pose === v }} onPress={() => setPose(v)} style={[styles.choix, pose === v && styles.choixActif]}>
+          <Pressable key={String(v)} accessibilityRole="radio" aria-checked={pose === v} onPress={() => setPose(v)} style={[styles.choix, pose === v && styles.choixActif]}>
             <Text variant="labelSm" tone={pose === v ? 'onPrimary' : 'onSurface'}>
               {t(v ? 'implantPlaced' : 'implantOpened')}
             </Text>
@@ -134,7 +134,7 @@ function NouveauPrelevement({ interventionId }: { interventionId: string }) {
         <Champ label={t('specimenStorage')} valeur={champs.conservation} onChange={maj('conservation')} />
         <Champ label={t('specimenTo')} valeur={champs.transmisA} onChange={maj('transmisA')} />
       </Row>
-      <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: concordante }} onPress={() => setConcordante((v) => !v)} style={[styles.coche, rowDirection]}>
+      <Pressable accessibilityRole="checkbox" aria-checked={concordante} onPress={() => setConcordante((v) => !v)} style={[styles.coche, rowDirection]}>
         <MaterialCommunityIcons name={concordante ? 'checkbox-marked' : 'checkbox-blank-outline'} size={24} color={concordante ? color.primary : color.outline} />
         <Text variant="bodyMd" tone="onSurface" style={styles.flex}>
           {t('specimenMatch')}

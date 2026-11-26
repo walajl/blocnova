@@ -98,7 +98,7 @@ export default function SignInScreen() {
         <Image source={LOGO} style={styles.logoImage} accessibilityIgnoresInvertColors />
         <Text variant="headlineLg" style={styles.brandName}>{t('appName')}</Text>
       </Row>
-      <Text variant="titleMd" style={styles.brandTagline}>{t('appTagline')}</Text>
+      <Text variant="titleMd" role="none" style={styles.brandTagline}>{t('appTagline')}</Text>
       <View style={styles.points}>
         {points.map((key) => (
           <Row key={key} style={styles.point}>
@@ -124,7 +124,7 @@ export default function SignInScreen() {
         <View style={styles.brand}>
           <Image source={BANDE} style={styles.photoMobile} resizeMode="cover" accessibilityIgnoresInvertColors />
           <Image source={LOGO} style={styles.logoImage} accessibilityIgnoresInvertColors />
-          <Text variant="displayLg" tone="primary" style={styles.centered}>
+          <Text variant="displayLg" tone="primary" role="heading" style={styles.centered}>
             {t('appName')}
           </Text>
           <Text variant="bodyLg" tone="onSurfaceVariant" style={styles.centered}>
@@ -176,7 +176,7 @@ export default function SignInScreen() {
       {/* Without a server address nothing can succeed, so say so plainly
           rather than letting sign-in fail with a credentials error. */}
       {!serverConfigured ? (
-        <Pressable onPress={() => router.push('/server-setup')} style={[styles.notice, rowDirection]}>
+        <Pressable accessibilityRole="link" onPress={() => router.push('/server-setup')} style={[styles.notice, rowDirection]}>
           <MaterialIcons name="settings-ethernet" size={16} color={color.onWarningContainer} />
           <Text variant="labelSm" style={styles.noticeText}>
             {t('settingsServerAddress').toUpperCase()}
@@ -191,7 +191,7 @@ export default function SignInScreen() {
         <Pressable
           onPress={() => router.push('/server-setup')}
           accessibilityRole="button"
-          accessibilityLabel={t('settingsServerAddress')}
+          accessibilityHint={t('settingsServerAddress')}
           style={[styles.serverRow, rowDirection]}
         >
           {/* The words carry the state; the dot only repeats it. */}
@@ -221,7 +221,7 @@ export default function SignInScreen() {
   );
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView role="main" style={styles.safe}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.flex}

@@ -122,7 +122,7 @@ function Planifier({ jours, libelleJour }: { jours: string[]; libelleJour: (j: s
       </Text>
       <Row style={[styles.choixLigne, rowDirection]}>
         {jours.map((j) => (
-          <Pressable key={j} accessibilityRole="radio" accessibilityState={{ selected: jour === j }} onPress={() => setJour(j)} style={puce(jour === j)}>
+          <Pressable key={j} accessibilityRole="radio" aria-checked={jour === j} onPress={() => setJour(j)} style={puce(jour === j)}>
             <Text variant="labelSm" tone={jour === j ? 'onPrimary' : 'onSurface'} style={styles.capitale}>
               {libelleJour(j).split(' ').slice(0, 2).join(' ')}
             </Text>
@@ -131,7 +131,7 @@ function Planifier({ jours, libelleJour }: { jours: string[]; libelleJour: (j: s
       </Row>
       <Row style={[styles.choixLigne, rowDirection]}>
         {TYPES.map(([k, label]) => (
-          <Pressable key={k} accessibilityRole="radio" accessibilityState={{ selected: type === k }} onPress={() => setType(k)} style={puce(type === k)}>
+          <Pressable key={k} accessibilityRole="radio" aria-checked={type === k} onPress={() => setType(k)} style={puce(type === k)}>
             <Text variant="labelSm" tone={type === k ? 'onPrimary' : 'onSurface'}>
               {t(label)}
             </Text>
@@ -142,7 +142,7 @@ function Planifier({ jours, libelleJour }: { jours: string[]; libelleJour: (j: s
         value={cherche}
         onChangeText={setCherche}
         placeholder={t('messagesSearchPerson')}
-        placeholderTextColor={color.outline}
+        placeholderTextColor={color.placeholder}
         accessibilityLabel={t('messagesSearchPerson')}
         style={styles.saisie}
       />
@@ -151,7 +151,7 @@ function Planifier({ jours, libelleJour }: { jours: string[]; libelleJour: (j: s
           <Pressable
             key={c.profile_id}
             accessibilityRole="radio"
-            accessibilityState={{ selected: qui === c.profile_id, disabled: c.absent }}
+            aria-checked={qui === c.profile_id} aria-disabled={c.absent}
             disabled={c.absent}
             onPress={() => setQui(c.profile_id)}
             style={puce(qui === c.profile_id)}

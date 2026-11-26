@@ -126,3 +126,16 @@ describe('menus 2.4', () => {
     }
   });
 });
+
+describe('titrePourChemin', () => {
+  // The page title (WCAG 2.4.2): the longest menu entry the path falls under.
+  const { titrePourChemin } = require('../routes') as typeof import('../routes');
+  it('names a screen, its sub-pages, and the two pages outside the menus', () => {
+    expect(titrePourChemin('/')).toBe('navDashboard');
+    expect(titrePourChemin('/stocks')).toBe('navStocks');
+    expect(titrePourChemin('/sterilisation/nouveau')).toBe(titrePourChemin('/sterilisation'));
+    expect(titrePourChemin('/sterilisation/cycles')).not.toBe(titrePourChemin('/sterilisation'));
+    expect(titrePourChemin('/sign-in')).toBe('authWelcome');
+    expect(titrePourChemin('/nulle-part')).toBeNull();
+  });
+});

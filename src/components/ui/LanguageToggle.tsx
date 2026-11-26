@@ -30,7 +30,7 @@ export function LanguageToggle({ compact = false }: { compact?: boolean }) {
             key={code}
             onPress={() => setLocale(code)}
             accessibilityRole="radio"
-            accessibilityState={{ selected: active }}
+            aria-checked={active}
             // The label is already the language's own name, so a screen reader
             // announcing it reaches the speaker of that language.
             accessibilityLabel={localeLabels[code]}

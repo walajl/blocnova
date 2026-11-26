@@ -68,8 +68,8 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
         <TextInput
           ref={ref}
           accessibilityLabel={label}
-          accessibilityState={{ disabled: rest.editable === false }}
-          placeholderTextColor={color.outline}
+          aria-disabled={rest.editable === false}
+          placeholderTextColor={color.placeholder}
           onFocus={(event) => {
             setFocused(true);
             onFocus?.(event);
@@ -90,7 +90,7 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
       {invalid ? (
         <Row style={styles.errorRow}>
           <MaterialIcons name="error-outline" size={16} color={color.error} />
-          <Text variant="labelSm" tone="error" style={styles.errorText}>
+          <Text variant="labelSm" tone="error" role="alert" style={styles.errorText}>
             {error}
           </Text>
         </Row>
