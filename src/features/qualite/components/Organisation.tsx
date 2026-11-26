@@ -392,9 +392,11 @@ export function TachesSterilisation() {
   const { data: collegues } = useCollegues();
   const prendre = usePrendreBoite();
   const peutPrendre = peut(role, 'retraiter');
+  const { faire, affiche } = useRetour();
 
   return (
     <Section icone="clipboard-list-outline" titre={t('tasksTitle')}>
+      {affiche}
       {isPending ? (
         <SkeletonList rows={4} />
       ) : (taches ?? []).length === 0 ? (
@@ -431,7 +433,7 @@ export function TachesSterilisation() {
                   label={t(moi ? 'tasksRelease' : 'tasksTake')}
                   icon={moi ? 'undo' : 'pan-tool'}
                   loading={prendre.isPending && prendre.variables === tache.boite_id}
-                  onPress={() => prendre.mutate(tache.boite_id)}
+                  onPress={() => void faire(() => prendre.mutateAsync(tache.boite_id))}
                 />
               ) : null}
             </Row>

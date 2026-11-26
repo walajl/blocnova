@@ -42,6 +42,10 @@ export function useCreerPatient() {
   const { client } = useAuth();
   const qc = useQueryClient();
   return useMutation({
+    // Never replayed after a reconnection: pressed offline, it fails at once and says so
+    // (query-client.ts pauses offline mutations and replays them, which is wrong here).
+    networkMode: 'always',
+    retry: false,
     mutationFn: async (p: {
       mrn: string;
       nom: string;
@@ -87,6 +91,10 @@ export function useAjouterDocument(patientId: string) {
   const { client } = useAuth();
   const qc = useQueryClient();
   return useMutation({
+    // Never replayed after a reconnection: pressed offline, it fails at once and says so
+    // (query-client.ts pauses offline mutations and replays them, which is wrong here).
+    networkMode: 'always',
+    retry: false,
     mutationFn: async (input: { type: TypeDocument; libelle: string; piece: PieceJointe }) => {
       const { error } = await client!.rpc('ajouter_document_patient', {
         p_patient_id: patientId,
@@ -122,6 +130,10 @@ export function useJoindreTrace(cycleId: string) {
   const { client } = useAuth();
   const qc = useQueryClient();
   return useMutation({
+    // Never replayed after a reconnection: pressed offline, it fails at once and says so
+    // (query-client.ts pauses offline mutations and replays them, which is wrong here).
+    networkMode: 'always',
+    retry: false,
     mutationFn: async (piece: PieceJointe) => {
       const { error } = await client!.rpc('joindre_trace_cycle', {
         p_cycle_id: cycleId,

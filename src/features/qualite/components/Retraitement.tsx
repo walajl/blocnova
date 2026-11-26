@@ -189,6 +189,7 @@ function FaireEtape({ boite, etape }: { boite: Boite; etape: EtapeRetraitement }
           <Button
             label={t('reproNotConform')}
             variant="danger"
+            loading={faire.isPending}
             disabled={!commentaire.trim()}
             onPress={() => void valider(false, commentaire.trim())}
           />

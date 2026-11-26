@@ -127,7 +127,10 @@ function BoiteAComptee({
             key={m}
             accessibilityRole="radio"
             aria-checked={moment === m}
-            onPress={() => setMoment(m)}
+            onPress={() => {
+              setMoment(m);
+              setComptes({});
+            }}
             style={[styles.moment, moment === m && styles.momentActif]}
           >
             <Text variant="labelLg" tone={moment === m ? 'onPrimary' : 'onSurface'}>
