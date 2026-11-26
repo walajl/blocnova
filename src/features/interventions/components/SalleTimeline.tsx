@@ -132,7 +132,8 @@ export function SalleTimeline({
                       <Pressable
                         key={i.id}
                         accessibilityRole="button"
-                        accessibilityLabel={`${hhmm(new Date(i.date_prevue))}, ${s.code}, ${i.acte.libelle}, ${etiquette}`}
+                        // The name starts with what the bar shows (WCAG 2.5.3), then the full description.
+                        accessibilityLabel={`${STATUS_STYLE[i.statut].glyph} ${hhmm(new Date(i.date_prevue))} · ${i.acte.code.split('-')[0]} ${i.acte.libelle}, ${s.code}, ${etiquette}`}
                         onPress={() => router.push(`/interventions/${i.id}` as never)}
                         style={[
                           styles.bar,

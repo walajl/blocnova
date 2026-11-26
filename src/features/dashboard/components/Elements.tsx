@@ -318,7 +318,7 @@ export function QrMini({ secret, taille = 96 }: { secret: string; taille?: numbe
   const { cote, cases } = useMemo(() => matriceQr(texte), [texte]);
   const module = Math.max(2, Math.floor(taille / cote));
   return (
-    <View style={[styles.qr, { padding: module * 2 }]} accessible accessibilityLabel="QR">
+    <View style={[styles.qr, { padding: module * 2 }]} accessible role="img" accessibilityLabel="QR">
       {Array.from({ length: cote }, (_, y) => (
         <View key={y} style={styles.qrLigne}>
           {Array.from({ length: cote }, (_, x) => (

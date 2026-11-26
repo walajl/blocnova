@@ -108,8 +108,10 @@ export function TableauInterventions({
       {interventions.map((i) => (
         <Pressable
           key={i.id}
-          accessibilityRole="button"
-          aria-pressed={selection === i.id}
+          // Mouse convenience only: a button may not contain the « Voir » link (WCAG 4.1.2),
+          // which is the keyboard and screen-reader path to the case.
+          focusable={false}
+          role="none"
           onPress={() => onSelection?.(i.id)}
           style={(etat) => [
             styles.ligne,
