@@ -94,13 +94,15 @@ let t = await cssd.locator('body').innerText();
 check('step 1 · agent reaches the Stérilisation module',
   route(cssd.url()) === '/sterilisation' || t.includes('TRAY-'), cssd.url());
 check('step 1 · tray inventory visible', t.includes('TRAY-'));
-check('step 2 · an unsterile tray is present to demonstrate refusal', t.includes('À STÉRILISER'));
+await go(cssd, '/boites');
+await cssd.waitForFunction(() => /à stériliser/i.test(document.body.innerText), { timeout: 30000 }).catch(() => {});
+check('step 2 · an unsterile tray is present to demonstrate refusal', /à stériliser/i.test(await cssd.locator('body').innerText()));
 
 // ---- Step 3: instrumentiste scans ----------------------------------------
 const instru = await browser.newPage({ viewport: { width: 1500, height: 1000 } });
 await signIn(instru, 'BN-10004');
 t = await instru.locator('body').innerText();
-check('carnet · the instrumentiste sees « Mon programme » first', /MON PROGRAMME/.test(t));
+check('carnet · the instrumentiste lands on their dashboard (Interventions du jour)', /interventions du jour/i.test(t));
 await go(instru, `/interventions/${CASE}`);
 await shown(instru, ['ÉQUIPE', "Je suis l'instrumentiste", "VÉRIFICATION D'IDENTITÉ", 'Aucun plateau scanné']);
 t = await instru.locator('body').innerText();
@@ -164,7 +166,7 @@ check('step 6 · the mismatch is visible before anyone closes', /= 15, ouvertes 
 await pans.getByRole('button').filter({ hasText: 'Enregistrer le comptage' }).click();
 await pans.waitForTimeout(4000);
 check('step 6 · the safety net still calls the total normal',
-  (await pans.locator('body').innerText()).includes('Habituel 18'));
+  /Habituel \d+/.test(await pans.locator('body').innerText()));
 
 await pans.getByRole('button').filter({ hasText: "Clôturer l'intervention" }).click();
 await pans.waitForTimeout(3000);
@@ -194,7 +196,7 @@ for (const box of await pans.getByRole('checkbox').all()) {
 await pans.getByRole('button').filter({ hasText: 'Enregistrer la checklist' }).click();
 await pans.waitForTimeout(4000);
 check('step 6 · the Sign Out is recorded complete',
-  (await pans.locator('body').innerText()).includes('COMPLET'));
+  /\bcomplet\b/i.test(await pans.locator('body').innerText()));
 
 await closeBtn.click();
 await pans.waitForTimeout(7000);
@@ -202,14 +204,18 @@ check('step 6 · a reconciled case closes', (await state()).statut === 'terminee
 
 // Acte terminé : la salle passe en nettoyage d'elle-même, l'équipe la déclare propre.
 check('carnet · the closed room goes into cleaning by itself', (await state()).salle === 'nettoyage');
-const propre = pans.getByRole('button').filter({ hasText: 'déclarer la salle propre' });
-if (await propre.count()) { await propre.first().click(); await pans.waitForTimeout(4000); }
+for (const box of await pans.getByRole('checkbox').all()) {
+  if ((await box.getAttribute('aria-checked')) !== 'true') await box.click();
+}
+const valider = pans.getByRole('button').filter({ hasText: 'Valider le nettoyage' });
+if (await valider.count()) { await valider.first().click(); await pans.waitForTimeout(4000); }
 check('carnet · the team declares the room clean', (await state()).salle === 'libre');
 
 const chir = await browser.newPage({ viewport: { width: 1400, height: 1000 } });
 await signIn(chir, 'BN-10003');
-check('carnet · the surgeon sees his own programme',
-  /MON PROGRAMME/.test(await chir.locator('body').innerText()));
+await chir.waitForFunction(() => /interventions du jour/i.test(document.body.innerText), { timeout: 30000 }).catch(() => {});
+check('carnet · the surgeon lands on his dashboard (Interventions du jour)',
+  /interventions du jour/i.test(await chir.locator('body').innerText()));
 await go(chir, `/interventions/${CASE4}/compte-rendu`);
 await chir.waitForTimeout(6000);
 

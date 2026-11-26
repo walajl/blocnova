@@ -26,7 +26,8 @@ delete from public.boites b
    and not exists (select 1 from public.intervention_boites ib where ib.boite_id = b.id)
    and not exists (select 1 from public.cycle_boites cb where cb.boite_id = b.id);
 
--- 2. Today's list back to its opening state.
+-- 2. Today's list back to its opening state. « Today » is the Tunis date: run between
+-- 00:00 and 01:00 Tunis, current_date (UTC) was still yesterday and dated the demo a day early.
 --
 -- date_prevue is moved to the current date, keeping each case's time of day.
 -- The seed stamps these cases on the day it runs, and every screen that lists
@@ -36,7 +37,7 @@ delete from public.boites b
 -- before a defence and presenting the next morning is the normal way to use
 -- this script, and it was the one way that did not work.
 update public.interventions
-   set date_prevue = current_date + date_prevue::time,
+   set date_prevue = (now() at time zone 'Africa/Tunis')::date + date_prevue::time,
        heure_debut = case
                        when id = 'cccccccc-0000-0000-0000-000000000004'
                          then now() - interval '40 minutes'
@@ -184,6 +185,11 @@ update public.boites
  where code = 'TRAY-1104-ORT';
 
 -- 5. Exactly one non-conforming cycle, so the recall page tells one clear story.
+-- Cycles a test or a try on the site closed with a failed check are put back to
+-- conforming too: one from 24/11 (0 patients exposed) came first on the recall page.
+update public.cycles_autoclave
+   set test_biologique = true, validation_physico_chimique = true
+ where statut = 'termine' and (test_biologique is false or validation_physico_chimique is false);
 update public.cycles_autoclave
    set statut = 'termine', test_biologique = true, commentaire = null
  where statut = 'echec';
@@ -241,7 +247,7 @@ select v.id::uuid,
        (select id from public.profiles where matricule = v.chir),
        (select id from public.profiles where matricule = 'BN-10004'),
        (select id from public.profiles where matricule = 'BN-10005'),
-       current_date + 1 + v.heure, 'planifiee', true
+       (now() at time zone 'Africa/Tunis')::date + 1 + v.heure, 'planifiee', true
   from (values ('0d0d0d0d-0000-0000-0000-000000000001', 0, 'VIS-CHO', 'BN-10003', time '08:30'),
                ('0d0d0d0d-0000-0000-0000-000000000002', 1, 'ORT-PTH', 'BN-10007', time '09:00'),
                ('0d0d0d0d-0000-0000-0000-000000000003', 2, 'GYN-HYS', 'BN-10008', time '11:00')) v(id, n, acte, chir, heure)
@@ -250,15 +256,15 @@ on conflict (id) do update
        motif_retard = null, retard_commentaire = null;
 
 -- Duty for the next seven days: a day nurse, a night nurse and a surgeon on call.
-delete from public.gardes where jour >= current_date;
+delete from public.gardes where jour >= (now() at time zone 'Africa/Tunis')::date;
 insert into public.gardes (jour, profile_id, type, created_by)
-select current_date + d, p.id, g.type, (select id from public.profiles where matricule = 'BN-10002')
+select (now() at time zone 'Africa/Tunis')::date + d, p.id, g.type, (select id from public.profiles where matricule = 'BN-10002')
   from generate_series(0, 6) d
  cross join (values ('jour', array['BN-10004', 'BN-10010', 'BN-10005', 'BN-10011', 'BN-10012']),
                     ('nuit', array['BN-10011', 'BN-10012', 'BN-10010', 'BN-10005', 'BN-10004']),
                     ('astreinte', array['BN-10007', 'BN-10008', 'BN-10009', 'BN-10003'])) g(type, rota)
   join public.profiles p on p.matricule = g.rota[1 + d % array_length(g.rota, 1)]
- where not exists (select 1 from public.absences_personnel a where a.profile_id = p.id and a.jour = current_date + d)
+ where not exists (select 1 from public.absences_personnel a where a.profile_id = p.id and a.jour = (now() at time zone 'Africa/Tunis')::date + d)
 on conflict do nothing;
 
 -- One tray reserved for today's first case, so its page shows the reservation card in use.
@@ -281,7 +287,7 @@ update public.interventions
 select 'trays sterile'   as item, count(*)::text from public.boites where statut = 'sterile'
 union all select 'trays awaiting', count(*)::text from public.boites where statut = 'a_steriliser'
 union all select 'cases today',    count(*)::text from public.interventions
-    where date_prevue >= date_trunc('day', now()) and date_prevue < date_trunc('day', now()) + interval '1 day'
+    where (date_prevue at time zone 'Africa/Tunis')::date = (now() at time zone 'Africa/Tunis')::date
 union all select 'case 4 opened / added during the case',
     (select sum(quantite_initiale)::text from public.intervention_consommables
       where intervention_id = 'cccccccc-0000-0000-0000-000000000004') || ' / ' ||
@@ -291,6 +297,6 @@ union all select 'case 4 WHO moments done', count(*)::text from public.checklist
     where intervention_id = 'cccccccc-0000-0000-0000-000000000004' and complete
 union all select 'open alerts',    count(*)::text from public.alertes where acquittee_at is null
 union all select 'cases tomorrow', count(*)::text from public.interventions
-    where (date_prevue at time zone 'Africa/Tunis')::date = current_date + 1
-union all select 'duty shifts, 7 days', count(*)::text from public.gardes where jour between current_date and current_date + 6
+    where (date_prevue at time zone 'Africa/Tunis')::date = (now() at time zone 'Africa/Tunis')::date + 1
+union all select 'duty shifts, 7 days', count(*)::text from public.gardes where jour between (now() at time zone 'Africa/Tunis')::date and (now() at time zone 'Africa/Tunis')::date + 6
 union all select 'failed cycle exposes', coalesce((select cas_exposes::text from public.cycles_non_conformes() limit 1), '0');

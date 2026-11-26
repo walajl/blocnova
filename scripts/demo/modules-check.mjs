@@ -35,7 +35,10 @@ async function http(method, path, token, body, prefer) {
   return { ok: r.ok, status: r.status, data, message: data?.message ?? (r.ok ? '' : text) };
 }
 const rpc = (token, fn, args = {}) => http('POST', `/rest/v1/rpc/${fn}`, token, args);
-const lire = async (token, path) => (await http('GET', `/rest/v1/${path}`, token)).data ?? [];
+const lire = async (token, path) => {
+  const d = (await http('GET', `/rest/v1/${path}`, token)).data;
+  return Array.isArray(d) ? d : [];
+};
 const login = async (m) => (await http('POST', '/auth/v1/token?grant_type=password', null,
   { email: `${m.toLowerCase()}@blocnova.local`, password: 'BlocNova2026!' })).data.access_token;
 const tunis = (d = 0) => new Date(Date.now() + d * 86_400_000).toLocaleDateString('sv-SE', { timeZone: 'Africa/Tunis' });
@@ -96,7 +99,10 @@ const id = (m) => profils.find((p) => p.matricule === m)?.id;
 // ---- Non-conformity ------------------------------------------------------------------
 {
   const texte = `Essai modules ${Date.now()}`;
-  let r = await rpc(pans, 'signaler_non_conformite', { p_categorie: 'materiel', p_description: texte, p_gravite: 'info' });
+  // A non-conformity names its tray or cycle (the database refuses one without).
+  const [boite] = await lire(chef, 'boites?select=id&order=code&limit=1');
+  let r = await rpc(pans, 'signaler_non_conformite', { p_categorie: 'materiel', p_description: texte, p_gravite: 'info', p_boite_id: boite.id });
+  check('non-conformité · sans boîte ni cycle, elle est refusée', !(await rpc(pans, 'signaler_non_conformite', { p_categorie: 'materiel', p_description: 'x' })).ok);
   check('non-conformité · le panseur la signale', r.ok, r.message);
   const [nc] = await lire(surv, `anomalies?select=id,statut&description=eq.${encodeURIComponent(texte)}`);
   r = await rpc(surv, 'assigner_anomalie', { p_anomalie_id: nc?.id, p_assigne_a: id('BN-10005'), p_echeance: tunis(2) });
