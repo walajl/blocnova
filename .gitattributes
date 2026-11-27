@@ -1,3 +1,8 @@
+# Text files keep Unix line endings everywhere, even when exported from Windows: the hospital
+# server is Linux, and a script or SQL file with CRLF fails there (set: pipefail, found on
+# the first real install, 27/11/2026).
+* text=auto eol=lf
+
 # Generated documents and assets are binary: never convert their line endings.
 *.pdf binary
 *.docx binary
