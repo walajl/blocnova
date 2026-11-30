@@ -1,5 +1,6 @@
 import { isAuthApiError, type Session } from '@supabase/supabase-js';
 import { useQueryClient } from '@tanstack/react-query';
+import * as Network from 'expo-network';
 import {
   createContext,
   useCallback,
@@ -116,7 +117,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
     let relance: ReturnType<typeof setTimeout> | undefined;
     const essayer = async () => {
-      const { url, cle } = await getServer();
+      // The phone's address on the Wi-Fi lets a first launch find the server alone.
+      const { url, cle } = await getServer(() => Network.getIpAddressAsync());
       if (cancelled) return;
       setServerUrlState(url);
       setClient(url && cle ? createBlocNovaClient(url, cle) : null);

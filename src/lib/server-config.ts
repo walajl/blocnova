@@ -73,13 +73,13 @@ export function origineWeb(adresse: string): string {
   return m ? `${m[1].toLowerCase()}//${m[2]}` : '';
 }
 
-async function lireConfig(adresse: string): Promise<Serveur> {
+async function lireConfig(adresse: string, delai = 5000): Promise<Serveur> {
   const origine = origineWeb(adresse);
   if (!origine) throw new Error(`Adresse de serveur invalide : ${adresse}`);
   // Android's HTTP client has no connect timeout: an unreachable server would hold
   // the splash screen for minutes before the remembered key is used.
   const abandon = new AbortController();
-  const minuterie = setTimeout(() => abandon.abort(), 5000);
+  const minuterie = setTimeout(() => abandon.abort(), delai);
   const r = await fetch(`${origine}/blocnova.json`, { cache: 'no-store', signal: abandon.signal }).finally(() =>
     clearTimeout(minuterie),
   );
@@ -98,11 +98,39 @@ async function retenir(s: Serveur): Promise<Serveur> {
   return s;
 }
 
-export async function getServer(): Promise<Serveur> {
+/**
+ * First launch of the hospital APK: nobody types an address. The phone's own address on
+ * the Wi-Fi gives the network (192.168.1.37 → 192.168.1.x); every machine of that /24 is
+ * asked for /blocnova.json, 32 at a time, 1.5 s each, and the first that answers with an
+ * address and a key is the server. A few seconds on a hospital LAN; « Adresse du serveur »
+ * stays for networks wider than a /24.
+ */
+export async function decouvrirServeur(
+  ipTelephone: string,
+  lire: (origine: string) => Promise<Serveur> = (o) => lireConfig(o, 1500),
+): Promise<Serveur | null> {
+  const m = /^(\d{1,3}\.\d{1,3}\.\d{1,3})\.(\d{1,3})$/.exec(ipTelephone.trim());
+  if (!m || ipTelephone.startsWith('127.') || ipTelephone === '0.0.0.0') return null;
+  const hotes = Array.from({ length: 254 }, (_, i) => i + 1).filter((n) => String(n) !== m[2]);
+  for (let i = 0; i < hotes.length; i += 32) {
+    const lot = hotes.slice(i, i + 32).map((n) => lire(`http://${m[1]}.${n}`));
+    // The first valid answer of the batch wins; refusals and timeouts are ignored.
+    const trouve = await Promise.any(lot).catch(() => null);
+    if (trouve) return trouve;
+  }
+  return null;
+}
+
+export async function getServer(adresseTelephone?: () => Promise<string>): Promise<Serveur> {
   const url = await getServerUrl();
   if (ANON_KEY) return { url, cle: ANON_KEY };
   const origine = url || (typeof window !== 'undefined' ? window.location?.origin ?? '' : '');
-  if (!origine) return { url: '', cle: '' };
+  if (!origine) {
+    // Installed app, first launch: find the server on the Wi-Fi.
+    const ip = adresseTelephone ? await adresseTelephone().catch(() => '') : '';
+    const trouve = ip ? await decouvrirServeur(ip) : null;
+    return trouve ? retenir(trouve) : { url: '', cle: '' };
+  }
   try {
     return await retenir(await lireConfig(origine));
   } catch {
