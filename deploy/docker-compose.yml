@@ -28,9 +28,9 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       JWT_EXP: ${JWT_EXPIRY}
     ports:
-      # Exposed on the LAN so migrations can be pushed from a workstation.
-      # Close this once the schema is stable.
-      - "${POSTGRES_PORT}:5432"
+      # On the server itself only: the kit works through `docker compose exec`, and
+      # the database is not one password away from every PC of the hospital network.
+      - "127.0.0.1:${POSTGRES_PORT}:5432"
     volumes:
       - db-data:/var/lib/postgresql/data
       # Gives the API roles the server's password on the very first start, as the

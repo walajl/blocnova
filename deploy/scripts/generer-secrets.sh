@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Writes deploy/.env from .env.example with fresh secrets: Postgres password,
-# JWT secret, and the anon / service_role keys signed with it (HS256, 10 years).
+# JWT secret, and the anon / service_role keys signed with it (HS256, 100 years).
 # Offline: openssl only. Usage, from the project root:
 #   bash deploy/scripts/generer-secrets.sh 192.168.1.50
 set -euo pipefail
@@ -12,7 +12,7 @@ cd "$(dirname "$0")/.."
 b64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
 jwt() {
   local now exp header payload sig
-  now=$(date +%s); exp=$((now + 10 * 365 * 24 * 3600))
+  now=$(date +%s); exp=$((now + 100 * 365 * 24 * 3600))   # a server meant to run untouched: no expiry in its lifetime
   header=$(printf '{"alg":"HS256","typ":"JWT"}' | b64url)
   payload=$(printf '{"role":"%s","iss":"supabase","iat":%s,"exp":%s}' "$1" "$now" "$exp" | b64url)
   sig=$(printf '%s.%s' "$header" "$payload" | openssl dgst -binary -sha256 -hmac "$JWT_SECRET" | b64url)
