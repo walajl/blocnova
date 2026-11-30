@@ -79,3 +79,4 @@ output/jury-acces.html
 deploy/certs/
 deploy/www/blocnova-https.json
 deploy/www/blocnova-ca.crt
+output/Cle-USB-Hopital/
