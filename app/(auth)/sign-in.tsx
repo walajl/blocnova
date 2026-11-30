@@ -273,7 +273,9 @@ const styles = StyleSheet.create({
     paddingVertical: space.xl,
   },
   brandMark: { alignItems: 'center', flexDirection: 'row', gap: space.sm },
-  photoMobile: { alignSelf: 'stretch', borderRadius: radius.xl, height: 110, marginBottom: space.sm },
+  // An explicit width: in the APK an image from require() otherwise takes its own pixel
+  // width and overflows the screen (seen on the first phone, 30/11/2026).
+  photoMobile: { alignSelf: 'stretch', borderRadius: radius.xl, height: 110, marginBottom: space.sm, width: '100%' },
   logoImage: { height: 48, width: 48 },
   brandName: { color: color.onSidebar },
   brandPanelRTL: { alignItems: 'flex-end' },
