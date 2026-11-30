@@ -154,7 +154,10 @@ ce sont les sauvegardes : ~26 copies gardées, d'où le second disque de 1 To.
 **À faire une fois, sur la machine d'essai (jamais sur le cloud) :** le test de dix ans
 `scripts/verify/charge10ans.sql` (commande en tête du fichier) recopie l'historique jusqu'à
 ~50 000 interventions, mesure les requêtes des écrans, puis annule tout. Chacune doit rester
-sous ~200 ms.
+sous ~200 ms. Sur une base neuve sans historique, il fabrique d'abord une année d'essai.
+Mesuré le 30/11/2026 sur le serveur d'essai (51 100 interventions, 204 631 lignes de journal,
+base de 288 Mo) : programme du jour 0,02 ms, salle sur un mois 0,3 ms, rappel des cycles
+11 ms, journal 0,1 ms, recherche 73 ms (1,16 s avant la migration `recherche_rapide`).
 
 **Pour que rien ne change tout seul :**
 - Le serveur n'a pas accès à internet ; seul le réseau de l'hôpital l'atteint.
