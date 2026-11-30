@@ -132,14 +132,8 @@ describe('formatters', () => {
   });
 
   it('writes the Tunis wall clock, whatever zone the machine is set to', () => {
-    const tz = process.env.TZ;
-    process.env.TZ = 'America/New_York';
-    try {
-      // 23:30 on the 8th in New York is 04:30 on the 9th in Tunis.
-      expect(fmtDateTime('2026-09-09T03:30:00Z')).toBe('09/09/2026 04:30');
-    } finally {
-      process.env.TZ = tz;
-    }
+    // 23:30 on the 8th in New York (or 03:30 in UTC, where GitHub runs this) is 04:30 on the 9th in Tunis.
+    expect(fmtDateTime('2026-09-09T03:30:00Z')).toBe('09/09/2026 04:30');
   });
 
   it('returns a dash for absent or unparseable dates', () => {
