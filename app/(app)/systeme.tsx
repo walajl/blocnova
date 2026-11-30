@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { Redirect } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { Button, Card, Row, Screen, SkeletonList, StatusChip, Text, useRowDirection } from '@/components/ui';
@@ -41,7 +42,9 @@ const quand = (d: string | null) =>
  */
 export default function SystemeScreen() {
   const { t } = useTranslation();
-  const { client } = useAuth();
+  const { client, role } = useAuth();
+  // Same roles as sante_systeme(): anyone else typing /systeme goes home, without calling it.
+  const autorise = role === 'chef_service' || role === 'surveillant' || role === 'administrateur';
   const rowDirection = useRowDirection();
   const { data, isPending, isError, refetch } = useQuery({
     queryKey: ['systeme', 'sante'],
@@ -50,12 +53,14 @@ export default function SystemeScreen() {
       if (error) throw new Error(error.message);
       return d as unknown as Sante;
     },
-    enabled: !!client,
+    enabled: !!client && autorise,
     refetchInterval: 60_000,
   });
 
   const heures = data?.derniere_sauvegarde ? (Date.now() - new Date(data.derniere_sauvegarde).getTime()) / 3_600_000 : null;
   const sauvegardeOk = heures !== null && heures < 36;
+
+  if (!autorise) return <Redirect href="/" />;
 
   return (
     <Screen>

@@ -63,7 +63,7 @@ alter table public.alertes alter column emetteur_id drop not null;
 create or replace function public.alerte_emetteur()
 returns trigger
 language plpgsql set search_path = ''
-as $
+as $$
 begin
   -- L'émetteur est la session qui écrit, jamais une valeur fournie : une alerte
   -- ne se signe pas au nom d'un autre. Sans session (le cron), elle reste « système ».

@@ -71,3 +71,4 @@ output/a11y/
 
 # graphify code graph (local analysis)
 graphify-out/
+dist-vm/

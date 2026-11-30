@@ -1,6 +1,6 @@
 # API gateway routing. Only the endpoints this application uses are exposed;
 # anything else is simply not routed.
-_format_version: "2.1"
+_format_version: '2.1'
 
 consumers:
   - username: anon
@@ -9,12 +9,6 @@ consumers:
   - username: service_role
     keyauth_credentials:
       - key: $SUPABASE_SERVICE_KEY
-
-acls:
-  - consumer: anon
-    group: anon
-  - consumer: service_role
-    group: admin
 
 services:
   - name: auth

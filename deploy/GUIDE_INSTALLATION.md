@@ -4,9 +4,12 @@ Pour la personne qui installe BlocNova sur le serveur de l'hôpital, après la
 démonstration. Tout tourne sur une machine du réseau de l'hôpital : aucune donnée
 patient ne sort de l'établissement, rien ne se met en pause, aucun abonnement.
 
-> **À faire d'abord sur une machine d'essai.** Ce kit n'a pas encore été déroulé
-> sur un vrai serveur. Une première installation à blanc (une heure) révèle ce
-> qu'un document ne peut pas prévoir.
+> **À faire d'abord sur une machine d'essai.** Ce kit a été déroulé de bout en bout
+> le 30/11/2026 sur un serveur Ubuntu neuf (machine virtuelle, 8 Go) : les huit
+> services, la base, le premier compte, un compte de chaque rôle créé depuis
+> Personnel, chaque écran ouvert par chaque rôle (223 vérifications,
+> `scripts/demo/vm-check.mjs`). Une installation à blanc chez vous reste le moyen
+> de découvrir ce que votre réseau a de particulier.
 
 ## 0. Avant de commencer
 
