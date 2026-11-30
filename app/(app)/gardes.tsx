@@ -34,7 +34,7 @@ export default function GardesScreen() {
   const compose = peut(role, 'gardes');
   const jours = Array.from({ length: 7 }, (_, i) => aujourdhui(i));
   const libelleJour = (j: string) =>
-    new Date(`${j}T12:00:00`).toLocaleDateString(locale === 'ar' ? 'ar-TN' : 'fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+    new Date(`${j}T12:00:00`).toLocaleDateString(locale === 'ar' ? 'ar-TN' : 'fr-FR', { timeZone: 'Africa/Tunis', weekday: 'long', day: 'numeric', month: 'long' });
 
   return (
     <Screen>

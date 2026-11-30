@@ -125,7 +125,7 @@ function InterventionCard({
         <Row style={styles.cardHead}>
           {/* Monospace so the scheduled time reads unambiguously at a glance. */}
           <Text variant="monoData" tone="onSurfaceVariant">
-            {new Date(intervention.date_prevue).toLocaleTimeString('fr-FR', {
+            {new Date(intervention.date_prevue).toLocaleTimeString('fr-FR', { timeZone: 'Africa/Tunis',
               hour: '2-digit',
               minute: '2-digit',
             })}

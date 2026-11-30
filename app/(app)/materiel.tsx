@@ -134,7 +134,7 @@ function Fiche({ materiel: m, ouvert, basculer }: { materiel: Materiel; ouvert: 
               <Row key={c.id} style={[styles.controle, rowDirection]}>
                 <MaterialIcons name={c.conforme ? 'check-circle' : 'cancel'} size={18} color={c.conforme ? color.success : color.error} />
                 <Text variant="monoData" tone="onSurfaceVariant">
-                  {new Date(c.fait_at).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
+                  {new Date(c.fait_at).toLocaleString('fr-FR', { timeZone: 'Africa/Tunis', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
                 </Text>
                 <Text variant="bodyMd" tone="onSurface" style={styles.flex} numberOfLines={2}>
                   {t(MOMENTS.find(([k]) => k === c.moment)?.[1] ?? 'momentMaintenance')}

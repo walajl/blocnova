@@ -25,6 +25,7 @@ import {
   useSalles,
 } from '@/features/planning/hooks/usePlanning';
 import { useTranslation } from '@/i18n';
+import { heureTunis, jourTunis } from '@/lib/tunis';
 import { space } from '@/theme/tokens';
 
 /**
@@ -95,8 +96,8 @@ export default function ProgrammeScreen() {
     const brut = heure.trim();
     const m = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(brut);
     if (!m) return { date: null as Date | null, erreur: t('progHeureInvalide') };
-    const d = new Date();
-    d.setHours(Number(m[1]), Number(m[2]), 0, 0);
+    // Today at that hour in Tunis, whatever zone this device is set to.
+    const d = heureTunis(jourTunis(), Number(m[1]), Number(m[2]));
     return { date: d, erreur: null as string | null };
   }, [heure, t]);
 

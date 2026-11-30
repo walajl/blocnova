@@ -108,7 +108,7 @@ function LigneMessage({ message: m, envoye, premier }: { message: Message; envoy
           {qui}
         </Text>
         <Text variant="monoData" tone="onSurfaceVariant">
-          {new Date(m.created_at).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
+          {new Date(m.created_at).toLocaleString('fr-FR', { timeZone: 'Africa/Tunis', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
         </Text>
       </Row>
       <Text variant="bodyMd" tone="onSurface" style={styles.paragraphe}>

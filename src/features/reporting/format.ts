@@ -5,6 +5,8 @@
  * argument, which is what makes the whole document reproducible.
  */
 
+import { partiesTunis } from '@/lib/tunis';
+
 /** Escapes anything reaching the document, including free-text staff entered. */
 export function esc(v: string | null | undefined): string {
   return String(v ?? '')
@@ -14,8 +16,6 @@ export function esc(v: string | null | undefined): string {
     .replace(/"/g, '&quot;');
 }
 
-const pad = (n: number) => String(n).padStart(2, '0');
-
 /**
  * Fixed dd/mm/yyyy, never a locale default.
  *
@@ -23,18 +23,21 @@ const pad = (n: number) => String(n).padStart(2, '0');
  * 09/03 are different days, and a report read elsewhere has to mean what it
  * meant when it was signed.
  */
+// On the Tunis wall clock: the device's own zone must not change it either.
 export function fmtDate(iso: string | null | undefined): string {
   if (!iso) return '—';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '—';
-  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+  const p = partiesTunis(d);
+  return `${p.j}/${p.mo}/${p.a}`;
 }
 
 export function fmtDateTime(iso: string | null | undefined): string {
   if (!iso) return '—';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '—';
-  return `${fmtDate(iso)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const p = partiesTunis(d);
+  return `${p.j}/${p.mo}/${p.a} ${p.h}:${p.mi}`;
 }
 
 export function phaseLabel(phase: string): string {

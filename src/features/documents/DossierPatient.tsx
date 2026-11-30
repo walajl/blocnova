@@ -44,7 +44,7 @@ export function DossierPatient({ patientId }: { patientId: string }) {
               {p.libelle ? ` · ${p.libelle}` : ''}
             </Text>
             <Text variant="monoData" tone="onSurfaceVariant">
-              {new Date(p.created_at).toLocaleDateString('fr-FR')}
+              {new Date(p.created_at).toLocaleDateString('fr-FR', { timeZone: 'Africa/Tunis' })}
             </Text>
             <Lien label={t('docOpen')} icon="open-in-new" onPress={() => void ouvrirPiece(client!, 'documents_patient', p.id)} />
           </Row>

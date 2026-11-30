@@ -131,6 +131,17 @@ describe('formatters', () => {
     expect(fmtDate('2026-03-09T12:00:00Z').startsWith('09/03')).toBe(true);
   });
 
+  it('writes the Tunis wall clock, whatever zone the machine is set to', () => {
+    const tz = process.env.TZ;
+    process.env.TZ = 'America/New_York';
+    try {
+      // 23:30 on the 8th in New York is 04:30 on the 9th in Tunis.
+      expect(fmtDateTime('2026-09-09T03:30:00Z')).toBe('09/09/2026 04:30');
+    } finally {
+      process.env.TZ = tz;
+    }
+  });
+
   it('returns a dash for absent or unparseable dates', () => {
     expect(fmtDate(null)).toBe('—');
     expect(fmtDate('not-a-date')).toBe('—');

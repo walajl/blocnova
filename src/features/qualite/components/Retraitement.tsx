@@ -90,7 +90,7 @@ export function Retraitement({ boite }: { boite: Boite }) {
                 {p.commentaire ? ` — ${p.commentaire}` : ''}
               </Text>
               <Text variant="monoData" tone="onSurfaceVariant">
-                {new Date(p.fait_le).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
+                {new Date(p.fait_le).toLocaleString('fr-FR', { timeZone: 'Africa/Tunis', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
               </Text>
               {p.auteur ? (
                 <Text variant="labelSm" tone="onSurfaceVariant">

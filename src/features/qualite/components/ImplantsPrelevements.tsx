@@ -10,7 +10,7 @@ import { color, fontFamily, radius, space, touchTarget } from '@/theme/tokens';
 
 import { useEnregistrerImplant, useEnregistrerPrelevement, useImplants, usePrelevements } from '../qualite';
 
-const date = (iso: string) => new Date(iso).toLocaleDateString('fr-FR');
+const date = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { timeZone: 'Africa/Tunis' });
 
 /**
  * Les implants posés (ou ouverts sans être posés) et les prélèvements envoyés,

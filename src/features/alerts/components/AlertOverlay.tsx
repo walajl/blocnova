@@ -66,7 +66,7 @@ export function AlertOverlay() {
           {critical.message}
         </Text>
         <Text variant="monoData" style={styles.time}>
-          {new Date(critical.created_at).toLocaleTimeString('fr-FR')}
+          {new Date(critical.created_at).toLocaleTimeString('fr-FR', { timeZone: 'Africa/Tunis' })}
         </Text>
 
         {/* Secondary variant: its foreground is dark, which is legible on the

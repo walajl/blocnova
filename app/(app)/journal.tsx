@@ -77,7 +77,7 @@ export default function JournalScreen() {
             return (
               <Row key={l.id} style={[styles.ligne, rowDirection, i > 0 && styles.filet]}>
                 <Text variant="monoData" tone="onSurfaceVariant" style={styles.quand}>
-                  {new Date(l.created_at).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
+                  {new Date(l.created_at).toLocaleString('fr-FR', { timeZone: 'Africa/Tunis', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
                 </Text>
                 <View style={styles.flex}>
                   <Text variant="labelLg" tone="onSurface">

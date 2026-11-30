@@ -32,7 +32,7 @@ import {
 
 type Retour = { ok: boolean; texte: string } | null;
 const heure = (iso: string) =>
-  new Date(iso).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  new Date(iso).toLocaleString('fr-FR', { timeZone: 'Africa/Tunis', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 const dinars = (n: number) => `${n.toLocaleString('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 })} DT`;
 
 /** Fait le geste, dit le résultat : le message de la base tel quel en cas de refus. */

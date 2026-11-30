@@ -197,7 +197,7 @@ export default function PerOpScreen() {
                   {line?.consommable.libelle ?? '—'}
                 </Text>
                 <Text variant="labelSm" tone="onSurfaceVariant">
-                  {new Date(e.enregistre_at).toLocaleTimeString('fr-FR', {
+                  {new Date(e.enregistre_at).toLocaleTimeString('fr-FR', { timeZone: 'Africa/Tunis',
                     hour: '2-digit',
                     minute: '2-digit',
                   })}

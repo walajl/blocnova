@@ -107,7 +107,7 @@ export default function DashboardScreen() {
       ]
     : [];
 
-  const aujourdhui = new Date().toLocaleDateString(locale === 'ar' ? 'ar-TN' : 'fr-FR', {
+  const aujourdhui = new Date().toLocaleDateString(locale === 'ar' ? 'ar-TN' : 'fr-FR', { timeZone: 'Africa/Tunis',
     weekday: 'long',
     day: 'numeric',
     month: 'long',

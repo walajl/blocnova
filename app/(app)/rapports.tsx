@@ -21,7 +21,7 @@ export default function RapportsScreen() {
     const fenetre = window.open('', '_blank', 'width=900,height=700');
     if (!fenetre) return;
     const e = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
-    const date = (iso: string | null) => (iso ? new Date(iso).toLocaleString('fr-FR') : '—');
+    const date = (iso: string | null) => (iso ? new Date(iso).toLocaleString('fr-FR', { timeZone: 'Africa/Tunis' }) : '—');
     const ind = (v: boolean | null) => (v === null ? '—' : v ? t('reportsOk') : t('reportsKo'));
     const lignes = liste
       .map(
@@ -35,7 +35,7 @@ export default function RapportsScreen() {
       `<!doctype html><meta charset="utf-8"><title>${e(t('reportsCycleRegister'))}</title>` +
         '<style>body{font-family:sans-serif;margin:1.5cm}table{border-collapse:collapse;width:100%;font-size:10pt}' +
         'th,td{border:1px solid #999;padding:4px 6px;text-align:left}th{background:#eee}</style>' +
-        `<h1>${e(t('reportsCycleRegister'))}</h1><p>${e(new Date().toLocaleString('fr-FR'))}</p>` +
+        `<h1>${e(t('reportsCycleRegister'))}</h1><p>${e(new Date().toLocaleString('fr-FR', { timeZone: 'Africa/Tunis' }))}</p>` +
         `<table><tr><th>${e(t('colCode'))}</th><th>${e(t('colAutoclave'))}</th><th>${e(t('colDebut'))}</th>` +
         `<th>${e(t('colFin'))}</th><th>${e(t('reportsPhysico'))}</th><th>${e(t('reportsBio'))}</th>` +
         `<th>${e(t('navBoites'))}</th></tr>${lignes}</table>` +

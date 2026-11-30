@@ -165,8 +165,8 @@ export function BarreHaute({ nbAlertes, avecScanner }: { nbAlertes: number; avec
   const [menu, setMenu] = useState(false);
 
   const langue = locale === 'ar' ? 'ar-TN' : 'fr-FR';
-  const jour = maintenant.toLocaleDateString(langue, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  const heure = maintenant.toLocaleTimeString(langue, { hour: '2-digit', minute: '2-digit' });
+  const jour = maintenant.toLocaleDateString(langue, { timeZone: 'Africa/Tunis', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const heure = maintenant.toLocaleTimeString(langue, { timeZone: 'Africa/Tunis', hour: '2-digit', minute: '2-digit' });
 
   function chercher() {
     const terme = recherche.trim();

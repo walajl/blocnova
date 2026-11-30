@@ -98,7 +98,7 @@ export default function TracabiliteScreen() {
                       say what they were exposed to, not merely that they were. */}
                   <Text variant="monoData" tone="onSurfaceVariant">
                     {p.mrn} · {p.boite_code} ·{' '}
-                    {new Date(p.date_intervention).toLocaleDateString('fr-FR')}
+                    {new Date(p.date_intervention).toLocaleDateString('fr-FR', { timeZone: 'Africa/Tunis' })}
                   </Text>
                 </View>
               </Row>
@@ -129,7 +129,7 @@ function CycleCard({
           <StatusChip label={t('recallFailed')} tone="danger" glyph="✕" />
         </Row>
         <Text variant="monoData" tone="onSurfaceVariant">
-          {new Date(cycle.debut).toLocaleString('fr-FR')}
+          {new Date(cycle.debut).toLocaleString('fr-FR', { timeZone: 'Africa/Tunis' })}
         </Text>
 
         <Row style={styles.indicators}>

@@ -120,7 +120,7 @@ function AgendaCard({
       </Row>
       <Text variant="monoData" tone="onSurface">
         {intervention.salle ? `${nomSalle(intervention.salle)}  ·  ` : ''}
-        {new Date(intervention.date_prevue).toLocaleTimeString('fr-FR', {
+        {new Date(intervention.date_prevue).toLocaleTimeString('fr-FR', { timeZone: 'Africa/Tunis',
           hour: '2-digit',
           minute: '2-digit',
         })}

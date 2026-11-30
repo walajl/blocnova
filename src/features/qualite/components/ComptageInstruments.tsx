@@ -17,9 +17,10 @@ const MOMENTS: [MomentComptage, TranslationKey][] = [
 
 /**
  * Le comptage des instruments de chaque boîte associée, au début, en cours
- * (avant de refermer une cavité) et à la fin. Chaque ligne part du nombre
- * attendu ; on corrige ce qui diffère. À la fin, un écart ouvre une
- * discordance qui bloque la clôture jusqu'au recompte ou aux mesures prises.
+ * (avant de refermer une cavité) et à la fin. Au début et en cours, chaque
+ * ligne part du nombre attendu ; on corrige ce qui diffère. Le final part de
+ * rien : chaque ligne est comptée. Un écart final ouvre une discordance qui
+ * bloque la clôture jusqu'au recompte ou aux mesures prises.
  */
 export function ComptageInstruments({
   interventionId,
@@ -80,6 +81,13 @@ function BoiteAComptee({
   const [comptes, setComptes] = useState<Record<string, number>>({});
   const [retour, setRetour] = useState<{ ok: boolean; texte: string } | null>(null);
 
+  // The final count starts empty: a number already on screen gets confirmed instead
+  // of counted. Each line is entered, or « attendu » tapped once it is complete.
+  const vide = moment === 'final';
+  const valeurDe = (l: { instrument_id: string; quantite_attendue: number }) =>
+    comptes[l.instrument_id] ?? (vide ? undefined : l.quantite_attendue);
+  const manque = vide && !!composition?.some((l) => comptes[l.instrument_id] === undefined);
+
   // Le dernier comptage de chaque moment : son heure et ses écarts.
   const resume = MOMENTS.map(([m, label]) => {
     const lignes = faits.filter((f) => f.moment === m);
@@ -90,7 +98,7 @@ function BoiteAComptee({
   }).filter(Boolean) as { label: TranslationKey; dernier: string; ecarts: number }[];
 
   async function enregistrer() {
-    if (!composition) return;
+    if (!composition || manque) return;
     setRetour(null);
     try {
       const ecarts = await compter.mutateAsync({
@@ -117,7 +125,7 @@ function BoiteAComptee({
       </Text>
       {resume.map((r) => (
         <Text key={r.label} variant="labelSm" tone={r.ecarts ? 'error' : 'onSurfaceVariant'}>
-          {t(r.label)} · {new Date(r.dernier).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} ·{' '}
+          {t(r.label)} · {new Date(r.dernier).toLocaleTimeString('fr-FR', { timeZone: 'Africa/Tunis', hour: '2-digit', minute: '2-digit' })} ·{' '}
           {r.ecarts ? t('countGap', { n: r.ecarts }) : t('countOk')}
         </Text>
       ))}
@@ -141,21 +149,27 @@ function BoiteAComptee({
       </Row>
       {composition ? (
         composition.map((l, i) => {
-          const valeur = comptes[l.instrument_id] ?? l.quantite_attendue;
-          const ecart = valeur !== l.quantite_attendue;
+          const valeur = valeurDe(l);
+          const ecart = valeur !== undefined && valeur !== l.quantite_attendue;
           return (
             <Row key={l.instrument_id} style={[styles.ligne, rowDirection, i > 0 && styles.filet]}>
               <Text variant="bodyMd" tone="onSurface" style={styles.flex} numberOfLines={2}>
                 {l.instrument.libelle}
               </Text>
-              <Text variant="labelSm" tone="onSurfaceVariant">
-                {t('countExpected', { n: l.quantite_attendue })}
-              </Text>
-              <Pas icone="minus" onPress={() => setComptes((p) => ({ ...p, [l.instrument_id]: Math.max(0, valeur - 1) }))} />
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setComptes((p) => ({ ...p, [l.instrument_id]: l.quantite_attendue }))}
+                style={styles.attendu}
+              >
+                <Text variant="labelSm" tone="onSurfaceVariant">
+                  {t('countExpected', { n: l.quantite_attendue })}
+                </Text>
+              </Pressable>
+              <Pas icone="minus" onPress={() => setComptes((p) => ({ ...p, [l.instrument_id]: Math.max(0, (valeur ?? 0) - 1) }))} />
               <Text variant="monoData" tone={ecart ? 'error' : 'onSurface'} style={styles.nombre}>
-                {valeur}
+                {valeur ?? '—'}
               </Text>
-              <Pas icone="plus" onPress={() => setComptes((p) => ({ ...p, [l.instrument_id]: valeur + 1 }))} />
+              <Pas icone="plus" onPress={() => setComptes((p) => ({ ...p, [l.instrument_id]: (valeur ?? 0) + 1 }))} />
             </Row>
           );
         })
@@ -167,7 +181,12 @@ function BoiteAComptee({
           {retour.texte}
         </Text>
       ) : null}
-      <Button label={t('countSave')} loading={compter.isPending} disabled={!composition} onPress={() => void enregistrer()} />
+      {manque ? (
+        <Text variant="labelSm" tone="onSurfaceVariant">
+          {t('countEachLine')}
+        </Text>
+      ) : null}
+      <Button label={t('countSave')} loading={compter.isPending} disabled={!composition || manque} onPress={() => void enregistrer()} />
     </View>
   );
 }
@@ -197,6 +216,7 @@ const styles = StyleSheet.create({
   },
   momentActif: { backgroundColor: color.primary, borderColor: color.primary },
   ligne: { alignItems: 'center', flexDirection: 'row', gap: space.sm, minHeight: touchTarget + 4 },
+  attendu: { justifyContent: 'center', minHeight: touchTarget, paddingHorizontal: space.xs },
   filet: { borderTopColor: color.outlineVariant, borderTopWidth: StyleSheet.hairlineWidth },
   nombre: { minWidth: 28, textAlign: 'center' },
   pas: {

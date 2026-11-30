@@ -10,7 +10,7 @@ import { useTranslation } from '@/i18n';
 import { color, fontFamily, radius, space, touchTarget } from '@/theme/tokens';
 
 const JOUR = 86_400_000;
-const date = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+const date = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { timeZone: 'Africa/Tunis', day: '2-digit', month: '2-digit', year: 'numeric' });
 /** « 2027-03-31 » ou « 31/03/2027 » → AAAA-MM-JJ ; autre chose → null. */
 function lireDate(texte: string): string | null | undefined {
   const t = texte.trim();
@@ -49,7 +49,7 @@ export default function StocksScreen() {
       `<!doctype html><meta charset="utf-8"><title>${e(t('navStocks'))}</title>` +
         '<style>body{font-family:sans-serif;margin:1.5cm}table{border-collapse:collapse;width:100%;font-size:10pt}' +
         'th,td{border:1px solid #999;padding:4px 6px;text-align:left}th{background:#eee}</style>' +
-        `<h1>${e(t('navStocks'))}</h1><p>${e(new Date().toLocaleString('fr-FR'))}</p><table><tr><th>${e(t('colCode'))}</th>` +
+        `<h1>${e(t('navStocks'))}</h1><p>${e(new Date().toLocaleString('fr-FR', { timeZone: 'Africa/Tunis' }))}</p><table><tr><th>${e(t('colCode'))}</th>` +
         `<th>${e(t('stockArticle'))}</th><th>${e(t('stockQty'))}</th><th>${e(t('stockThreshold'))}</th></tr>` +
         articles.map((a) => `<tr><td>${e(a.code)}</td><td>${e(a.libelle)}</td><td>${a.stock}</td><td>${a.seuil_alerte}</td></tr>`).join('') +
         '</table><script>window.onload=()=>{window.print();}</script>',

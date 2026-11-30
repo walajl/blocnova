@@ -84,7 +84,7 @@ export function Emplacement({ boite }: { boite: Boite & { emplacement?: string |
           {mouvements.slice(0, 6).map((m) => (
             <Row key={m.id} style={[styles.mouvement, rowDirection]}>
               <Text variant="monoData" tone="onSurfaceVariant">
-                {new Date(m.fait_le).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
+                {new Date(m.fait_le).toLocaleString('fr-FR', { timeZone: 'Africa/Tunis', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
               </Text>
               <Text variant="bodyMd" tone="onSurface" style={styles.flex} numberOfLines={1}>
                 {m.emplacement}

@@ -218,7 +218,7 @@ function Associer({ secret, boiteId }: { secret: string; boiteId: string }) {
         cas.map((i, n) => (
           <Row key={i.id} style={[styles.ligne, n > 0 && styles.filet]}>
             <Text variant="monoData" tone="onSurface">
-              {new Date(i.date_prevue).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
+              {new Date(i.date_prevue).toLocaleTimeString('fr-FR', { timeZone: 'Africa/Tunis', hour: '2-digit', minute: '2-digit' })}
             </Text>
             <View style={styles.flex}>
               <Text variant="bodyMd" tone="onSurface" numberOfLines={2}>

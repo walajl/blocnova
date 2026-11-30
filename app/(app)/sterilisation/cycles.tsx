@@ -256,7 +256,7 @@ function RunningCycle({ cycle, canClose }: { cycle: CycleAutoclave; canClose: bo
         <StatusChip label={t('sterilCycleRunning')} tone="info" glyph="↻" />
       </Row>
       <Text variant="monoData" tone="onSurfaceVariant">
-        {new Date(cycle.debut).toLocaleString('fr-FR')}
+        {new Date(cycle.debut).toLocaleString('fr-FR', { timeZone: 'Africa/Tunis' })}
         {cycle.duree_min ? ` · ${cycle.duree_min} min` : ''}
       </Text>
 
@@ -303,7 +303,7 @@ function PastCycle({ cycle }: { cycle: CycleAutoclave }) {
     <Card style={[styles.pastRow, rowDirection]}>
       <View style={styles.flex}>
         <Text variant="monoData" tone="onSurfaceVariant">
-          {new Date(cycle.debut).toLocaleString('fr-FR')}
+          {new Date(cycle.debut).toLocaleString('fr-FR', { timeZone: 'Africa/Tunis' })}
           {cycle.duree_min ? ` · ${cycle.duree_min} min` : ''}
         </Text>
         <Row style={styles.chips}>

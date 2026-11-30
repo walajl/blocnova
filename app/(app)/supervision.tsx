@@ -166,7 +166,7 @@ function QueueColumn({
         items.map((c) => (
           <Row key={c.id} style={styles.queueRow}>
             <Text variant="monoData" tone="onSurfaceVariant">
-              {new Date(c.date_prevue).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
+              {new Date(c.date_prevue).toLocaleTimeString('fr-FR', { timeZone: 'Africa/Tunis', hour: '2-digit', minute: '2-digit' })}
             </Text>
             <View style={styles.flex}>
               <Text variant="bodyMd" tone="onSurface" numberOfLines={1}>

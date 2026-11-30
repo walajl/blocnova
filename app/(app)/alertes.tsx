@@ -121,7 +121,7 @@ function LigneAlerte({ alerte }: { alerte: Alerte }) {
           glyph={GLYPHS[alerte.severite]}
         />
         <Text variant="monoData" tone="onSurfaceVariant">
-          {new Date(alerte.created_at).toLocaleTimeString('fr-FR', {
+          {new Date(alerte.created_at).toLocaleTimeString('fr-FR', { timeZone: 'Africa/Tunis',
             hour: '2-digit',
             minute: '2-digit',
           })}

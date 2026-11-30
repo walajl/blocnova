@@ -54,7 +54,7 @@ export function CompteRenduOperatoireCard({
           <Text variant="labelSm" tone="onSurfaceVariant">
             {t('croSignedBy', {
               nom: cro.chirurgien ? `${cro.chirurgien.prenom} ${cro.chirurgien.nom.toUpperCase()}` : '—',
-              date: new Date(cro.signe_at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }),
+              date: new Date(cro.signe_at).toLocaleString('fr-FR', { timeZone: 'Africa/Tunis', dateStyle: 'short', timeStyle: 'short' }),
             })}
           </Text>
         </>

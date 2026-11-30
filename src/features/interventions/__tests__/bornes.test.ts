@@ -51,6 +51,19 @@ describe('bornesDuJour', () => {
     expect(new Date(2026, 8, 10, 0, 30) < fin).toBe(false);
   });
 
+  it("garde la journée de Tunis sur un appareil réglé sur un autre fuseau", () => {
+    process.env.TZ = 'America/New_York';
+    try {
+      // 23h30 à New York le 8 = 04h30 le 9 à Tunis.
+      const { dateLocale, debut, fin } = bornesDuJour(new Date('2026-09-09T03:30:00Z'));
+      expect(dateLocale).toBe('2026-09-09');
+      expect(debut.toISOString()).toBe('2026-09-08T23:00:00.000Z');
+      expect(fin.toISOString()).toBe('2026-09-09T23:00:00.000Z');
+    } finally {
+      process.env.TZ = 'Africa/Tunis';
+    }
+  });
+
   it('couvre exactement vingt-quatre heures', () => {
     const { debut, fin } = bornesDuJour(new Date(2026, 8, 9, 8, 0));
     expect(fin.getTime() - debut.getTime()).toBe(24 * 60 * 60 * 1000);

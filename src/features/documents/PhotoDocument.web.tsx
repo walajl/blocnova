@@ -54,16 +54,27 @@ export function PhotoDocument({ label, onPiece }: PhotoDocumentProps) {
     if (fichiers.length === 0) return;
     setTravail(true);
     setRetour(null);
+    // Every file is tried and the outcome named: stopping at the first refusal hid the
+    // ones already saved, and sending them all again made duplicates.
+    let ajoutes = 0;
+    const refus: string[] = [];
     try {
       for (const fichier of fichiers) {
-        const pdf = fichier.type === 'application/pdf';
-        const blob = pdf ? fichier : await compresser(fichier);
-        if (blob.size > OCTETS_MAX) throw new Error(t('docTooBig'));
-        await onPiece({ mime: pdf ? 'application/pdf' : 'image/jpeg', contenu: await enBase64(blob) });
+        try {
+          const pdf = fichier.type === 'application/pdf';
+          const blob = pdf ? fichier : await compresser(fichier);
+          if (blob.size > OCTETS_MAX) throw new Error(t('docTooBig'));
+          await onPiece({ mime: pdf ? 'application/pdf' : 'image/jpeg', contenu: await enBase64(blob) });
+          ajoutes++;
+        } catch (err) {
+          refus.push(`${fichier.name} (${err instanceof Error ? err.message : t('stateError')})`);
+        }
       }
-      setRetour({ ok: true, texte: t('docAdded', { n: fichiers.length }) });
-    } catch (err) {
-      setRetour({ ok: false, texte: err instanceof Error ? err.message : t('stateError') });
+      setRetour(
+        refus.length === 0
+          ? { ok: true, texte: t('docAdded', { n: ajoutes }) }
+          : { ok: false, texte: t('docPartial', { n: ajoutes, refus: refus.join(', ') }) },
+      );
     } finally {
       setTravail(false);
     }

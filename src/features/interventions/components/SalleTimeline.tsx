@@ -176,12 +176,17 @@ export function SalleTimeline({
   );
 }
 
+/** The Tunis hour, like the labels: a device set to another zone must not move the blocks. */
 function heure(d: Date): number {
-  return d.getHours() + d.getMinutes() / 60;
+  const [h, m] = d
+    .toLocaleTimeString('fr-FR', { timeZone: 'Africa/Tunis', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+    .split(':')
+    .map(Number);
+  return h + m / 60;
 }
 
 function hhmm(d: Date): string {
-  return d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  return d.toLocaleTimeString('fr-FR', { timeZone: 'Africa/Tunis', hour: '2-digit', minute: '2-digit' });
 }
 
 const ROW = 60;

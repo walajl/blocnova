@@ -39,7 +39,7 @@ export function HistoriqueBoite({ boiteId }: { boiteId: string }) {
             <View key={p.cycle_id} style={[styles.ligne, styles.separee]}>
               <Row style={styles.haut}>
                 <Text variant="monoData" tone="onSurface" style={styles.flex}>
-                  {new Date(p.debut).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}
+                  {new Date(p.debut).toLocaleString('fr-FR', { timeZone: 'Africa/Tunis', dateStyle: 'short', timeStyle: 'short' })}
                   {p.autoclave ? `  ·  ${p.autoclave}` : ''}
                 </Text>
                 {p.statut === 'en_cours' ? (

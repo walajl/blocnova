@@ -273,7 +273,7 @@ export function Planification() {
   const libelle =
     decalage === 0
       ? t('planToday')
-      : jour.toLocaleDateString(locale === 'ar' ? 'ar-TN' : 'fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+      : jour.toLocaleDateString(locale === 'ar' ? 'ar-TN' : 'fr-FR', { timeZone: 'Africa/Tunis', weekday: 'short', day: 'numeric', month: 'short' });
   const cas = (programme ?? []).filter((i) => i.statut !== 'annulee');
 
   return (

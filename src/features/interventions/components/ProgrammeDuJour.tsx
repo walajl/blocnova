@@ -39,7 +39,7 @@ export function ProgrammeDuJour({
   return (
     <Card style={styles.carte}>
       {interventions.map((i) => {
-        const heure = new Date(i.date_prevue).toLocaleTimeString('fr-FR', {
+        const heure = new Date(i.date_prevue).toLocaleTimeString('fr-FR', { timeZone: 'Africa/Tunis',
           hour: '2-digit',
           minute: '2-digit',
         });

@@ -56,7 +56,7 @@ function Fact({ label, value }: { label: string; value: string }) {
 
 export function formatDate(value: string | null): string {
   if (!value) return '—';
-  return new Date(value).toLocaleDateString('fr-FR', {
+  return new Date(value).toLocaleDateString('fr-FR', { timeZone: 'Africa/Tunis',
     day: '2-digit',
     month: 'short',
     year: 'numeric',

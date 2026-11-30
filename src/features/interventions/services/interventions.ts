@@ -1,6 +1,7 @@
 import { lireEtiquette } from '@/features/sterilisation/services/qr';
 import { api, usingSpring } from '@/lib/api';
 import type { BlocNovaClient } from '@/lib/supabase';
+import { heureTunis, jourTunis } from '@/lib/tunis';
 import type { AppRole } from '@/types/domain';
 import type { Database, Json } from '@/types/database';
 
@@ -433,16 +434,10 @@ export function bornesDuJour(day: Date = new Date()): {
   debut: Date;
   fin: Date;
 } {
-  const debut = new Date(day);
-  debut.setHours(0, 0, 0, 0);
-  const fin = new Date(debut);
-  fin.setDate(fin.getDate() + 1);
-
-  const dateLocale = [
-    debut.getFullYear(),
-    String(debut.getMonth() + 1).padStart(2, '0'),
-    String(debut.getDate()).padStart(2, '0'),
-  ].join('-');
+  // The Tunis day, not the device's: a PC set to another zone sees the same programme.
+  const dateLocale = jourTunis(day);
+  const debut = heureTunis(dateLocale, 0, 0);
+  const fin = new Date(debut.getTime() + 24 * 3600 * 1000);
 
   return { dateLocale, debut, fin };
 }

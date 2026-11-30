@@ -25,7 +25,7 @@ const GRAVITE: Record<NonConformite['gravite'], { ton: StatusTone; glyph: string
   warning: { ton: 'warning', glyph: '▲', label: 'ncWarning' },
   info: { ton: 'info', glyph: 'i', label: 'ncInfo' },
 };
-const date = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+const date = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { timeZone: 'Africa/Tunis', day: '2-digit', month: '2-digit', year: 'numeric' });
 
 /**
  * Les non-conformités, suivies jusqu'à leur clôture (Recommandations,

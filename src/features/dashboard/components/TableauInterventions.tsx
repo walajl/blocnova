@@ -13,7 +13,7 @@ import { color, radius, space, touchTarget } from '@/theme/tokens';
 export function plageHoraire(i: Pick<Intervention, 'date_prevue' | 'acte'>): string {
   const debut = new Date(i.date_prevue);
   const fin = new Date(debut.getTime() + (i.acte?.duree_estimee_min ?? 60) * 60_000);
-  const h = (d: Date) => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  const h = (d: Date) => d.toLocaleTimeString('fr-FR', { timeZone: 'Africa/Tunis', hour: '2-digit', minute: '2-digit' });
   return `${h(debut)} – ${h(fin)}`;
 }
 

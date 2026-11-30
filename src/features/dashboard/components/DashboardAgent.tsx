@@ -19,7 +19,7 @@ import { color, radius, space } from '@/theme/tokens';
 import { ActionsRapides, Banniere, CarteStat, Progression, QrMini, RangeeStats, Section } from './Elements';
 
 const heure = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '—';
+  iso ? new Date(iso).toLocaleTimeString('fr-FR', { timeZone: 'Africa/Tunis', hour: '2-digit', minute: '2-digit' }) : '—';
 const estAujourdhui = (iso: string | null) => !!iso && new Date(iso).toDateString() === new Date().toDateString();
 export const codeCycle = (c: Pick<CycleAutoclave, 'numero'>) => (c.numero ? `C-${c.numero}` : '—');
 
