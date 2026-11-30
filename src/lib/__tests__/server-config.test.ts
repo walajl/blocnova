@@ -33,6 +33,13 @@ describe('server-config sans clé intégrée', () => {
     await expect(cfg.getServer()).resolves.toEqual({ url: 'http://192.168.1.50:8000', cle: 'cle-publique' });
   });
 
+  it("trouve l'adresse web du serveur à partir de celle de l'API", () => {
+    const cfg = require('../server-config') as typeof import('../server-config');
+    expect(cfg.origineWeb('http://192.168.1.50:8000')).toBe('http://192.168.1.50');
+    expect(cfg.origineWeb(' HTTP://serveur.local/rest/v1 ')).toBe('http://serveur.local');
+    expect(cfg.origineWeb('192.168.1.50')).toBe('');
+  });
+
   it('refuse une réponse sans clé', async () => {
     const cfg = require('../server-config') as typeof import('../server-config');
     global.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ url: 'http://x:8000' }) })) as unknown as typeof fetch;

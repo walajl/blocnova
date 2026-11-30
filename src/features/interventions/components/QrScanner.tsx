@@ -140,6 +140,13 @@ function ManualEntry({
         autoCapitalize="none"
         autoCorrect={false}
         editable={!busy}
+        // A USB 2D reader types the label and presses Enter: one gesture on a PC,
+        // and the only scan a browser allows on the hospital's plain-http network
+        // (the webcam needs https there).
+        onSubmitEditing={() => {
+          if (value.trim() && !busy) onScan(value.trim());
+        }}
+        returnKeyType="go"
       />
       <Button
         label={t('preopScanValidate')}

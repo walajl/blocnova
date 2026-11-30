@@ -1,7 +1,9 @@
 import { Linking, View } from 'react-native';
 
 import { Button, Text } from '@/components/ui';
+import { useAuth } from '@/features/auth/AuthProvider';
 import { useTranslation } from '@/i18n';
+import { origineWeb } from '@/lib/server-config';
 import { space } from '@/theme/tokens';
 
 export interface PhotoIAProps {
@@ -31,7 +33,9 @@ export interface PhotoIAProps {
  */
 export function PhotoIA(_props: PhotoIAProps) {
   const { t } = useTranslation();
-  const web = process.env.EXPO_PUBLIC_WEB_URL;
+  const { serverUrl } = useAuth();
+  // The hospital APK has no web address built in: its server serves the web app.
+  const web = process.env.EXPO_PUBLIC_WEB_URL || origineWeb(serverUrl);
 
   return (
     <View style={{ gap: space.sm }}>

@@ -24,9 +24,15 @@ jest.mock('@/i18n', () => ({
   }),
 }));
 
+// L'adresse du serveur en cours : vide sur le cloud, celle de l'API sur l'APK de l'hôpital.
+let mockAdresseServeur = '';
+jest.mock('@/features/auth/AuthProvider', () => ({ useAuth: () => ({ serverUrl: mockAdresseServeur }) }));
+jest.mock('@react-native-async-storage/async-storage', () => ({ getItem: async () => null, setItem: async () => undefined }));
+
 describe("PhotoIA dans l'application installée", () => {
   afterEach(() => {
     delete process.env.EXPO_PUBLIC_WEB_URL;
+    mockAdresseServeur = '';
     jest.restoreAllMocks();
   });
 
@@ -44,5 +50,13 @@ describe("PhotoIA dans l'application installée", () => {
     await fireEvent.press(screen.getByText(fr.iaOpenWeb));
     expect(ouvrir).toHaveBeenCalledWith('https://blocnova.example');
     // Le premier rendu d'un bouton animé charge une bonne part de React Native.
+  }, 30000);
+
+  it("APK de l'hôpital : ouvre le site du serveur, sans adresse web intégrée", async () => {
+    mockAdresseServeur = 'http://192.168.1.50:8000';
+    const ouvrir = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    await render(<PhotoIA label="Photographier l'instrument" onEmpreinte={() => undefined} />);
+    await fireEvent.press(screen.getByText(fr.iaOpenWeb));
+    expect(ouvrir).toHaveBeenCalledWith('http://192.168.1.50');
   }, 30000);
 });

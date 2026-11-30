@@ -62,9 +62,20 @@ let cleCourante = ANON_KEY;
 /** The key of the server in use, for the few raw fetches outside the client. */
 export const cleServeur = () => cleCourante;
 
+/**
+ * http://192.168.1.50:8000/x → http://192.168.1.50 : where the hospital server's nginx
+ * serves the web app and blocnova.json. A regex, not URL.hostname, which React Native
+ * has not always implemented.
+ */
+export function origineWeb(adresse: string): string {
+  const m = /^(https?:)\/\/([^/:?#\s]+)/i.exec(adresse.trim());
+  return m ? `${m[1].toLowerCase()}//${m[2]}` : '';
+}
+
 async function lireConfig(adresse: string): Promise<Serveur> {
-  const u = new URL(adresse);
-  const r = await fetch(`${u.protocol}//${u.hostname}/blocnova.json`, { cache: 'no-store' });
+  const origine = origineWeb(adresse);
+  if (!origine) throw new Error(`Adresse de serveur invalide : ${adresse}`);
+  const r = await fetch(`${origine}/blocnova.json`, { cache: 'no-store' });
   if (!r.ok) throw new Error(`blocnova.json ${r.status}`);
   const j = (await r.json()) as { url?: unknown; anonKey?: unknown };
   if (typeof j.url !== 'string' || !isValidServerUrl(j.url) || typeof j.anonKey !== 'string' || !j.anonKey) {
