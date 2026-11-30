@@ -18,6 +18,10 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+      # The very first start initialises the cluster and the Supabase schemas, which takes
+      # minutes on a modest server: without a grace period it was marked unhealthy and
+      # Compose refused to start every service depending on it (first install, 28/11/2026).
+      start_period: 300s
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
