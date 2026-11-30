@@ -11,6 +11,31 @@ patient ne sort de l'établissement, rien ne se met en pause, aucun abonnement.
 > `scripts/demo/vm-check.mjs`). Une installation à blanc chez vous reste le moyen
 > de découvrir ce que votre réseau a de particulier.
 
+## En une commande
+
+Sur le serveur Ubuntu, connecté à internet le temps de l'installation :
+
+```bash
+sudo apt update && sudo apt install -y git
+git clone <adresse du dépôt BlocNova> blocnova && cd blocnova
+sudo bash deploy/installer.sh
+```
+
+Le script fait les étapes 1 à 6 ci-dessous : Docker, secrets, services, base sans
+démonstration, premier chef de service (il demande matricule, prénom et nom, puis
+affiche le code d'accès), application web. Relancé, il saute ce qui est déjà fait.
+Les étapes détaillées restent utiles pour comprendre ou réparer.
+
+L'application ne contient l'adresse d'aucun hôpital : le serveur publie la sienne et sa
+clé publique dans `http://<serveur>/blocnova.json`. Les PC ouvrent `http://<serveur>` ;
+sur un téléphone, on installe l'APK puis on saisit `http://<serveur>` une fois.
+
+**Serveur Windows (Windows Server 2019/2022) :** les services de BlocNova n'existent
+qu'en conteneurs Linux. Dans Hyper-V (inclus dans Windows Server), créer une machine
+virtuelle Ubuntu Server 24.04 (8 Go, deux disques), régler « Action de démarrage
+automatique » sur **Toujours démarrer cette machine virtuelle**, puis lancer la commande
+ci-dessus à l'intérieur. Essayé de cette façon le 30/11/2026 (VMware).
+
 ## 0. Avant de commencer
 
 | Besoin | Détail |

@@ -14,7 +14,7 @@ import {
 import { api, setApiToken, usingSpring } from '@/lib/api';
 import { lireEcheanceJwt } from '@/lib/jwt';
 import { secureStorage } from '@/lib/secure-storage';
-import { ANON_KEY, getServerUrl, setServerUrl as persistServerUrl } from '@/lib/server-config';
+import { changeServer, getServer } from '@/lib/server-config';
 import { createBlocNovaClient, type BlocNovaClient } from '@/lib/supabase';
 import { matriculeToEmail, type AppRole, type Profile } from '@/types/domain';
 
@@ -115,11 +115,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     void (async () => {
-      const url = await getServerUrl();
+      const { url, cle } = await getServer();
       if (cancelled) return;
       setServerUrlState(url);
-      setClient(url ? createBlocNovaClient(url, ANON_KEY) : null);
-      if (!url) setInitialising(false);
+      setClient(url && cle ? createBlocNovaClient(url, cle) : null);
+      if (!url || !cle) setInitialising(false);
     })();
     return () => {
       cancelled = true;
@@ -268,8 +268,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [client, clearSensitiveCache]);
 
   const changeServerUrl = useCallback(async (url: string) => {
+    // Asked first: an address that does not answer leaves the current server in place.
+    const s = await changeServer(url);
     await client?.auth.signOut({ scope: 'local' }).catch(() => {});
-    await persistServerUrl(url);
     // Invalidate in-flight work from the previous server before swapping, so a
     // slow response from the old address cannot land as if it were the new one.
     generation.current += 1;
@@ -277,8 +278,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setProfile(null);
     clearSensitiveCache();
     setInitialising(true);
-    setServerUrlState(url);
-    setClient(createBlocNovaClient(url, ANON_KEY));
+    setServerUrlState(s.url);
+    setClient(createBlocNovaClient(s.url, s.cle));
   }, [client, clearSensitiveCache]);
 
   const value = useMemo<AuthValue>(

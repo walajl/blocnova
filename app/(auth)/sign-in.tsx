@@ -8,7 +8,7 @@ import { Button, Card, Input, LanguageToggle, Row, Text, useRowDirection } from 
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useTranslation, type TranslationKey } from '@/i18n';
 import { usingSpring } from '@/lib/api';
-import { ANON_KEY } from '@/lib/server-config';
+import { cleServeur } from '@/lib/server-config';
 import { color, radius, space } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
@@ -36,7 +36,7 @@ export default function SignInScreen() {
     const abandon = new AbortController();
     const delai = setTimeout(() => abandon.abort(), 8000);
     setJoignable(null);
-    fetch(`${serverUrl}/auth/v1/settings`, { headers: { apikey: ANON_KEY }, signal: abandon.signal })
+    fetch(`${serverUrl}/auth/v1/settings`, { headers: { apikey: cleServeur() }, signal: abandon.signal })
       .then((r) => actif && setJoignable(r.ok))
       .catch(() => actif && setJoignable(false))
       .finally(() => clearTimeout(delai));

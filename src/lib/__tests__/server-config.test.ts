@@ -1,0 +1,41 @@
+// A hospital build has no key: it asks the server for its address and key, and keeps
+// the last answer for when the server does not answer.
+jest.mock('@react-native-async-storage/async-storage', () => {
+  const m = new Map<string, string>();
+  return {
+    getItem: jest.fn(async (k: string) => m.get(k) ?? null),
+    setItem: jest.fn(async (k: string, v: string) => void m.set(k, v)),
+    removeItem: jest.fn(async (k: string) => void m.delete(k)),
+  };
+});
+
+describe('server-config sans clé intégrée', () => {
+  const env = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
+  beforeAll(() => {
+    delete process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
+  });
+  afterAll(() => {
+    process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY = env;
+  });
+
+  it("lit blocnova.json du serveur saisi, puis s'en souvient hors ligne", async () => {
+    const cfg = require('../server-config') as typeof import('../server-config');
+    const fetchMock = jest.fn(async (url: string) => {
+      expect(url).toBe('http://192.168.1.50/blocnova.json');
+      return { ok: true, json: async () => ({ url: 'http://192.168.1.50:8000', anonKey: 'cle-publique' }) };
+    });
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    await expect(cfg.changeServer('http://192.168.1.50')).resolves.toEqual({ url: 'http://192.168.1.50:8000', cle: 'cle-publique' });
+    expect(cfg.cleServeur()).toBe('cle-publique');
+
+    global.fetch = jest.fn(async () => { throw new Error('hors ligne'); }) as unknown as typeof fetch;
+    await expect(cfg.getServer()).resolves.toEqual({ url: 'http://192.168.1.50:8000', cle: 'cle-publique' });
+  });
+
+  it('refuse une réponse sans clé', async () => {
+    const cfg = require('../server-config') as typeof import('../server-config');
+    global.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ url: 'http://x:8000' }) })) as unknown as typeof fetch;
+    await expect(cfg.changeServer('http://x')).rejects.toThrow();
+  });
+});

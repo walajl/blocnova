@@ -45,3 +45,68 @@ export async function setServerUrl(value: string): Promise<void> {
 export async function clearServerUrl(): Promise<void> {
   await AsyncStorage.removeItem(STORAGE_KEY);
 }
+
+/**
+ * A hospital build carries no key: every hospital server has its own, written at
+ * installation into http://<server>/blocnova.json. One web build and one APK then
+ * serve every hospital, and staff type only the server's address. The key is the
+ * public one (it ships inside every web bundle anyway); RLS is the protection.
+ * The cloud demo is built with its key and never reads the file.
+ */
+export interface Serveur {
+  url: string;
+  cle: string;
+}
+const CONFIG_KEY = 'blocnova.server-config';
+let cleCourante = ANON_KEY;
+/** The key of the server in use, for the few raw fetches outside the client. */
+export const cleServeur = () => cleCourante;
+
+async function lireConfig(adresse: string): Promise<Serveur> {
+  const u = new URL(adresse);
+  const r = await fetch(`${u.protocol}//${u.hostname}/blocnova.json`, { cache: 'no-store' });
+  if (!r.ok) throw new Error(`blocnova.json ${r.status}`);
+  const j = (await r.json()) as { url?: unknown; anonKey?: unknown };
+  if (typeof j.url !== 'string' || !isValidServerUrl(j.url) || typeof j.anonKey !== 'string' || !j.anonKey) {
+    throw new Error('blocnova.json illisible');
+  }
+  return { url: j.url, cle: j.anonKey };
+}
+
+async function retenir(s: Serveur): Promise<Serveur> {
+  cleCourante = s.cle;
+  await AsyncStorage.setItem(STORAGE_KEY, s.url).catch(() => {});
+  await AsyncStorage.setItem(CONFIG_KEY, JSON.stringify(s)).catch(() => {});
+  return s;
+}
+
+export async function getServer(): Promise<Serveur> {
+  const url = await getServerUrl();
+  if (ANON_KEY) return { url, cle: ANON_KEY };
+  const origine = url || (typeof window !== 'undefined' ? window.location?.origin ?? '' : '');
+  if (!origine) return { url: '', cle: '' };
+  try {
+    return await retenir(await lireConfig(origine));
+  } catch {
+    // Server unreachable right now: the last address and key it gave still work.
+    try {
+      const s = JSON.parse((await AsyncStorage.getItem(CONFIG_KEY)) ?? '') as Serveur;
+      if (isValidServerUrl(s.url) && s.cle) {
+        cleCourante = s.cle;
+        return s;
+      }
+    } catch {
+      // nothing remembered
+    }
+    return { url, cle: '' };
+  }
+}
+
+/** Points the app at another server; a hospital build asks that server for its key. */
+export async function changeServer(adresse: string): Promise<Serveur> {
+  if (ANON_KEY) {
+    await setServerUrl(adresse);
+    return { url: adresse, cle: ANON_KEY };
+  }
+  return retenir(await lireConfig(adresse));
+}
