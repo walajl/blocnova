@@ -40,8 +40,8 @@ def contenu():
          P('Avant de commencer', 'h1'),
          tableau(['Il vous faut', 'Pourquoi'], [
              ['Un compte agent de stérilisation ou surveillante', 'Ce sont les seuls rôles qui peuvent apprendre à l’IA.'],
-             ['Un PC avec caméra ou un téléphone, dans <b>Chrome</b>', 'La reconnaissance fonctionne dans le navigateur. '
-              'Dans l’application Android, le bouton « Ouvrir l’application web » y mène.'],
+             ['Un PC avec caméra, ou un téléphone (Chrome ou application Android)', 'Le même modèle partout : une '
+              'photo apprise sur le PC vaut sur le téléphone, et l’inverse.'],
              ['Un champ opératoire uni (vert ou bleu), posé à plat', 'Le même fond pour toutes les photos, et le même qu’au travail.'],
              ['Une bonne lumière, sans reflet', 'Lumière de la pièce ou du jour. Pas de flash : il fait briller l’acier.'],
              ['Les instruments propres et secs', 'Une goutte ou une tache trompe l’IA.'],
@@ -158,8 +158,8 @@ def contenu():
               ['La caméra ne s’ouvre pas', 'Autoriser la caméra dans Chrome (cadenas à gauche de l’adresse), puis recharger.'],
               ['Le bouton « Ajouter des photos » n’apparaît pas', 'Votre rôle ne permet pas d’apprendre : se connecter en '
                'agent de stérilisation ou surveillante.'],
-              ['Dans l’application Android, pas de reconnaissance', 'Appuyer sur « Ouvrir l’application web » : '
-               'même compte, mêmes données, dans Chrome.'],
+              ['Dans l’application Android, la photo ne s’analyse pas', 'Le téléphone doit joindre le serveur '
+               '(Wi-Fi de l’hôpital) : il en charge le modèle à la première photo. Sinon, ouvrir le site dans Chrome.'],
               ['La précision baisse après un ajout', 'La dernière photo est sans doute floue ou sous le mauvais nom : '
                '« Oublier » l’instrument concerné et le refaire.'],
           ], [62, 108], mono_col=-1),

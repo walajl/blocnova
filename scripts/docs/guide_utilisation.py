@@ -94,7 +94,9 @@ def contenu():
           P('L’état de la connexion', 'h2'),
           P('Sur PC, la barre du haut affiche toujours l’état : <b>« Système connecté »</b>, <b>« Hors ligne »</b> ou '
             '<b>« N modification(s) en attente »</b>. Sur téléphone, la même bande apparaît sous l’en-tête dès que le '
-            'réseau manque ou qu’une saisie attend. Hors ligne, les écrans gardent ce qu’ils ont déjà lu, et une saisie '
+            'réseau manque ou qu’une saisie attend. Hors ligne, les écrans gardent ce qu’ils ont déjà lu ; dans '
+            'l’application Android, ils restent lisibles même après l’avoir rouverte, pendant une garde (12 h), '
+            'chiffrés sur le téléphone et effacés à la déconnexion. Une saisie '
             'qui n’a pas atteint le serveur repart d’elle-même au retour du réseau. Une saisie n’est enregistrée '
             'que lorsque l’indicateur revient à « Système connecté ».'),
           P('L’écran', 'h2'),
@@ -341,14 +343,14 @@ def contenu():
 
     # ---- 10. IA --------------------------------------------------------------
     c += section('10. Reconnaissance des instruments par photo')
-    c += [P('Dans « Nouvelle boîte » et sur la fiche d’une boîte, sur PC ou dans le navigateur du téléphone : une photo, '
+    c += [P('Dans « Nouvelle boîte » et sur la fiche d’une boîte, sur PC, dans le navigateur ou dans l’application Android : une photo, '
             'un instrument. Le modèle propose les trois noms les plus proches ; l’agent confirme ou corrige. Rien n’entre '
             'dans une boîte sans cette confirmation. Tout fonctionne sans internet.')]
     c += puces(['44 instruments sont reconnus dès l’installation ; les autres s’apprennent sur place (Apprendre, 5 '
                 'photos chacun, 10 pour ceux qui se ressemblent). Le guide « Apprendre les instruments à l’IA » le '
                 'détaille pas à pas.',
-                'Dans l’application Android, le bouton « Ouvrir l’application web » mène à la reconnaissance, dans '
-                'Chrome, avec le même compte.',
+                'Dans l’application Android, la photo s’analyse dans l’application même, avec le modèle du serveur : '
+                'mêmes résultats que sur PC. Seul « Scanner la boîte entière » reste sur PC ou navigateur.',
                 'La précision affichée est mesurée sur vos propres photos, jamais un chiffre annoncé.',
                 '« Scanner la boîte entière » : instruments étalés et séparés sur le champ, numérotés sur la photo, '
                 'confirmés un par un.'])
@@ -399,9 +401,10 @@ def contenu():
 
     # ---- 13. Ensuite ---------------------------------------------------------
     c += [Spacer(1, 8), P('14. Choix et suite', 'h1'),
-          P('Le travail complet hors connexion (données gardées sur l’appareil) a été <b>écarté volontairement</b> : '
-            'aucune donnée patient ne doit rester sur un téléphone perdu ou partagé. L’état de la connexion reste '
-            'toujours visible, et une saisie en attente repart au retour du réseau.'),
+          P('Hors connexion, le téléphone garde les derniers écrans lus, chiffrés, une garde au plus, effacés à la '
+            'déconnexion ; les PC, partagés, ne gardent rien. Une saisie faite sans réseau repart au retour du réseau '
+            'tant que l’application reste ouverte, mais n’est <b>jamais enregistrée pour plus tard</b> : un comptage ou '
+            'une clôture ne doit pas être rejoué après coup sur des données qui ont changé.'),
           P('L’installation sur le serveur de l’hôpital suit le guide <font name="Mono">deploy/GUIDE_INSTALLATION.md</font> : '
             'serveur local, données réelles, autorisation INPDP, puis un pilote sur un bloc en parallèle du papier.')]
     c += [Spacer(1, 6), P('Le chef de service peut anonymiser les dossiers anciens (Paramètres) à une date qu’il '

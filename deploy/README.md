@@ -55,9 +55,10 @@ The `preview` profile is the cloud demonstration's APK (https, its own key).
 
 - **One machine is a single point of failure.** The guide asks for a second disk, a UPS, and
   `deploy/.env` plus the backups kept off the server; a replacement takes about an hour.
-- **On-site traffic is cleartext HTTP** on the hospital LAN: a private network has no publicly
-  trusted certificate authority. The browser's live camera needs https, so PCs scan labels
-  with a USB 2D reader; phones use the APK's camera. An internal CA would lift both limits.
+- **HTTPS on the LAN comes from a local authority** made at install (`deploy/certs/`): a
+  private network has no publicly trusted one. Each PC installs `blocnova-ca.crt` once and
+  gets the webcam over https; a PC without it uses http and a USB 2D reader. Phones use the
+  APK over http on the hospital Wi-Fi, with their own camera.
 - **This is not a CE-marked medical device.** It is decision support: nothing diagnoses,
   doses, or overrides a human count.
 
