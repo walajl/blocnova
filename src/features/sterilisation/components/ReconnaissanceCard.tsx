@@ -117,9 +117,7 @@ export function ReconnaissanceCard({
         </Text>
       </View>
 
-      {Platform.OS !== 'web' ? (
-        <PhotoIA label={t('iaTakePhoto')} onEmpreinte={onEmpreinte} />
-      ) : isPending ? (
+      {isPending ? (
         <SkeletonList rows={1} />
       ) : (empreintes ?? []).length === 0 ? (
         // Rien d'appris : la seule chose utile à faire ici est d'aller apprendre.
@@ -214,15 +212,18 @@ export function ReconnaissanceCard({
             ) : null}
           </View>
 
-          {/* Toute la boîte d'un coup : chaque instrument trouvé se confirme comme une photo seule. */}
-          <View style={styles.boite}>
-            <ReconnaissanceBoite
-              instruments={parId}
-              empreintes={empreintes ?? []}
-              onConfirmer={onConfirmer}
-              journal={journal}
-            />
-          </View>
+          {/* Toute la boîte d'un coup : chaque instrument trouvé se confirme comme une photo seule.
+              Web only: cutting the photo up needs the browser's canvas. */}
+          {Platform.OS === 'web' ? (
+            <View style={styles.boite}>
+              <ReconnaissanceBoite
+                instruments={parId}
+                empreintes={empreintes ?? []}
+                onConfirmer={onConfirmer}
+                journal={journal}
+              />
+            </View>
+          ) : null}
 
           <Lien label={t('iaLearn')} icon="school" onPress={versApprentissage} />
         </>

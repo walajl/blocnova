@@ -1,7 +1,7 @@
 import { MaterialIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button, Card, Input, Row, Screen, SkeletonList, StatusChip, Text, useRowDirection } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
@@ -83,8 +83,7 @@ export default function ApprendreInstrumentsScreen() {
     [instruments, dansLesBoites, connus, filtre, recherche],
   );
 
-  const surLeWeb = Platform.OS === 'web';
-  const peutApprendre = surLeWeb && peut(role, 'empreinte');
+  const peutApprendre = peut(role, 'empreinte');
 
   async function apprendre(instrument_id: string, vecteur: number[]) {
     setErreur(null);
@@ -123,50 +122,43 @@ export default function ApprendreInstrumentsScreen() {
         </Text>
       </View>
 
-      {/* L'application installée n'apprend pas : elle dit où cela se fait. */}
-      {!surLeWeb ? (
-        <Card>
-          <PhotoIA label={t('iaAddPhotos')} onEmpreinte={() => undefined} />
-        </Card>
-      ) : (
-        <Card style={styles.panneau}>
-          <Text variant="labelSm" tone="onSurfaceVariant">
-            {t('iaPrecision').toUpperCase()}
-          </Text>
-          {!empreintes ? (
-            <SkeletonList rows={2} />
-          ) : (
-            <>
-              {/* Un chiffre, pas un graphique à une barre : c'est une seule mesure.
-                  Tant qu'elle n'existe pas, aucun chiffre ne tient sa place. */}
-              {mesure ? (
-                <Row style={styles.heroRow}>
-                  <Text variant="monoData" style={styles.hero}>
-                    {Math.round((100 * mesure.justes) / mesure.total)}
-                  </Text>
-                  <Text variant="bodyLg" tone="onSurfaceVariant">
-                    %
-                  </Text>
-                </Row>
-              ) : null}
-              <Text variant="bodyMd" tone="onSurface" style={styles.paragraphe}>
-                {mesure ? t('iaPrecisionSentence', mesure) : t('iaPrecisionNone')}
-              </Text>
-              {mesure ? (
-                <Text variant="bodyMd" tone="onSurfaceVariant" style={styles.paragraphe}>
-                  {t('iaPrecisionHow')}
+      <Card style={styles.panneau}>
+        <Text variant="labelSm" tone="onSurfaceVariant">
+          {t('iaPrecision').toUpperCase()}
+        </Text>
+        {!empreintes ? (
+          <SkeletonList rows={2} />
+        ) : (
+          <>
+            {/* Un chiffre, pas un graphique à une barre : c'est une seule mesure.
+                Tant qu'elle n'existe pas, aucun chiffre ne tient sa place. */}
+            {mesure ? (
+              <Row style={styles.heroRow}>
+                <Text variant="monoData" style={styles.hero}>
+                  {Math.round((100 * mesure.justes) / mesure.total)}
                 </Text>
-              ) : null}
-              <Row style={styles.statRow}>
-                <Stat label={t('iaInstrumentsLearned')} value={`${reconnus} / ${instruments?.length ?? 0}`} />
-                <Stat label={t('iaPhotosLearned')} value={String(hopital.length)} />
-                <Stat label={t('iaKnownOutOfBox')} value={String(references.size)} />
-                <Stat label={t('iaKnownInTrays')} value={`${connusEnBoite} / ${dansLesBoites.size}`} />
+                <Text variant="bodyLg" tone="onSurfaceVariant">
+                  %
+                </Text>
               </Row>
-            </>
-          )}
-        </Card>
-      )}
+            ) : null}
+            <Text variant="bodyMd" tone="onSurface" style={styles.paragraphe}>
+              {mesure ? t('iaPrecisionSentence', mesure) : t('iaPrecisionNone')}
+            </Text>
+            {mesure ? (
+              <Text variant="bodyMd" tone="onSurfaceVariant" style={styles.paragraphe}>
+                {t('iaPrecisionHow')}
+              </Text>
+            ) : null}
+            <Row style={styles.statRow}>
+              <Stat label={t('iaInstrumentsLearned')} value={`${reconnus} / ${instruments?.length ?? 0}`} />
+              <Stat label={t('iaPhotosLearned')} value={String(hopital.length)} />
+              <Stat label={t('iaKnownOutOfBox')} value={String(references.size)} />
+              <Stat label={t('iaKnownInTrays')} value={`${connusEnBoite} / ${dansLesBoites.size}`} />
+            </Row>
+          </>
+        )}
+      </Card>
 
       {erreur ? (
         <Text variant="bodyMd" tone="error">

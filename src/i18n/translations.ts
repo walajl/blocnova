@@ -350,6 +350,7 @@ export const fr = {
   iaWebOnly:
     "La reconnaissance par photo fonctionne dans l'application web, sur un PC ou dans le navigateur de ce téléphone. Ici, scannez le code de l'instrument.",
   iaOpenWeb: "Ouvrir l'application web",
+  iaClose: 'Fermer',
 
   sterilVerify: 'Vérifier la boîte',
   sterilVerifyIntro: 'Confirmez chaque instrument avant de valider la stérilisation.',
@@ -1407,6 +1408,7 @@ export const ar: Record<TranslationKey, string> = {
   iaWebOnly:
     'التعرّف بالصورة يعمل في تطبيق الويب، على حاسوب أو في متصفّح هذا الهاتف. هنا، امسح رمز الأداة.',
   iaOpenWeb: 'فتح تطبيق الويب',
+  iaClose: 'إغلاق',
 
   sterilVerify: 'التحقق من الصندوق',
   sterilVerifyIntro: 'أكّد كل أداة قبل المصادقة على التعقيم.',
