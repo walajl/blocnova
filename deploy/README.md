@@ -8,7 +8,7 @@ git clone <BlocNova repository> blocnova && cd blocnova && sudo bash deploy/inst
 ```
 
 This README describes the stack. One machine on the hospital LAN runs everything; staff PCs
-open `http://<server>`, staff phones install the APK from the same address. Nothing is
+open `https://<server>` (or http without the webcam), staff phones install the APK from the same address. Nothing is
 exposed to the internet, and after installation the server needs none.
 
 ## What runs here

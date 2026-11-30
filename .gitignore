@@ -73,6 +73,8 @@ output/a11y/
 graphify-out/
 dist-vm/
 output/*.apk
+output/*.zip
+output/pdf/*.html
 output/jury-acces.html
 deploy/certs/
 deploy/www/blocnova-https.json

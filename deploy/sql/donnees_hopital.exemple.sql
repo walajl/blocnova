@@ -4,8 +4,9 @@
 -- Copiez ce fichier en donnees_hopital.sql, remplacez les exemples par les
 -- vôtres, puis : bash deploy/scripts/installer-base.sh deploy/sql/donnees_hopital.sql
 --
--- Tout se modifie ensuite depuis l'application (rôle Administrateur ou chef de
--- service) : ce fichier n'est qu'un point de départ. Aucun patient ici, jamais.
+-- Salles, blocs, équipes, actes, consommables et autoclaves ne se créent pas
+-- depuis l'application : pour en ajouter, ajoutez la ligne ici et rechargez le
+-- fichier (guide, étape 5). Aucun patient ici, jamais.
 -- Les instruments (570) sont déjà chargés par le catalogue ; les boîtes et
 -- leur composition se créent dans l'application (Stérilisation → Nouvelle boîte).
 -- « on conflict do nothing » : certaines lignes (aiguilles, lames) sont déjà
