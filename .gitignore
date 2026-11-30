@@ -74,3 +74,6 @@ graphify-out/
 dist-vm/
 output/*.apk
 output/jury-acces.html
+deploy/certs/
+deploy/www/blocnova-https.json
+deploy/www/blocnova-ca.crt

@@ -27,7 +27,8 @@ affiche le code d'accès), application web. Relancé, il saute ce qui est déjà
 Les étapes détaillées restent utiles pour comprendre ou réparer.
 
 L'application ne contient l'adresse d'aucun hôpital : le serveur publie la sienne et sa
-clé publique dans `http://<serveur>/blocnova.json`. Les PC ouvrent `http://<serveur>` ;
+clé publique dans `http://<serveur>/blocnova.json`. Les PC ouvrent `https://<serveur>`
+(certificat à installer une fois par PC, étape 6) ou `http://<serveur>` sans webcam ;
 sur un téléphone, on installe l'APK : au premier lancement, il trouve seul le serveur sur le
 Wi-Fi de l'hôpital (« Adresse du serveur » reste en secours, sous le bouton de connexion).
 
@@ -59,6 +60,7 @@ git clone <adresse du dépôt BlocNova> blocnova && cd blocnova
 
 ```bash
 bash deploy/scripts/generer-secrets.sh 192.168.1.50   # l'adresse IP du serveur
+bash deploy/scripts/certificat.sh 192.168.1.50        # le certificat https (étape 6)
 ```
 
 Le script écrit `deploy/.env` avec des mots de passe et des clés neufs, et affiche
@@ -103,7 +105,30 @@ un **Administrateur** (comptes et réglages, sans accès aux données patient).
 
 L'application ne contient l'adresse d'aucun hôpital : `installer.sh` construit la version
 web et écrit `deploy/www/blocnova.json` (l'adresse et la clé publique de CE serveur). Les PC
-ouvrent `http://192.168.1.50`.
+ouvrent `https://192.168.1.50` (ou `http://192.168.1.50`, voir ci-dessous).
+
+**HTTPS, pour scanner les QR avec la webcam du PC.** Le navigateur n'ouvre la caméra qu'en
+https. Sans internet, aucun certificat public n'est possible : l'installateur crée une
+« autorité » propre à ce serveur (`deploy/certs/`, valable 20 ans ; le certificat du serveur
+10 ans) et le serveur répond aussi en `https://192.168.1.50`. **Une fois par PC**, pour que
+Chrome ou Edge lui fassent confiance :
+
+1. Ouvrir `http://192.168.1.50/blocnova-ca.crt`, puis ouvrir le fichier téléchargé.
+2. **Installer le certificat…** → **Ordinateur local** → **Placer tous les certificats dans
+   le magasin suivant** → **Autorités de certification racines de confiance** → Terminer.
+   (Ou, en administrateur : `certutil -addstore -f Root blocnova-ca.crt`.)
+3. Fermer et rouvrir le navigateur, ouvrir `https://192.168.1.50` : plus d'avertissement.
+
+Un antivirus qui inspecte le HTTPS (Avast, Kaspersky, ESET…) remplace le certificat du
+serveur par le sien et l'avertissement revient : ajouter `192.168.1.50` à ses exceptions
+HTTPS. Le dossier `deploy/certs/` contient la clé de l'autorité : il reste sur le serveur
+(sauvegardé avec `deploy/.env`), jamais sur un PC. Si l'adresse du serveur change, relancer
+`installer.sh` refait le certificat du serveur ; l'autorité, déjà installée sur les PC, reste
+valable.
+
+Un PC qui n'a pas le certificat utilise `http://192.168.1.50` : tout fonctionne, sauf la
+webcam (un lecteur de QR USB à la place : il tape le code et valide). Les téléphones
+utilisent l'APK et sa caméra, en http : rien à installer sur eux.
 
 Pour les téléphones Android, le même APK sert tous les hôpitaux. Construit une fois
 (`npx eas-cli build -p android --profile hopital`), il se dépose en `deploy/www/app.apk` ;

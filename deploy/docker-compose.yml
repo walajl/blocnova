@@ -154,8 +154,12 @@ services:
     restart: unless-stopped
     ports:
       - "80:80"
+      - "443:443"
     volumes:
       - ./nginx/blocnova.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx/site.inc:/etc/nginx/blocnova/site.inc:ro
+      # Made by scripts/certificat.sh (the installer runs it).
+      - ./certs:/etc/nginx/certs:ro
       # The exported web build and app.apk are dropped in here.
       - ./www:/usr/share/nginx/html:ro
 

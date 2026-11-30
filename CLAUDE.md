@@ -721,9 +721,8 @@ page opened by every role: 223/223). It found what the cloud never could:
 - `pilotage.sql` still had `as $` (the cloud had a correct copy): a fresh install stopped there.
 - `scripts/verify/charge10ans.sql` builds its own synthetic year on a base without history;
   at 51 100 cases every screen query is under 12 ms once `recherche_rapide` (search 1.16 s → 73 ms).
-- 34 migrations of 03/09–16/10 are live on the cloud but not recorded in
-  `supabase_migrations.schema_migrations`: never run `supabase db push` against the cloud before
-  recording them, it would replay September's versions over today's guards.
+- 34 migrations of 03/09–16/10 were live on the cloud but not recorded in
+  `supabase_migrations.schema_migrations`; recorded on 30/11/2026 (77/77, no SQL replayed).
 
 ## One install for every hospital (30/11/2026)
 
@@ -779,3 +778,15 @@ bump it with React Native. The advisory chain that reached the app (expo-router 
 → decode-uri-component) is gone; the 22 remaining `npm audit` lines are glob/minimatch inside
 build tools (@expo/fingerprint, Jest), not shipped code. Vercel previews are protected by
 Vercel Authentication: turn it off for a preview check, then back on.
+
+## HTTPS on the hospital LAN (30/11/2026)
+
+`deploy/scripts/certificat.sh <ip>` (run by the installer) makes a local authority
+(`deploy/certs/`, 20 years, gitignored) and a server certificate for the IP (10 years, redone if
+the IP changes). nginx answers on 443 too and passes `/(auth|rest|realtime|functions)/v1/` to Kong
+(Docker DNS re-read every 10 s); over https its `/blocnova.json` is `blocnova-https.json` (url
+`https://<ip>`), over http it stays `:8000`, so phones and PCs without the authority are unchanged.
+Each PC installs `http://<ip>/blocnova-ca.crt` once (guide, step 6) and gets the webcam.
+vm-check over https: 231/231 with `caméra disponible` for all 8 roles; realtime-check OK over wss.
+Avast on this PC re-signs LAN https with its own untrusted root: pin the leaf it serves (VM_SPKI)
+and NODE_TLS_REJECT_UNAUTHORIZED=0 for the test; the guide tells hospitals to add an exception.

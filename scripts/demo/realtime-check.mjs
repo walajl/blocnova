@@ -3,7 +3,7 @@
 //   VM_URL=http://<ip> VM_ANON=<ANON_KEY> VM_CHEF=BN-00001 VM_CODE=<code> node scripts/demo/realtime-check.mjs
 import { createClient } from '@supabase/supabase-js';
 
-const api = `${process.env.VM_URL}:8000`;
+const api = process.env.VM_API ?? `${process.env.VM_URL}:8000`;
 const client = createClient(api, process.env.VM_ANON, { auth: { persistSession: false } });
 const { data: session, error } = await client.auth.signInWithPassword({
   email: `${process.env.VM_CHEF.toLowerCase()}@blocnova.local`,

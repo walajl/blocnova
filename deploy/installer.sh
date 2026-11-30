@@ -29,6 +29,9 @@ else
 fi
 ANON_KEY=$(grep '^ANON_KEY=' deploy/.env | cut -d= -f2)
 URL_API=$(grep '^API_EXTERNAL_URL=' deploy/.env | cut -d= -f2)
+# The address the secrets were made for, which may predate this run's guess.
+IP=$(grep '^SITE_URL=' deploy/.env | cut -d= -f2 | sed 's|^https\?://||')
+bash deploy/scripts/certificat.sh "$IP"
 
 etape "3/6 Démarrage des services (le premier démarrage prend quelques minutes)"
 dc up -d
@@ -68,9 +71,12 @@ if [[ ! -f deploy/www/index.html ]]; then
     "npm ci --no-audit --no-fund && npx expo export --platform web --output-dir /tmp/web && cp -r /tmp/web/. /app/deploy/www/" </dev/null
 fi
 printf '{"url":"%s","anonKey":"%s"}\n' "$URL_API" "$ANON_KEY" > deploy/www/blocnova.json
+# Over https the API is reached through nginx on the same address (blocnova.conf).
+printf '{"url":"https://%s","anonKey":"%s"}\n' "$IP" "$ANON_KEY" > deploy/www/blocnova-https.json
 
 printf '\n\033[1mBlocNova est installé.\033[0m\n'
-echo "  PC        : ouvrir http://$IP"
+echo "  PC        : ouvrir https://$IP (une fois par PC : installer http://$IP/blocnova-ca.crt, voir le guide)"
+echo "              ou http://$IP, sans caméra (lecteur de QR USB)"
 if [[ -f deploy/www/app.apk ]]; then
   echo "  Téléphone : télécharger http://$IP/app.apk et l'installer ; il trouve seul le serveur (sinon : http://$IP)"
 else

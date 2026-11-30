@@ -1,11 +1,12 @@
 // First-install check of a hospital server (deploy/), run from a workstation:
 //   VM_URL=http://<ip> VM_ANON=<ANON_KEY> VM_CHEF=BN-00001 VM_CODE=<code> node scripts/demo/vm-check.mjs
+//   over https: VM_URL=https://<ip> VM_API=https://<ip> VM_SPKI=<hash> NODE_EXTRA_CA_CERTS=<blocnova-ca.crt>
 // Creates one account per role through Personnel's server function, signs each
 // one in, then opens every page of its menu in Chrome and reports page errors,
 // failed requests and error banners. Leaves the created accounts (test server only).
 import { chromium } from 'playwright-core';
 
-const SITE = process.env.VM_URL; const API = `${SITE}:8000`; const ANON = process.env.VM_ANON;
+const SITE = process.env.VM_URL; const API = process.env.VM_API ?? `${SITE}:8000`; const ANON = process.env.VM_ANON;
 const ROLES = ['chirurgien', 'instrumentiste', 'panseur', 'agent_sterilisation', 'surveillant', 'resident', 'administrateur'];
 const PAGES = ['/', '/agenda', '/programme', '/interventions', '/boites', '/sterilisation', '/sterilisation/cycles',
   '/supervision', '/tracabilite', '/alertes', '/non-conformites', '/releve', '/journal', '/stocks', '/materiel',
@@ -34,7 +35,8 @@ for (const [i, role] of ROLES.entries()) {
   if (code) { ok((await login(m, code)).status === 200, `${role} se connecte`); comptes.push([m, code, role]); }
 }
 
-const browser = await chromium.launch({ channel: 'chrome' });
+// VM_SPKI: the https server's key hash, so Chrome trusts the local authority's certificate.
+const browser = await chromium.launch({ channel: 'chrome', args: process.env.VM_SPKI ? [`--ignore-certificate-errors-spki-list=${process.env.VM_SPKI}`] : [] });
 for (const [m, code, role] of comptes) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   const erreurs = [];
@@ -53,6 +55,7 @@ for (const [m, code, role] of comptes) {
   await page.waitForFunction(() => !document.body.innerText.includes('Identifiant médical'), { timeout: 30000 }).catch(() => {});
   await page.waitForTimeout(3000);
   ok(!(await page.locator('body').innerText()).includes('Identifiant médical'), `${role} : connexion dans le navigateur`);
+  if (SITE.startsWith('https:')) ok(await page.evaluate(() => window.isSecureContext && !!navigator.mediaDevices?.getUserMedia), `${role} : https, caméra disponible`);
   for (const p of PAGES) {
     const avant = erreurs.length;
     await page.evaluate((x) => { window.history.pushState({}, '', x); window.dispatchEvent(new PopStateEvent('popstate')); }, p);
