@@ -737,7 +737,7 @@ page opened by every role: 223/223). It found what the cloud never could:
   every hospital. The cloud demo keeps its built-in key and never reads the file.
 - Plain http on the LAN: the browser's live camera (webcam QR) needs https. PCs scan with a USB
   2D reader (Enter now submits the typed field) or staff use the APK's native camera. AI photos
-  use a file input, which works over http; the APK's AI card opens the server's site.
+  use a file input, which works over http; the APK runs the same engine in a WebView (below).
 - **Tunis time everywhere** (`src/lib/tunis.ts`): every date display, the timeline, the day
   bounds, typed hours and the report dates follow Africa/Tunis whatever the device zone.
 - Final instrument count starts empty: each line counted or « attendu » tapped, save locked
@@ -790,3 +790,20 @@ Each PC installs `http://<ip>/blocnova-ca.crt` once (guide, step 6) and gets the
 vm-check over https: 231/231 with `caméra disponible` for all 8 roles; realtime-check OK over wss.
 Avast on this PC re-signs LAN https with its own untrusted root: pin the leaf it serves (VM_SPKI)
 and NODE_TLS_REJECT_UNAUTHORIZED=0 for the test; the guide tells hospitals to add an exception.
+
+## AI in the installed app, offline screens (30/11/2026)
+
+- **Photo recognition in the APK** (`PhotoIA.tsx`): a WebView opens the server's own
+  `/ia-encodeur` page (`app/ia-encodeur.tsx`, no session, reads no data), which runs the same
+  WebAssembly model as the browser and posts back only the print (1 024 numbers, checked
+  before use). Same engine, so the same numbers: prints learned on a PC hold on the phone.
+  The recognition card and Apprendre now work on the phone; the whole-tray scan stays web
+  (canvas). Checked in an emulated Pixel: Arabic label, print of norm 1, identical twice,
+  63 ms after loading. The jury APK built before this still shows « open the web app ».
+- **Offline screens on the phone** (`src/lib/cache-hors-ligne.ts`; `.web.ts` is a no-op, PCs
+  are shared): the TanStack cache is saved encrypted (XChaCha20-Poly1305, `@noble/ciphers`
+  1.3.0 CJS; key in SecureStore), one file per person (buster = user id), 12 h at most,
+  erased in `clearSensitiveCache` (every sign-out path). gcTime is 12 h on native so the copy
+  holds every screen seen. The profile is kept too (`['profil', id]`) so an app opened
+  without Wi-Fi still has its menu. Paused writes are never stored (a count or closure
+  replayed after a restart is what the mutation retry rule forbids).

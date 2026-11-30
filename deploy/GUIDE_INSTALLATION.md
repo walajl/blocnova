@@ -137,6 +137,10 @@ trouve seul le serveur sur le Wi-Fi (le téléphone et le serveur doivent être 
 réseau). Sinon, « Adresse du serveur », sous le bouton de connexion : `http://192.168.1.50`.
 Gardez cet APK avec les sauvegardes et ce guide.
 
+Sur le téléphone, la reconnaissance des instruments par photo utilise le modèle servi par
+ce serveur (rien à installer en plus), et les derniers écrans consultés restent lisibles si
+le Wi-Fi tombe : ils sont chiffrés sur le téléphone et effacés à la déconnexion.
+
 Sans `installer.sh`, à la main : sur un poste avec le dépôt, `npx expo export --platform web
 --clear` **sans** variables `EXPO_PUBLIC_SUPABASE_*`, copier `dist/` dans `deploy/www/`, et
 y écrire `blocnova.json` : `{"url":"http://192.168.1.50:8000","anonKey":"<ANON_KEY>"}`.
