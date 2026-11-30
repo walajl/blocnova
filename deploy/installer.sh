@@ -72,7 +72,7 @@ printf '{"url":"%s","anonKey":"%s"}\n' "$URL_API" "$ANON_KEY" > deploy/www/blocn
 printf '\n\033[1mBlocNova est installé.\033[0m\n'
 echo "  PC        : ouvrir http://$IP"
 if [[ -f deploy/www/app.apk ]]; then
-  echo "  Téléphone : télécharger http://$IP/app.apk, l'installer, puis saisir l'adresse http://$IP"
+  echo "  Téléphone : télécharger http://$IP/app.apk et l'installer ; il trouve seul le serveur (sinon : http://$IP)"
 else
   echo "  Téléphone : déposez l'APK BlocNova (profil « hopital ») dans deploy/www/app.apk"
 fi

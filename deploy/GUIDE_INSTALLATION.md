@@ -28,7 +28,8 @@ Les étapes détaillées restent utiles pour comprendre ou réparer.
 
 L'application ne contient l'adresse d'aucun hôpital : le serveur publie la sienne et sa
 clé publique dans `http://<serveur>/blocnova.json`. Les PC ouvrent `http://<serveur>` ;
-sur un téléphone, on installe l'APK puis on saisit `http://<serveur>` une fois.
+sur un téléphone, on installe l'APK : au premier lancement, il trouve seul le serveur sur le
+Wi-Fi de l'hôpital (« Adresse du serveur » reste en secours, sous le bouton de connexion).
 
 **Serveur Windows (Windows Server 2019/2022) :** les services de BlocNova n'existent
 qu'en conteneurs Linux. Dans Hyper-V (inclus dans Windows Server), créer une machine
@@ -41,7 +42,7 @@ ci-dessus à l'intérieur. Essayé de cette façon le 30/11/2026 (VMware).
 | Besoin | Détail |
 |---|---|
 | Une machine allumée en permanence | Ubuntu 22.04 ou 24.04, 8 Go de mémoire, **2 disques SSD de 1 To** (un pour le système et la base, un pour les sauvegardes). Elle reste allumée : on opère la nuit. Un onduleur (UPS). |
-| Une adresse IP fixe | Réservation DHCP auprès du service informatique, par exemple `192.168.1.50`. Si elle change, chaque téléphone doit être repointé. |
+| Une adresse IP fixe | Réservation DHCP auprès du service informatique, par exemple `192.168.1.50`. Si elle change, les téléphones déjà configurés doivent être repointés (Adresse du serveur). |
 | Internet, le jour de l'installation | Pour télécharger Docker, les images et le module de la fonction de comptes. Ensuite, le réseau de l'hôpital suffit. |
 | Les accords | Direction, service informatique, et l'autorisation de l'INPDP pour les données de santé. |
 
@@ -106,8 +107,9 @@ ouvrent `http://192.168.1.50`.
 
 Pour les téléphones Android, le même APK sert tous les hôpitaux. Construit une fois
 (`npx eas-cli build -p android --profile hopital`), il se dépose en `deploy/www/app.apk` ;
-le personnel le télécharge depuis `http://192.168.1.50/app.apk`, l'installe, puis saisit
-une fois l'adresse `http://192.168.1.50` (Adresse du serveur, sous le bouton de connexion).
+le personnel le télécharge depuis `http://192.168.1.50/app.apk`, l'installe et l'ouvre : il
+trouve seul le serveur sur le Wi-Fi (le téléphone et le serveur doivent être sur le même
+réseau). Sinon, « Adresse du serveur », sous le bouton de connexion : `http://192.168.1.50`.
 Gardez cet APK avec les sauvegardes et ce guide.
 
 Sans `installer.sh`, à la main : sur un poste avec le dépôt, `npx expo export --platform web
