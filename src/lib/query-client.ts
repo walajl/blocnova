@@ -1,13 +1,14 @@
 import { QueryClient } from '@tanstack/react-query';
+import { Platform } from 'react-native';
 
 /**
  * Server-state cache tuned for an operating theatre.
  *
  * Hospital WiFi drops inside insulated surgical blocks, so the defaults here
  * assume intermittent connectivity is normal rather than exceptional.
- * Clinical data stays in memory only. Persisting this cache to AsyncStorage or
- * web localStorage would leave patient identities and allergies on a lost or
- * shared device after the staff member signs out.
+ * In the browser, clinical data stays in memory only: localStorage would leave
+ * patient identities on a shared ward PC. The installed app keeps an encrypted
+ * copy for one shift, erased at sign-out (cache-hors-ligne.ts).
  */
 export function createQueryClient(): QueryClient {
   return new QueryClient({
@@ -21,9 +22,10 @@ export function createQueryClient(): QueryClient {
         // Clinical data changes constantly; a short stale window keeps the
         // supervision grid honest while still absorbing burst re-renders.
         staleTime: 30_000,
-        // Keep a short in-memory window for a brief WiFi interruption, but do
-        // not retain clinical records for an entire shift after a screen closes.
-        gcTime: 5 * 60 * 1000,
+        // Browser: a short in-memory window for a brief WiFi interruption, not a
+        // shift. Installed app: a shift, so the encrypted copy holds every screen
+        // seen, not only the ones open in the last five minutes.
+        gcTime: Platform.OS === 'web' ? 5 * 60 * 1000 : 12 * 60 * 60 * 1000,
         // Une lecture peut être rejouée sans conséquence, y compris quand la
         // passerelle a répondu 502/503/504 : relire ne change rien à l'état.
         // C'est l'inverse d'une écriture, voir le commentaire des mutations.

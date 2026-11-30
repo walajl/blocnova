@@ -14,6 +14,7 @@ import {
 
 import { api, setApiToken, usingSpring } from '@/lib/api';
 import { lireEcheanceJwt } from '@/lib/jwt';
+import { effacerCache, ouvrirCache } from '@/lib/cache-hors-ligne';
 import { secureStorage } from '@/lib/secure-storage';
 import { changeServer, getServer } from '@/lib/server-config';
 import { createBlocNovaClient, type BlocNovaClient } from '@/lib/supabase';
@@ -53,7 +54,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const clearSensitiveCache = useCallback(() => {
     queryClient.clear();
+    // After the clear: the encrypted copy on the phone goes too (cache-hors-ligne).
+    void effacerCache();
   }, [queryClient]);
+
+  // The installed app keeps this person's last screens, encrypted, for a Wi-Fi drop.
+  const cache = useRef<ReturnType<typeof ouvrirCache> | null>(null);
+  const userId = session?.user?.id;
+  useEffect(() => {
+    if (!userId) return;
+    const c = ouvrirCache(queryClient, userId);
+    cache.current = c;
+    return () => {
+      c.fermer();
+      if (cache.current === c) cache.current = null;
+    };
+  }, [userId, queryClient]);
 
   // Restaure une session Spring au démarrage.
   //
@@ -198,14 +214,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      if (!error) setProfile(data as Profile);
+      if (!error) {
+        setProfile(data as Profile);
+        // Kept with the screens, so an app opened without Wi-Fi still knows who and which menu.
+        queryClient.setQueryData(['profil', session.user.id], data);
+      } else {
+        await cache.current?.pret;
+        const connu = queryClient.getQueryData<Profile>(['profil', session.user.id]);
+        if (connu && !cancelled && generation.current === current) setProfile(connu);
+      }
       setInitialising(false);
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [client, session, clearSensitiveCache]);
+  }, [client, session, clearSensitiveCache, queryClient]);
 
   const signIn = useCallback(
     async (matricule: string, password: string) => {
