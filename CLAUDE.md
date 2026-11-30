@@ -756,3 +756,9 @@ page opened by every role: 223/223). It found what the cloud never could:
   the pg_cron schedule (re-created) and, before the fix, Kong pointing at auth's old address
   (502 on sign-in). `KONG_DNS_VALID_TTL: "10"` makes Kong re-resolve: auth moved address and
   sign-in kept working within 5 s with nothing touched.
+- **Live alerts on the hospital server** were broken until 30/11: Realtime takes its tenant
+  from the host it is called on and only `realtime-dev` exists, so Kong now calls it as
+  `realtime-dev.supabase-realtime` (network alias in compose). Tested with
+  `scripts/demo/realtime-check.mjs` (SUBSCRIBED, alert received live). The edge function's
+  module cache is a volume (`deno-cache`): recreated with esm.sh blocked, admin-users still
+  answers; without it, « worker boot error ».

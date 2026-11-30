@@ -44,7 +44,7 @@ services:
       - name: cors
 
   - name: realtime
-    url: http://realtime:4000/socket/
+    url: http://realtime-dev.supabase-realtime:4000/socket/
     routes:
       - name: realtime-route
         strip_path: true

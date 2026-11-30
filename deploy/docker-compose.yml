@@ -77,6 +77,13 @@ services:
   realtime:
     image: supabase/realtime:v2.34.47
     restart: unless-stopped
+    # Realtime takes its tenant from the first label of the host it is called on, and
+    # SEED_SELF_HOST creates the tenant « realtime-dev »: called as « realtime », every
+    # socket was refused (TenantNotFound) and no alert arrived live (30/11/2026). Kong
+    # calls it by this alias, as in the official stack.
+    networks:
+      default:
+        aliases: [realtime-dev.supabase-realtime]
     depends_on:
       db: { condition: service_healthy }
     environment:
@@ -95,7 +102,9 @@ services:
 
   # The one server function, admin-users: Personnel creates, deactivates and
   # re-roles accounts through it (2.3). It imports supabase-js from esm.sh, so
-  # its first start needs internet; Deno caches the module afterwards.
+  # its first start needs internet. The module cache lives in a volume: without it,
+  # a container recreated on the offline LAN (update, restore) could no longer load
+  # the module and Personnel stopped creating accounts.
   functions:
     image: supabase/edge-runtime:v1.67.4
     restart: unless-stopped
@@ -106,6 +115,7 @@ services:
       ALLOWED_ORIGINS: ${SITE_URL}
     volumes:
       - ../supabase/functions:/home/deno/functions:ro
+      - deno-cache:/root/.cache/deno
     # One function, so it is the main service: no router needed. It checks the
     # caller's token and role itself.
     command: ["start", "--main-service", "/home/deno/functions/admin-users"]
@@ -174,3 +184,4 @@ services:
 
 volumes:
   db-data:
+  deno-cache:

@@ -120,7 +120,7 @@ adresse et la même clé dans le profil `preview` de `eas.json`, construire l'AP
 
 - Se connecter avec le premier compte, créer un compte de chaque rôle dans Personnel.
 - Créer une boîte, une intervention, l'associer, compter, clôturer.
-- Lancer une alerte et vérifier qu'elle arrive en direct sur un autre poste.
+- Lancer une alerte et vérifier qu'elle arrive en direct sur un autre poste (ou, depuis un poste avec le dépôt : `node scripts/demo/realtime-check.mjs`, mode d'emploi en tête du fichier).
 - **Faire un essai de restauration** (étape 8) avant d'accueillir de vraies données.
 
 ## 8. Au quotidien

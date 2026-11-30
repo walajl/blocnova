@@ -135,7 +135,9 @@ Deno.serve(async (request) => {
         user_metadata: { matricule, nom, prenom, role },
       });
       if (createError || !created.user) {
-        return respond({ message: createError?.message ?? 'Création du compte impossible.' }, 409);
+        // GoTrue answers in English; staff read French.
+        const existe = /already|registered|exists/i.test(createError?.message ?? '');
+        return respond({ message: existe ? `Le matricule ${matricule} a déjà un compte.` : 'Création du compte impossible.' }, 409);
       }
 
       const { data: profile, error: profileError } = await admin
