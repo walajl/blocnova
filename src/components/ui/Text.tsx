@@ -29,10 +29,12 @@ export function Text({ variant = 'bodyMd', tone = 'onSurface', style, ...rest }:
 
   return (
     <RNText
-      role={niveau ? 'heading' : undefined}
-      {...(niveau ? { 'aria-level': niveau } : null)}
       style={[typeRamp[variant], { color: color[tone], textAlign: isRTL ? 'right' : 'left' }, style]}
       {...rest}
+      // After the spread: a caller's `role={undefined}` must not erase the heading
+      // and leave a stray aria-level behind.
+      role={niveau ? 'heading' : rest.role}
+      {...(niveau ? { 'aria-level': niveau } : null)}
     />
   );
 }

@@ -11,8 +11,8 @@ import { useSignalerNonConformite } from '../qualite';
 const CATEGORIES: [string, TranslationKey][] = [
   ['materiel', 'ncMateriel'], ['sterilite', 'ncSterilite'], ['comptage', 'ncComptage'], ['autre', 'ncAutre'],
 ];
-const GRAVITES: ['info' | 'warning' | 'critical', TranslationKey][] = [
-  ['info', 'ncInfo'], ['warning', 'ncWarning'], ['critical', 'ncCritique'],
+const GRAVITES: ['info' | 'warning' | 'critique', TranslationKey][] = [
+  ['info', 'ncInfo'], ['warning', 'ncWarning'], ['critique', 'ncCritique'],
 ];
 
 /**
@@ -25,7 +25,7 @@ export function SignalerNonConformite({ boiteId }: { boiteId: string }) {
   const rowDirection = useRowDirection();
   const signaler = useSignalerNonConformite();
   const [categorie, setCategorie] = useState('materiel');
-  const [gravite, setGravite] = useState<'info' | 'warning' | 'critical'>('warning');
+  const [gravite, setGravite] = useState<'info' | 'warning' | 'critique'>('warning');
   const [description, setDescription] = useState('');
   const [retour, setRetour] = useState<{ ok: boolean; texte: string } | null>(null);
 
@@ -72,7 +72,7 @@ export function SignalerNonConformite({ boiteId }: { boiteId: string }) {
       <View>
         <Button
           label={t('ncReportButton')}
-          variant={gravite === 'critical' ? 'danger' : 'secondary'}
+          variant={gravite === 'critique' ? 'danger' : 'secondary'}
           loading={signaler.isPending}
           disabled={!description.trim()}
           onPress={() => void envoyer()}

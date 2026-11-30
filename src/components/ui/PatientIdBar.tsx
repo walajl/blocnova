@@ -32,7 +32,8 @@ export function PatientIdBar({ nom, prenom, mrn, allergies = [] }: PatientIdBarP
   return (
     <Row style={styles.bar}>
       <Row style={styles.identity}>
-        <Text variant="titleMd" tone="inverseOnSurface" numberOfLines={1}>
+        {/* An identity, not a section title: kept out of the heading list. */}
+        <Text variant="titleMd" tone="inverseOnSurface" numberOfLines={1} role="none">
           {nom.toUpperCase()} {prenom}
         </Text>
         <Text variant="monoData" tone="inverseOnSurface" style={styles.mrn}>

@@ -1,6 +1,7 @@
 import { MaterialIcons } from '@expo/vector-icons';
 import { useState, forwardRef } from 'react';
 import {
+  Platform,
   StyleSheet,
   TextInput,
   View,
@@ -68,7 +69,10 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
         <TextInput
           ref={ref}
           accessibilityLabel={label}
-          aria-disabled={rest.editable === false}
+          // On the web this would add the native `disabled` attribute, and the browser
+          // drops focus from a busy field (wrong code + Enter left the caret nowhere);
+          // `editable={false}` already makes it read-only there.
+          aria-disabled={Platform.OS !== 'web' && rest.editable === false}
           placeholderTextColor={color.placeholder}
           onFocus={(event) => {
             setFocused(true);
@@ -90,7 +94,8 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
       {invalid ? (
         <Row style={styles.errorRow}>
           <MaterialIcons name="error-outline" size={16} color={color.error} />
-          <Text variant="labelSm" tone="error" role="alert" style={styles.errorText}>
+          {/* role="alert" speaks on the web only; TalkBack needs the live region. */}
+          <Text variant="labelSm" tone="error" role="alert" accessibilityLiveRegion="assertive" style={styles.errorText}>
             {error}
           </Text>
         </Row>

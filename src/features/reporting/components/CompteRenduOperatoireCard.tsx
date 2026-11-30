@@ -69,7 +69,7 @@ export function CompteRenduOperatoireCard({
             value={texte}
             onChangeText={setTexte}
             placeholder={t('croPlaceholder')}
-            placeholderTextColor={color.onSurfaceVariant}
+            placeholderTextColor={color.placeholder}
             style={styles.saisie}
           />
           {erreur ? (
