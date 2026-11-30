@@ -72,3 +72,5 @@ output/a11y/
 # graphify code graph (local analysis)
 graphify-out/
 dist-vm/
+output/*.apk
+output/jury-acces.html
