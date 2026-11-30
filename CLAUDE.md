@@ -705,3 +705,22 @@ Deliberately left for after the defence, since 311/311 was verified on these exa
 Spring Boot 3.4.1 in `backend/`; a `requirements.txt` frozen from `F:\blocnova-ia\.venv` for the
 AI training. Done: Supabase CLI pinned to 2.120.0 in CI (an unpinned « latest » broke the
 deploy on 24/11), and the third-party Pages action pinned to its commit (it holds a token).
+
+## Hospital server, first real install (30/11/2026)
+
+The `deploy/` kit was run end to end on a fresh Ubuntu VM (VMware, 8 GB, 192.168.136.129):
+eight services, `installer-base.sh`, `premier-chef.sh`, the web build pointed at the VM, then
+`scripts/demo/vm-check.mjs` (one account per role created through Personnel's function, every
+page opened by every role: 223/223). It found what the cloud never could:
+- Alpine's `date` does not read "tomorrow 02:00": the backup loop dumped the base every second.
+  It now sleeps by arithmetic until 01:00 UTC (02:00 Tunis).
+- Auth needs `API_EXTERNAL_URL`; the API roles need the server's password at first start
+  (`deploy/sql/roles.sql`, mounted as an init script: only roles this trimmed stack creates);
+  `kong.yml` had an `acls` block with no acl plugin, and its template expansion strips double
+  quotes (`_format_version: '2.1'`).
+- `pilotage.sql` still had `as $` (the cloud had a correct copy): a fresh install stopped there.
+- `scripts/verify/charge10ans.sql` builds its own synthetic year on a base without history;
+  at 51 100 cases every screen query is under 12 ms once `recherche_rapide` (search 1.16 s → 73 ms).
+- 34 migrations of 03/09–16/10 are live on the cloud but not recorded in
+  `supabase_migrations.schema_migrations`: never run `supabase db push` against the cloud before
+  recording them, it would replay September's versions over today's guards.
