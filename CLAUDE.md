@@ -766,3 +766,16 @@ page opened by every role: 223/223). It found what the cloud never could:
   usesCleartextTraffic, bundle carries no cloud URL or key. Served by the VM at
   http://192.168.1.22/app.apk (VM switched to bridged; .env and blocnova.json moved to that
   address; vm-check 223/223 there, live alerts OK). The phone test itself is the user's.
+
+## Expo SDK 58 (30/11/2026)
+
+Upgraded on branch `fin-projet` (worktree), merged only after the jury's own checks passed on
+the Vercel preview: 310/310, plus 264/264 jest in UTC, typecheck, web export, vm-check 223/223
+and live alerts on the hospital VM, and the hospital APK rebuilt (EAS build 9eb3ab5f). React
+Native 0.88.1, React 19.3, expo-router 58, Jest 30. The `overrides` entry pins
+`@react-native/jest-preset` to the React Native version: it said 0.86.0 and broke every render
+test after the upgrade (« Could not locate module react-native/react-private-interface »);
+bump it with React Native. The advisory chain that reached the app (expo-router → query-string
+→ decode-uri-component) is gone; the 22 remaining `npm audit` lines are glob/minimatch inside
+build tools (@expo/fingerprint, Jest), not shipped code. Vercel previews are protected by
+Vercel Authentication: turn it off for a preview check, then back on.
