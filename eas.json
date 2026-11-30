@@ -16,6 +16,16 @@
         "EXPO_PUBLIC_WEB_URL": "https://blocnova.vercel.app"
       }
     },
+    "hopital": {
+      "distribution": "internal",
+      "autoIncrement": true,
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "BLOCNOVA_HOPITAL": "1"
+      }
+    },
     "production": {
       "autoIncrement": true,
       "android": {
