@@ -762,3 +762,7 @@ page opened by every role: 223/223). It found what the cloud never could:
   `scripts/demo/realtime-check.mjs` (SUBSCRIBED, alert received live). The edge function's
   module cache is a volume (`deno-cache`): recreated with esm.sh blocked, admin-users still
   answers; without it, « worker boot error ».
+- 30/11 night: hospital APK built (EAS profile `hopital`, build 2bb07006): manifest has
+  usesCleartextTraffic, bundle carries no cloud URL or key. Served by the VM at
+  http://192.168.1.22/app.apk (VM switched to bridged; .env and blocnova.json moved to that
+  address; vm-check 223/223 there, live alerts OK). The phone test itself is the user's.

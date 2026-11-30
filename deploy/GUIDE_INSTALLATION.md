@@ -100,21 +100,19 @@ un **Administrateur** (comptes et réglages, sans accès aux données patient).
 
 ## 6. Publier l'application
 
-Sur un poste de développement, avec le dépôt :
+L'application ne contient l'adresse d'aucun hôpital : `installer.sh` construit la version
+web et écrit `deploy/www/blocnova.json` (l'adresse et la clé publique de CE serveur). Les PC
+ouvrent `http://192.168.1.50`.
 
-```bash
-# .env du poste : l'adresse du serveur et la clé publique affichée à l'étape 2
-EXPO_PUBLIC_SUPABASE_URL=http://192.168.1.50:8000
-EXPO_PUBLIC_SUPABASE_ANON_KEY=<ANON_KEY>
+Pour les téléphones Android, le même APK sert tous les hôpitaux. Construit une fois
+(`npx eas-cli build -p android --profile hopital`), il se dépose en `deploy/www/app.apk` ;
+le personnel le télécharge depuis `http://192.168.1.50/app.apk`, l'installe, puis saisit
+une fois l'adresse `http://192.168.1.50` (Adresse du serveur, sous le bouton de connexion).
+Gardez cet APK avec les sauvegardes et ce guide.
 
-npx expo export --platform web --clear
-# copier le contenu de dist/ dans deploy/www/ sur le serveur
-```
-
-Les PC ouvrent `http://192.168.1.50`. Pour les téléphones Android : mettre la même
-adresse et la même clé dans le profil `preview` de `eas.json`, construire l'APK avec
-`npx eas-cli build -p android --profile preview`, puis le déposer en
-`deploy/www/app.apk` ; le personnel le télécharge depuis `http://192.168.1.50/app.apk`.
+Sans `installer.sh`, à la main : sur un poste avec le dépôt, `npx expo export --platform web
+--clear` **sans** variables `EXPO_PUBLIC_SUPABASE_*`, copier `dist/` dans `deploy/www/`, et
+y écrire `blocnova.json` : `{"url":"http://192.168.1.50:8000","anonKey":"<ANON_KEY>"}`.
 
 ## 7. Vérifier
 
