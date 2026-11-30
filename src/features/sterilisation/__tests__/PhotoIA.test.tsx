@@ -45,7 +45,7 @@ describe("PhotoIA dans l'application installée", () => {
 
   it("ouvre l'application web quand son adresse est connue", async () => {
     process.env.EXPO_PUBLIC_WEB_URL = 'https://blocnova.example';
-    const ouvrir = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    const ouvrir = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     await render(<PhotoIA label="Photographier l'instrument" onEmpreinte={() => undefined} />);
     await fireEvent.press(screen.getByText(fr.iaOpenWeb));
     expect(ouvrir).toHaveBeenCalledWith('https://blocnova.example');
@@ -54,7 +54,7 @@ describe("PhotoIA dans l'application installée", () => {
 
   it("APK de l'hôpital : ouvre le site du serveur, sans adresse web intégrée", async () => {
     mockAdresseServeur = 'http://192.168.1.50:8000';
-    const ouvrir = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    const ouvrir = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     await render(<PhotoIA label="Photographier l'instrument" onEmpreinte={() => undefined} />);
     await fireEvent.press(screen.getByText(fr.iaOpenWeb));
     expect(ouvrir).toHaveBeenCalledWith('http://192.168.1.50');

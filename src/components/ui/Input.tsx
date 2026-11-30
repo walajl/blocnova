@@ -37,7 +37,7 @@ export interface InputProps extends Omit<TextInputProps, 'style'> {
  * Focus is shown by thickening the existing border rather than adding an outline, so
  * nothing around the field shifts position as the user moves between inputs.
  */
-export const Input = forwardRef<TextInput, InputProps>(function Input(
+export const Input = forwardRef<React.ComponentRef<typeof TextInput>, InputProps>(function Input(
   { label, error = null, icon, mono = false, containerStyle, onFocus, onBlur, ...rest },
   ref,
 ) {
