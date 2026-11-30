@@ -13,7 +13,10 @@
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-process.loadEnvFile('.env');
+// Variables already exported (CI, a shell) are enough without a .env file.
+try {
+  process.loadEnvFile('.env');
+} catch {}
 const { chromium } = require('playwright-core');
 
 const BASE = process.env.BASE_URL ?? 'https://blocnova.vercel.app';

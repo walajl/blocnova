@@ -47,7 +47,8 @@ export default function ServerSetupScreen() {
       await changeServerUrl(value.trim());
       router.back();
     } catch {
-      setError(t('settingsServerInvalid'));
+      // The format was checked above: what failed is reaching the server.
+      setError(t('settingsServerUnreachable'));
     } finally {
       setBusy(false);
     }

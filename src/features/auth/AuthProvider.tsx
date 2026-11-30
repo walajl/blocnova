@@ -114,15 +114,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // compiled rather than where this hospital's server actually is.
   useEffect(() => {
     let cancelled = false;
-    void (async () => {
+    let relance: ReturnType<typeof setTimeout> | undefined;
+    const essayer = async () => {
       const { url, cle } = await getServer();
       if (cancelled) return;
       setServerUrlState(url);
       setClient(url && cle ? createBlocNovaClient(url, cle) : null);
       if (!url || !cle) setInitialising(false);
-    })();
+      // Hospital build, server not reached yet and no key remembered: ask again
+      // rather than leave a sign-in form with no client behind it.
+      if (url && !cle) relance = setTimeout(() => void essayer(), 10_000);
+    };
+    void essayer();
     return () => {
       cancelled = true;
+      clearTimeout(relance);
     };
   }, []);
 

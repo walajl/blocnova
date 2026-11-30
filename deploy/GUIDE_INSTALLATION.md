@@ -129,8 +129,23 @@ adresse et la même clé dans le profil `preview` de `eas.json`, construire l'AP
 |---|---|
 | État des services | `docker compose ps` |
 | Journaux | `docker compose logs -f auth rest functions` |
-| Sauvegarde manuelle | `docker compose exec pg-backup /scripts/backup.sh` |
-| Restauration | `gunzip -c backups/blocnova-<date>.sql.gz \| docker compose exec -T db psql -U postgres` |
+| Sauvegarde manuelle | `docker compose exec pg-backup sh /scripts/backup.sh` |
+| Restauration | voir ci-dessous |
+| Essai de restauration (machine d'essai seulement : efface la base) | `bash scripts/essai-restauration.sh` |
+
+**Restaurer sur un serveur neuf** (le même `deploy/.env`, étape 2), dans `deploy/` :
+
+```bash
+docker compose up -d          # base vide, attendre « healthy » (docker compose ps)
+gunzip -c backups/blocnova-<date>.sql.gz | docker compose exec -T db psql -U postgres -q
+docker compose exec -T db psql -U postgres -c "create extension if not exists pg_cron; select cron.schedule('preparation-demain', '0 17 * * *', 'select public.alerter_preparation_demain()')"
+docker compose restart rest auth realtime functions kong
+```
+
+Quelques centaines de messages « existe déjà » / « must be member of role » sont normaux :
+le serveur neuf a déjà créé ces objets. Essayé le 30/11/2026 : comptes, données, empreintes
+de l'IA et journal reviennent à l'identique ; seule l'alerte de 18 h est à reprogrammer
+(troisième ligne).
 
 La sauvegarde automatique tourne chaque nuit à 2 h. Elle garde les 14 derniers jours
 (`BACKUP_KEEP_DAYS`) et la sauvegarde du 1er de chaque mois pendant un an. Chacune est
@@ -142,7 +157,7 @@ Restaurez une sauvegarde sur une machine d'essai une fois par mois.
 ## 9. Mettre à jour BlocNova
 
 ```bash
-docker compose -f deploy/docker-compose.yml exec pg-backup /scripts/backup.sh   # d'abord
+docker compose -f deploy/docker-compose.yml exec pg-backup sh /scripts/backup.sh   # d'abord
 git pull
 # appliquer seulement les nouvelles migrations, dans l'ordre :
 docker compose -f deploy/docker-compose.yml exec -T db psql -U postgres -v ON_ERROR_STOP=1 < supabase/migrations/<nouvelle>.sql

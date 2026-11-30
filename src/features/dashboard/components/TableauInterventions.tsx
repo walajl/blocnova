@@ -120,9 +120,24 @@ export function TableauInterventions({
             selection === i.id && styles.ligneChoisie,
           ]}
         >
-          <Text variant="monoData" tone="onSurface" style={{ flex: 1.2 }}>
-            {plageHoraire(i)}
-          </Text>
+          {onSelection ? (
+            // The keyboard and screen-reader way to fill « Détails de l'intervention »:
+            // its own button, since the row may not be one around the « Voir » link.
+            <Pressable
+              accessibilityRole="button"
+              aria-pressed={selection === i.id}
+              onPress={() => onSelection(i.id)}
+              style={styles.choisir}
+            >
+              <Text variant="monoData" tone="onSurface">
+                {plageHoraire(i)}
+              </Text>
+            </Pressable>
+          ) : (
+            <Text variant="monoData" tone="onSurface" style={{ flex: 1.2 }}>
+              {plageHoraire(i)}
+            </Text>
+          )}
           <Text variant="monoData" tone="onSurface" style={{ flex: 1 }}>
             {i.patient?.mrn ?? '—'}
           </Text>
@@ -191,6 +206,7 @@ const styles = StyleSheet.create({
   },
   ligneSurvol: { backgroundColor: color.surfaceContainerLow },
   ligneChoisie: { backgroundColor: color.primaryContainer },
+  choisir: { flex: 1.2, justifyContent: 'center', minHeight: touchTarget },
   voir: {
     alignItems: 'center',
     alignSelf: 'flex-start',

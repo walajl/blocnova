@@ -40,7 +40,12 @@ for (const [m, code, role] of comptes) {
   const erreurs = [];
   page.on('pageerror', (e) => erreurs.push(`js: ${e.message.slice(0, 120)}`));
   page.on('response', (r) => { if (r.status() >= 400 && r.url().startsWith(API)) erreurs.push(`${r.status()} ${r.url().replace(API, '').slice(0, 90)}`); });
-  await page.goto(SITE, { waitUntil: 'commit' });
+  // Chrome's first navigation on this workstation sometimes hangs while the server
+  // answers in under a second (curl): try again rather than report a false failure.
+  for (let essai = 1; ; essai++) {
+    const ok = await page.goto(SITE, { waitUntil: 'commit', timeout: 20000 }).then(() => true, () => false);
+    if (ok || essai === 3) break;
+  }
   await page.waitForSelector("input[type='password']", { timeout: 60000 });
   await page.locator("input[placeholder*='BN-10492']").fill(m);
   await page.locator("input[type='password']").fill(code);

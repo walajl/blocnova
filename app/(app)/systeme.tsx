@@ -21,19 +21,18 @@ interface Sante {
   tables: { nom: string; octets: number }[];
 }
 
-const octets = (n: number | null | undefined) => {
+const octets = (n: number | null | undefined, u: string[], loc: string) => {
   if (n == null) return '—';
-  const u = ['o', 'Ko', 'Mo', 'Go'];
   let i = 0;
   let v = n;
   while (v >= 1024 && i < u.length - 1) {
     v /= 1024;
     i++;
   }
-  return `${v.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} ${u[i]}`;
+  return `${v.toLocaleString(loc, { maximumFractionDigits: 1 })} ${u[i]}`;
 };
-const quand = (d: string | null) =>
-  d ? new Date(d).toLocaleString('fr-FR', { timeZone: 'Africa/Tunis', dateStyle: 'short', timeStyle: 'short' }) : '—';
+const quand = (d: string | null, loc: string) =>
+  d ? new Date(d).toLocaleString(loc, { timeZone: 'Africa/Tunis', dateStyle: 'short', timeStyle: 'short' }) : '—';
 
 /**
  * The server's health, for a hospital that runs it untouched: did last night's
@@ -41,7 +40,9 @@ const quand = (d: string | null) =>
  * shown as a problem: on the hospital server the dump runs every night at 02:00.
  */
 export default function SystemeScreen() {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
+  const loc = locale === 'ar' ? 'ar-TN' : 'fr-FR';
+  const u = t('sysUnites').split(',');
   const { client, role } = useAuth();
   // Same roles as sante_systeme(): anyone else typing /systeme goes home, without calling it.
   const autorise = role === 'chef_service' || role === 'surveillant' || role === 'administrateur';
@@ -88,7 +89,7 @@ export default function SystemeScreen() {
             </Row>
             <Text variant="bodyMd" tone="onSurface">
               {data.derniere_sauvegarde
-                ? t('sysBackupLast', { date: quand(data.derniere_sauvegarde), taille: octets(data.taille_sauvegarde) })
+                ? t('sysBackupLast', { date: quand(data.derniere_sauvegarde, loc), taille: octets(data.taille_sauvegarde, u, loc) })
                 : t('sysBackupNone')}
             </Text>
             <Text variant="bodyMd" tone="onSurfaceVariant">
@@ -98,11 +99,11 @@ export default function SystemeScreen() {
 
           <Card style={styles.carte}>
             <Text variant="titleMd" tone="onSurface">{t('sysBase')}</Text>
-            <Text variant="figure" tone="primary">{octets(data.taille_base)}</Text>
+            <Text variant="figure" tone="primary">{octets(data.taille_base, u, loc)}</Text>
             {data.tables.map((tb) => (
               <Row key={tb.nom} style={[styles.ligne, rowDirection]}>
                 <Text variant="monoData" tone="onSurface" style={styles.flex}>{tb.nom}</Text>
-                <Text variant="monoData" tone="onSurfaceVariant">{octets(tb.octets)}</Text>
+                <Text variant="monoData" tone="onSurfaceVariant">{octets(tb.octets, u, loc)}</Text>
               </Row>
             ))}
           </Card>
@@ -110,14 +111,14 @@ export default function SystemeScreen() {
           <Card style={styles.carte}>
             <Text variant="titleMd" tone="onSurface">{t('sysJournal')}</Text>
             <Text variant="bodyMd" tone="onSurface">
-              {t('sysJournalLines', { n: data.journal_lignes.toLocaleString('fr-FR'), date: quand(data.journal_depuis) })}
+              {t('sysJournalLines', { n: data.journal_lignes.toLocaleString(loc), date: quand(data.journal_depuis, loc) })}
             </Text>
           </Card>
 
           <Card style={styles.carte}>
             <Text variant="titleMd" tone="onSurface">{t('sysServer')}</Text>
             <Text variant="bodyMd" tone="onSurface">
-              {t('sysServerLine', { heure: quand(data.heure_serveur), version: data.version, n: data.connexions })}
+              {t('sysServerLine', { heure: quand(data.heure_serveur, loc), version: data.version, n: data.connexions })}
             </Text>
           </Card>
         </>

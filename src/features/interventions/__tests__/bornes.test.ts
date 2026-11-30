@@ -52,6 +52,7 @@ describe('bornesDuJour', () => {
   });
 
   it("garde la journée de Tunis sur un appareil réglé sur un autre fuseau", () => {
+    const avant = process.env.TZ;
     process.env.TZ = 'America/New_York';
     try {
       // 23h30 à New York le 8 = 04h30 le 9 à Tunis.
@@ -60,7 +61,7 @@ describe('bornesDuJour', () => {
       expect(debut.toISOString()).toBe('2026-09-08T23:00:00.000Z');
       expect(fin.toISOString()).toBe('2026-09-09T23:00:00.000Z');
     } finally {
-      process.env.TZ = 'Africa/Tunis';
+      process.env.TZ = avant;
     }
   });
 

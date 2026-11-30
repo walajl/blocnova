@@ -75,7 +75,13 @@ export function origineWeb(adresse: string): string {
 async function lireConfig(adresse: string): Promise<Serveur> {
   const origine = origineWeb(adresse);
   if (!origine) throw new Error(`Adresse de serveur invalide : ${adresse}`);
-  const r = await fetch(`${origine}/blocnova.json`, { cache: 'no-store' });
+  // Android's HTTP client has no connect timeout: an unreachable server would hold
+  // the splash screen for minutes before the remembered key is used.
+  const abandon = new AbortController();
+  const minuterie = setTimeout(() => abandon.abort(), 5000);
+  const r = await fetch(`${origine}/blocnova.json`, { cache: 'no-store', signal: abandon.signal }).finally(() =>
+    clearTimeout(minuterie),
+  );
   if (!r.ok) throw new Error(`blocnova.json ${r.status}`);
   const j = (await r.json()) as { url?: unknown; anonKey?: unknown };
   if (typeof j.url !== 'string' || !isValidServerUrl(j.url) || typeof j.anonKey !== 'string' || !j.anonKey) {

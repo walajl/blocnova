@@ -724,3 +724,35 @@ page opened by every role: 223/223). It found what the cloud never could:
 - 34 migrations of 03/09–16/10 are live on the cloud but not recorded in
   `supabase_migrations.schema_migrations`: never run `supabase db push` against the cloud before
   recording them, it would replay September's versions over today's guards.
+
+## One install for every hospital (30/11/2026)
+
+- `sudo bash deploy/installer.sh` does the whole server install (Docker, secrets, services, base,
+  first chef via prompts or CHEF_MATRICULE/CHEF_PRENOM/CHEF_NOM, web build in a node:22
+  container). Run end to end on a fresh copy on the VM: exit 0, then vm-check.
+- **No key in hospital builds.** Built without `EXPO_PUBLIC_SUPABASE_ANON_KEY`, the app reads
+  `http://<server>/blocnova.json` (`{url, anonKey}`, written by the installer) through
+  `getServer()`/`changeServer()` in `src/lib/server-config.ts` (5 s timeout, last answer
+  remembered, retried every 10 s). One web build and one APK (eas profile `hopital`,
+  `BLOCNOVA_HOPITAL=1`: cleartext http allowed by a config plugin in `app.config.js`) serve
+  every hospital. The cloud demo keeps its built-in key and never reads the file.
+- Plain http on the LAN: the browser's live camera (webcam QR) needs https. PCs scan with a USB
+  2D reader (Enter now submits the typed field) or staff use the APK's native camera. AI photos
+  use a file input, which works over http; the APK's AI card opens the server's site.
+- **Tunis time everywhere** (`src/lib/tunis.ts`): every date display, the timeline, the day
+  bounds, typed hours and the report dates follow Africa/Tunis whatever the device zone.
+- Final instrument count starts empty: each line counted or « attendu » tapped, save locked
+  until all are. Multi-file upload names what was added and what was refused.
+- Backups: `set -o pipefail` (a failed pg_dump was recorded as a good backup), called as
+  `sh /scripts/backup.sh` and the scripts are +x in git (they were 100644: on a git clone the
+  nightly backup would have been refused every night). Restore tested: everything comes back
+  except the pg_cron schedule, re-created after a restore (guide, `essai-restauration.sh`).
+- Code review of 30/11 (020c538..HEAD) fixed: hospital-build startup without server,
+  blocnova.json timeout, backup false OK, keyboard row selection on the surgeon's table,
+  « server unreachable » message, translated size units, Système in the surveillante's menu,
+  `sante_systeme` without a full count of audit_logs (migration 20261130110000, test VM only
+  until the user says « apply the migration »).
+- Restore tested for real on the VM (backup → wipe → empty server → restore): identical except
+  the pg_cron schedule (re-created) and, before the fix, Kong pointing at auth's old address
+  (502 on sign-in). `KONG_DNS_VALID_TTL: "10"` makes Kong re-resolve: auth moved address and
+  sign-in kept working within 5 s with nothing touched.
