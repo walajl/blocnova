@@ -10,6 +10,16 @@ export const jourTunis = (d: Date = new Date()): string => d.toLocaleDateString(
 export const heureTunis = (jour: string, h: number, m: number): Date =>
   new Date(`${jour}T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00+01:00`);
 
+/**
+ * The last time it was h:m in Tunis, for past events (an operation's start or end).
+ * « 23:40 » typed at 00:20 is yesterday's: read as today it would be in the future.
+ * Up to 10 minutes ahead is a clock gap between devices, not tomorrow.
+ */
+export function derniereHeureTunis(h: number, m: number, maintenant: Date = new Date()): Date {
+  const d = heureTunis(jourTunis(maintenant), h, m);
+  return d.getTime() > maintenant.getTime() + 10 * 60_000 ? new Date(d.getTime() - 24 * 3600_000) : d;
+}
+
 /** Year, month, day, hour and minute on the Tunis wall clock, zero-padded. */
 export function partiesTunis(d: Date): { a: string; mo: string; j: string; h: string; mi: string } {
   const [a, mo, j, h, mi] = d

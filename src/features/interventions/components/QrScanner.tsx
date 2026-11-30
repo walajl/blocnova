@@ -143,9 +143,13 @@ function ManualEntry({
         // A USB 2D reader types the label and presses Enter: one gesture on a PC,
         // and the only scan a browser allows on the hospital's plain-http network
         // (the webcam needs https there).
+        // Stay focused and start empty: trays and instruments are scanned one after
+        // another, and the next reading must not be appended to the last one.
         onSubmitEditing={() => {
           if (value.trim() && !busy) onScan(value.trim());
+          setValue('');
         }}
+        blurOnSubmit={false}
         returnKeyType="go"
       />
       <Button

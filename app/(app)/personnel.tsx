@@ -277,7 +277,7 @@ export default function PersonnelScreen() {
           />
           {jour ? (
             <Text variant="bodyMd" tone="onSurfaceVariant">
-              {t('absCount', { n: absences?.size ?? 0, jour: new Date(jour + 'T12:00:00').toLocaleDateString('fr-FR', { timeZone: 'Africa/Tunis', weekday: 'long', day: 'numeric', month: 'long' }) })}
+              {t('absCount', { n: absences?.size ?? 0, jour: new Date(jour + 'T12:00:00+01:00').toLocaleDateString('fr-FR', { timeZone: 'Africa/Tunis', weekday: 'long', day: 'numeric', month: 'long' }) })}
             </Text>
           ) : null}
           {profiles.map((profile) => (

@@ -38,6 +38,8 @@ describe('server-config sans clé intégrée', () => {
     expect(cfg.origineWeb('http://192.168.1.50:8000')).toBe('http://192.168.1.50');
     expect(cfg.origineWeb(' HTTP://serveur.local/rest/v1 ')).toBe('http://serveur.local');
     expect(cfg.origineWeb('192.168.1.50')).toBe('');
+    expect(cfg.origineWeb('http://[fd00::10]:8000')).toBe('http://[fd00::10]');
+    expect(cfg.origineWeb('http://admin:pw@192.168.1.50:8000')).toBe('http://192.168.1.50');
   });
 
   it('refuse une réponse sans clé', async () => {

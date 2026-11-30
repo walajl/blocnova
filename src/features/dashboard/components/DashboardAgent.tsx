@@ -14,13 +14,15 @@ import { formatDate } from '@/features/sterilisation/components/FicheBoite';
 import { useAutoclaves, useBoites, useCycles } from '@/features/sterilisation/hooks/useSterilisation';
 import { daysUntilExpiry, EXPIRY_WARNING_DAYS, type CycleAutoclave } from '@/features/sterilisation/types';
 import { useTranslation } from '@/i18n';
+import { jourTunis } from '@/lib/tunis';
 import { color, radius, space } from '@/theme/tokens';
 
 import { ActionsRapides, Banniere, CarteStat, Progression, QrMini, RangeeStats, Section } from './Elements';
 
 const heure = (iso: string | null) =>
   iso ? new Date(iso).toLocaleTimeString('fr-FR', { timeZone: 'Africa/Tunis', hour: '2-digit', minute: '2-digit' }) : '—';
-const estAujourdhui = (iso: string | null) => !!iso && new Date(iso).toDateString() === new Date().toDateString();
+/** Finished today in Tunis, not on the device's own day. */
+const estAujourdhui = (iso: string | null) => !!iso && jourTunis(new Date(iso)) === jourTunis();
 export const codeCycle = (c: Pick<CycleAutoclave, 'numero'>) => (c.numero ? `C-${c.numero}` : '—');
 
 /**

@@ -68,7 +68,8 @@ export const cleServeur = () => cleCourante;
  * has not always implemented.
  */
 export function origineWeb(adresse: string): string {
-  const m = /^(https?:)\/\/([^/:?#\s]+)/i.exec(adresse.trim());
+  // Skips « user:pass@ » and keeps an IPv6 literal whole (http://[fd00::10]:8000).
+  const m = /^(https?:)\/\/(?:[^@/?#\s]*@)?(\[[^\]\s]+\]|[^/:?#\s]+)/i.exec(adresse.trim());
   return m ? `${m[1].toLowerCase()}//${m[2]}` : '';
 }
 

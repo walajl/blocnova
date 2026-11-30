@@ -701,7 +701,7 @@ CVEs and 7 727 "unknown" licences were false positives.
 
 Deliberately left for after the defence, since 311/311 was verified on these exact versions:
 `npx expo install --fix` (13 packages behind their SDK 57 patches), then SDK 58 and
-`npm audit fix`; remove `expo-network` (never imported, native module: rebuild the APK);
+`npm audit fix`; `expo-network` was removed on 30/11 (never imported; the next APK build drops it);
 Spring Boot 3.4.1 in `backend/`; a `requirements.txt` frozen from `F:\blocnova-ia\.venv` for the
 AI training. Done: Supabase CLI pinned to 2.120.0 in CI (an unpinned « latest » broke the
 deploy on 24/11), and the third-party Pages action pinned to its commit (it holds a token).

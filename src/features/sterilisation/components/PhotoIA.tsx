@@ -35,7 +35,8 @@ export function PhotoIA(_props: PhotoIAProps) {
   const { t } = useTranslation();
   const { serverUrl } = useAuth();
   // The hospital APK has no web address built in: its server serves the web app.
-  const web = process.env.EXPO_PUBLIC_WEB_URL || origineWeb(serverUrl);
+  const web =
+    process.env.EXPO_PUBLIC_WEB_URL || (process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ? '' : origineWeb(serverUrl));
 
   return (
     <View style={{ gap: space.sm }}>

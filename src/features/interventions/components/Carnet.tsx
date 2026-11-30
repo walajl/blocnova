@@ -7,7 +7,7 @@ import { useAuth } from '@/features/auth/AuthProvider';
 import { peut } from '@/features/navigation/capabilities';
 import { ChecklistNettoyage } from '@/features/qualite/components/ChecklistNettoyage';
 import { useTranslation, type TranslationKey } from '@/i18n';
-import { heureTunis, jourTunis } from '@/lib/tunis';
+import { derniereHeureTunis } from '@/lib/tunis';
 import type { AppRole } from '@/types/domain';
 import { color, space, touchTarget } from '@/theme/tokens';
 
@@ -380,13 +380,17 @@ export function SallePropreButton({ salleId, code }: { salleId: string; code: st
 const hhmm = (iso: string | null | undefined) =>
   iso ? new Date(iso).toLocaleTimeString('fr-FR', { timeZone: 'Africa/Tunis', hour: '2-digit', minute: '2-digit' }) : '--:--';
 
-/** « 08:42 » aujourd'hui, ou null si la saisie est vide ; undefined si illisible. */
+/**
+ * « 08:42 » : the last time it was 08:42 in Tunis (operation times are past events),
+ * or null if empty, undefined if unreadable. « 23:40 » typed at 00:20 is yesterday's:
+ * read as today it was in the future and the database refused it.
+ */
 function lireHeure(texte: string): Date | null | undefined {
   const brut = texte.trim();
   if (!brut) return null;
   const m = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(brut);
   if (!m) return undefined;
-  return heureTunis(jourTunis(), Number(m[1]), Number(m[2]));
+  return derniereHeureTunis(Number(m[1]), Number(m[2]));
 }
 
 /**

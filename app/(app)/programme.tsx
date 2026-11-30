@@ -95,23 +95,23 @@ export default function ProgrammeScreen() {
   const creneau = useMemo(() => {
     const brut = heure.trim();
     const m = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(brut);
-    if (!m) return { date: null as Date | null, erreur: t('progHeureInvalide') };
-    // Today at that hour in Tunis, whatever zone this device is set to.
-    const d = heureTunis(jourTunis(), Number(m[1]), Number(m[2]));
-    return { date: d, erreur: null as string | null };
+    if (!m) return { h: null as number | null, m: 0, erreur: t('progHeureInvalide') };
+    return { h: Number(m[1]), m: Number(m[2]), erreur: null as string | null };
   }, [heure, t]);
 
-  const complet = !!patientId && !!acteId && !!salleId && !!creneau.date;
+  const complet = !!patientId && !!acteId && !!salleId && creneau.h !== null;
 
   async function envoyer() {
-    if (!complet || !creneau.date) return;
+    if (!complet || creneau.h === null) return;
     setMessage(null);
     try {
       await planifier.mutateAsync({
         patientId: patientId!,
         acteId: acteId!,
         salleId: salleId!,
-        datePrevue: creneau.date,
+        // Today in Tunis when the form is sent (not when the hour was typed): a form
+        // filled before midnight and sent after it plans the new day.
+        datePrevue: heureTunis(jourTunis(), creneau.h, creneau.m),
         chirurgienId,
         instrumentisteId,
         panseurId,

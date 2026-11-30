@@ -161,11 +161,13 @@ function BoiteAComptee({
                 onPress={() => setComptes((p) => ({ ...p, [l.instrument_id]: l.quantite_attendue }))}
                 style={styles.attendu}
               >
-                <Text variant="labelSm" tone="onSurfaceVariant">
+                <Text variant="monoData" tone="onSurfaceVariant">
                   {t('countExpected', { n: l.quantite_attendue })}
                 </Text>
               </Pressable>
               <Pas icone="minus" onPress={() => setComptes((p) => ({ ...p, [l.instrument_id]: Math.max(0, (valeur ?? 0) - 1) }))} />
+              {/* A gap is never colour alone: the number turns red and gets a glyph. */}
+              {ecart ? <MaterialCommunityIcons name="alert-circle-outline" size={18} color={color.error} /> : null}
               <Text variant="monoData" tone={ecart ? 'error' : 'onSurface'} style={styles.nombre}>
                 {valeur ?? '—'}
               </Text>
@@ -182,7 +184,7 @@ function BoiteAComptee({
         </Text>
       ) : null}
       {manque ? (
-        <Text variant="labelSm" tone="onSurfaceVariant">
+        <Text variant="labelSm" tone="onSurfaceVariant" style={styles.paragraphe}>
           {t('countEachLine')}
         </Text>
       ) : null}
