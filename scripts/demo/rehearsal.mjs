@@ -23,7 +23,7 @@ const BASE = process.env.BASE_URL ?? 'https://blocnova.vercel.app';
 const SUPA = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
 const CASE = 'cccccccc-0000-0000-0000-000000000001';
-const OUT = process.env.OUTDIR ?? '.';
+const OUT = process.env.OUTDIR ?? 'output/captures';
 const R = [];
 if (!SUPA || !KEY) {
   throw new Error('Missing EXPO_PUBLIC_SUPABASE_URL or EXPO_PUBLIC_SUPABASE_ANON_KEY.');
